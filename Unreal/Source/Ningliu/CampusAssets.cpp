@@ -122,7 +122,7 @@ void Procedural(FNLScene& Scene,const FBuffer& B,UMaterialInterface* Surface,con
         for(int site=0;site<nl::teachingCount;++site){
             const auto& b=nl::teachingSite(site);
             const FVector pivot=FNLScene::World(b.center,0.);
-            const double range=(b.width+b.depth)*52.;
+            const double range=site==nl::mingde::index?6200.:(b.width+b.depth)*52.;
             if(pivot.X+range<Section.SectionLocalBox.Min.X||pivot.X-range>Section.SectionLocalBox.Max.X||
                pivot.Y+range<Section.SectionLocalBox.Min.Y||pivot.Y-range>Section.SectionLocalBox.Max.Y)continue;
             const auto u=nl::right(b.yaw),v=u.cw();
@@ -135,8 +135,10 @@ void Procedural(FNLScene& Scene,const FBuffer& B,UMaterialInterface* Surface,con
                 const FVector mid=(vertices[indices[i]].Position+vertices[indices[i+1]].Position+
                                    vertices[indices[i+2]].Position)/3.;
                 const nl::V delta={.01*(mid.Y-pivot.Y),-.01*(mid.X-pivot.X)};
-                if(mid.Z>18.&&std::abs(delta.dot(u))<=b.width*.5+.95&&
-                   std::abs(delta.dot(v))<=b.depth*.5+(Kind==TEXT("signboard")?4.2:site==0?1.679:1.11)){
+                const nl::V local={delta.dot(u),delta.dot(v)};
+                const bool inside=std::abs(local.x)<=b.width*.5+.95&&
+                    std::abs(local.z)<=b.depth*.5+(Kind==TEXT("signboard")?4.2:site==0?1.679:1.11);
+                if(mid.Z>18.&&(inside||(site==nl::mingde::index&&nl::mingde::facade(local)))){
                     for(int j=0;j<3;++j){
                         const auto id=indices[i+j];
                         if(const uint32* exists=remap.Find(id))part.ProcIndexBuffer.Add(*exists);

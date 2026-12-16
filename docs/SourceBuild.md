@@ -9,7 +9,7 @@
 .\tools\prepare-source.ps1 -CheckOnly
 ```
 
-[准备脚本](../tools/prepare-source.ps1)按清单把 `Play` 下的 118 个文件同步到 `Unreal/Content/Campus`，其中有 12 个场景和数据文件、23 张贴图、49 张相册图片和 34 个 WAV。脚本按 SHA-256 比对源文件和副本，另检查 `Unreal/Content/Runtime` 中 7 个材质和 34 个音频包的文件头。第二条命令只读复查，成功时显示 `Copied 0`。
+[准备脚本](../tools/prepare-source.ps1)按清单把 `Play` 下的 120 个文件同步到 `Unreal/Content/Campus`，其中有 12 个场景和数据文件、25 张贴图、49 张相册图片和 34 个 WAV。脚本按 SHA-256 比对源文件和副本，另检查 `Unreal/Content/Runtime` 中 7 个材质和 34 个音频包的文件头。第二条命令只读复查，成功时显示 `Copied 0`。
 
 修改资源时以 `Play` 为准，改完重新同步。改动 WAV 后，还要按[开发指南](Development.md#更新音频和材质)重新导入 UE 音频包。UE 会将整个 `Campus` 目录复制到游戏包。如果脚本报告清单外的文件，先把它移到目录外再重试。出现文件头错误时，请检查下载是否完整。
 

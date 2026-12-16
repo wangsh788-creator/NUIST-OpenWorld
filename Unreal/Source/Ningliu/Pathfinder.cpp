@@ -1,4 +1,6 @@
 #include "Pathfinder.h"
+#include "TrackTrial.h"
+#include "FengCourt.h"
 #include <queue>
 
 namespace nl {
@@ -47,6 +49,8 @@ struct Pathfinder::Network {
         cells.reserve(city.lanes.size()*2);
         for(const Lane& lane:city.lanes)road(lane);
         for(const auto& ramp:city.paths)station(ramp);
+        athletics();
+        fengyun();
         stitch();
     }
     template<class Visit>
@@ -207,6 +211,50 @@ struct Pathfinder::Network {
             previous=index;
         }
     }
+    void fengyun(){
+        if(std::abs(city.ground(feng::origin).h-feng::deck)>.01)return;
+        auto strip=[&](double x,double y,double dx,double dy,int count){
+            int last=-1;
+            for(int j=0;j<=count;++j){
+                const auto p=feng::world(x+dx*j,y+dy*j);
+                const int i=insert({p,city.ground(p).h,0.});
+                if(last>=0)link(last,i,Foot,1.,1.);
+                last=i;
+            }
+        };
+        // Foot-only links follow each flight. Every edge is swept again
+        // during insertion, including the shorter links to the side courts.
+        strip(feng::stairsX,-118.,0.,2.,12);
+        strip(feng::stairsX,-94.,0.,6.,23);
+        for(double y:{-97.,-86.,-75.,-63.,-49.,-25.,0.,24.,41.})
+            strip(-44.,y,6.2,0.,17);
+        for(double x:{-39.,-24.,7.,25.,39.,51.})strip(x,-98.,0.,6.,23);
+    }
+    void athletics(){
+        const auto at=[](V local){return TrackTrial::world(local);};
+        if(!city.ground(TrackTrial::origin,.126).track)return;
+        // The pitch is a pedestrian destination. Openings are in the east
+        // rail and at the ends. Route around both nets and the west stand.
+        auto strip=[&](std::initializer_list<V> points){
+            V previous{};int last=-1;
+            for(const V q:points){
+                const int count=last<0?1:int(std::ceil((q-previous).len()/7.5));
+                for(int j=1;j<=count;++j){
+                    const auto p=at(previous+(q-previous)*(double(j)/count));
+                    const int i=insert({p,city.ground(p,.126).h,0.});
+                    if(last>=0)link(last,i,Foot,1.,1.);
+                    last=i;
+                }
+                previous=q;
+            }
+        };
+        strip({{74.,23.5},{58.,23.5},{39.,23.5},{0.,0.},{-41.,0.},{-48.,0.}});
+        for(const double d:{1.,-1.}){
+            strip({{0.,0.},{0.,37.*d},{8.,53.*d},{8.,67.*d},{0.,90.*d},{0.,101.*d}});
+            strip({{0.,90.*d},{-33.,75.*d},{-42.,53.*d},{-41.,0.}});
+            strip({{0.,90.*d},{36.,73.*d},{46.,54.*d},{39.,23.5}});
+        }
+    }
     void station(const std::vector<Pose>& ramp){
         if(ramp.empty())return;
         int last=insert(ramp.front());
@@ -311,7 +359,8 @@ struct Pathfinder::Network {
         // Prefer the campus passages to a diversion along a public highway,
         // while still allowing ordinary vehicles to use any available exit.
         const double outsideCost=fromCampus&&toCampus?1.85:fromCampus||toCampus?1.52:1.;
-        if((to-from).size2()<36.*36.&&trace(a,b,mode))return {from,to};
+        const double direct=mode==Foot&&(to-TrackTrial::origin).size2()<112.*112.?125.:36.;
+        if((to-from).size2()<direct*direct&&trace(a,b,mode))return {from,to};
         const auto starts=entries(a,mode,false);
         if(starts.empty())return {};
         const auto goals=entries(b,mode,true);

@@ -12,6 +12,7 @@ namespace {
 double WrapHour(double Minutes){return std::fmod(Minutes+1440.,1440.);}
 }
 void ANingliuMode::Act(int Code){
+    if(Code>=700&&Code<=710){LessonAction(Code);return;}
     if(Code>=600&&Code<640){JournalAction(Code);return;}
     if(Code>=61&&Code<=63&&Page==ENLPage::Pause){AdjustLook(Code==61?-25:Code==62?25:0);return;}
     if(Code>=500&&Code<600){SchoolAction(Code);return;}
@@ -98,12 +99,13 @@ void ANingliuMode::Act(int Code){
             double d=(p.p-w).len();
             if(d<best){best=d;Pin={p.p,FString(UTF8_TO_TCHAR(p.name.c_str())),p.kind=="tunnel"?City.ground(p.p,-4.4).h:.05,true};}
         }
-        for(int i=0;i<nl::teachingCount;++i){
+        for(int i=0;i<nl::interiorCount;++i){
             const auto at=nl::teachingSite(i).outside();
             if(Pin.Label==SchoolName(i)||(at.p-w).len()<std::min(22.,MapSize*.018)){
                 Pin={at.p,SchoolName(i),at.h,true};break;
             }
         }
+        if((Pin.Location-nl::feng::origin).size2()<135.*135.)Pin.Height=City.ground(Pin.Location).h;
         Note(FString(TEXT("目的地  ·  "))+Pin.Label,1.65);
     }
     if(Code==32)Open(ENLPage::Play);
@@ -119,7 +121,7 @@ void ANingliuMode::Act(int Code){
     if(Code>=40&&Code<=51)BikeAction(Code);
     if(Code>=100&&Code<108)Profile(Code-100,1);
     if(Code>=110&&Code<118)Profile(Code-110,-1);
-    if(Code>=200&&Code<218)Teleport(Code-200);
+    if(Code>=200&&Code<220)Teleport(Code-200);
     if(Code>=300&&Code<310){ClearPin();Teleport(Code-300);}
 }
 void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
@@ -160,6 +162,15 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         if(Controller->GetMousePosition(px,py)){LastCursor=Cursor;Cursor=FVector2D(px,py);}
         Hover=-1;for(const auto& Zone:Clicks)if(Cursor.X>=Zone.Pos.X&&Cursor.Y>=Zone.Pos.Y&&Cursor.X<=Zone.Pos.X+Zone.Size.X&&Cursor.Y<=Zone.Pos.Y+Zone.Size.Y)Hover=Zone.Value;
         if(click&&Hover>=0){Act(Hover);return;}
+        if(Page==ENLPage::Lesson){
+            const int option=press(EKeys::One)||press(EKeys::NumPadOne)?1:
+                press(EKeys::Two)||press(EKeys::NumPadTwo)?2:press(EKeys::Three)||press(EKeys::NumPadThree)?3:0;
+            if(back||press(EKeys::O))LessonAction(709);
+            else if(confirm)LessonAction(WeatherClass.view()==nl::LessonView::Summary?710:704);
+            else if(press(EKeys::R))LessonAction(708);
+            else if(option>0)LessonAction((WeatherClass.view()==nl::LessonView::Question?700:704)+option);
+            return;
+        }
         if(Page==ENLPage::Journal){
             if(back||press(EKeys::I))JournalAction(601);
             else if(confirm)JournalAction(602);
@@ -171,6 +182,25 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             return;
         }
         if(Page==ENLPage::Directory){
+            if(School.library()&&School.card.panel!=nl::library::Panel::Plan){
+                auto& card=School.card;
+                if(back||press(EKeys::G)){SchoolAction(587);return;}
+                if(press(EKeys::Y)){SchoolAction(588);return;}
+                if(press(EKeys::F5)){Sandbox();return;}
+                if(press(EKeys::F6)){Save(true);return;}
+                if(press(EKeys::R)){LeaveSchool();return;}
+                if(card.panel==nl::library::Panel::Reader){
+                    if(press(EKeys::F)||press(EKeys::C))SchoolAction(584);
+                    else if(prev||up||scroll>0)SchoolAction(585);
+                    else if(next||down||scroll<0||confirm)SchoolAction(586);
+                }else if(confirm||press(EKeys::F)){
+                    SchoolAction(570+card.cursor);
+                }else if(up||down||prev||next||scroll!=0){
+                    card.moveCursor(prev||next?((card.cursor&1)?-1:1):up?-2:down?2:-scroll);
+                }
+                return;
+            }
+            if(School.library()&&press(EKeys::G)){SchoolAction(584);return;}
             if(back||press(EKeys::Y)){Open(ENLPage::Play);return;}
             if(press(EKeys::F5)){Sandbox();return;}
             const FKey digits[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight};
@@ -178,7 +208,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
                 if(School.active()){
                     const int level=i+1-int(School.building().displayLevel(0));
                     if(level>=0&&level<School.building().levels)SchoolAction(520+level);
-                }else if(i<nl::teachingCount)SchoolAction((bSandbox?500:560)+i);
+                }else if(i<nl::interiorCount)SchoolAction((bSandbox?500:560)+i);
                 return;
             }
             if(School.active()&&press(EKeys::R)){LeaveSchool();return;}
@@ -254,8 +284,8 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(next||down||scroll<0)Act(27);
             if(prev||up||scroll>0)Act(26);
         }else if(Page==ENLPage::Pause){
-            if(prev||press(EKeys::Hyphen)){AdjustLook(-25);return;}
-            if(next||press(EKeys::Equals)){AdjustLook(25);return;}
+            if(prev||press(EKeys::Hyphen)){AdjustLook(hold(EKeys::LeftShift)?-5:-25);return;}
+            if(next||press(EKeys::Equals)){AdjustLook(hold(EKeys::LeftShift)?5:25);return;}
             if(press(EKeys::Home)){AdjustLook(0);return;}
             if(back||press(EKeys::P)||confirm)Open(ENLPage::Play);
             if(press(EKeys::M))Open(ENLPage::Map);
@@ -327,9 +357,15 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         if(bRide){CameraStyle=(CameraStyle+1)%3;RailPan=0;RailPitch=.04;}
         else {bFirst=!bFirst;ViewPitch=-.079;bViewSet=false;ViewYaw=Sim->focus().ang;}
     }
-    if(!bRide&&!Flight.flying&&Sim->driving<0&&!School.active()&&(Court.active()||Action.drill.active()||nl::hall::floor(Sim->player))){
+    if(press(EKeys::H)&&!bRide&&!Flight.flying&&Sim->driving<0&&!School.active()){
+        if(Track.active()){Track.cancel();return;}
+        if(Sim->onFloor&&!Bikes.toss.active()&&Track.start(Sim->player)){
+            Scene.Sound(TEXT("stamp"),.48*SoundVolume);ToastTime=0.;return;
+        }
+    }
+    if(!bRide&&!Flight.flying&&Sim->driving<0&&!School.active()&&(Court.active()||Action.drill.active()||nl::CourtPlay::available(Sim->player))){
         if(press(EKeys::H)){Action.stop();ToggleCourt();return;}
-        if(press(EKeys::U)&&bSandbox){Court.stop();Practice();return;}
+        if(press(EKeys::U)&&bSandbox&&nl::hall::floor(Sim->player)){Court.stop();Practice();return;}
         if(Action.drill.over()&&confirm){Practice(true);return;}
     }
     if(Court.active()){
@@ -348,6 +384,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         if(press(EKeys::F)||press(EKeys::E)){Interact();return;}
         if(press(EKeys::G)){SchoolAction(513);return;}
         if(press(EKeys::L)){SchoolAction(514);return;}
+        if(press(EKeys::O)&&School.seat>=0&&!School.library()){LessonAction(700);return;}
         if(School.seat>=0&&(press(EKeys::A)||press(EKeys::D))){SchoolAction(press(EKeys::A)?515:516);return;}
         if(press(EKeys::SpaceBar)&&School.seat>=0){SchoolAction(512);return;}
         Cmd.jump=press(EKeys::SpaceBar);
@@ -483,7 +520,7 @@ void ANingliuMode::FinishPhoto(EPhotoFinish How){
 // Mouse deltas already integrate motion over the frame. Arrow input is
 // converted to the same units once before reaching this point.
 void ANingliuMode::TurnView(double Dx,double Dy,double Dt){
-    const double gain=.00255*(LookPercent*.01)*(Page==ENLPage::Photo?.62:1.);
+    const double gain=.00765*(LookPercent*.01)*(Page==ENLPage::Photo?.62:1.);
     if(std::abs(Dx)+std::abs(Dy)>.1)ViewIdle=0.;else ViewIdle+=Dt;
     if(bRide){
         RailPan=nl::turn(RailPan+Dx*gain);

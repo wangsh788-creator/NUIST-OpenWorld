@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
- [ValidateSet('Smoke','Full','Access','Posts','Academy','Roam','Architecture','Passages','Activities','Impacts','Wayfinding','Journal','Film')][string]$Suite='Smoke',
+ [ValidateSet('Smoke','Full','Access','Posts','Academy','Library','Feng','Mingde','Lessons','Response','Oval','Roam','Architecture','Passages','Activities','Impacts','Wayfinding','Journal','Film')][string]$Suite='Smoke',
  [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Take=('qa-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff')),
  [string]$Directory='artifacts/Windows',
  [switch]$Inspect
@@ -25,11 +25,35 @@ if($Suite -eq 'Full'){
 }
 if($Suite -eq 'Access'){
  $x=1600;$y=900
- $shots='turnwide,turnauto,turntap,turnopen,turnleave,turnentry,turnwrong,turneast,fence,fencedusk,guard,guardold,guardnine,guardback,checkpoint,checkbike,noleave,permit,handoff,pushpass,rush,rushdone,challengemenu,card,topup,map,roammap,shutter,memories,stopline,lanes,laneview,lanenight,findparking,parkedbike,parkedshared'
+ $shots='turnwide,turnauto,turntap,turnopen,turnleave,turnentry,turnwrong,turneast,fence,fencedusk,guard,guardold,archbike,guardnine,guardback,checkpoint,checkbike,noleave,permit,handoff,pushpass,rush,rushdone,challengemenu,card,topup,map,roammap,shutter,memories,stopline,lanes,laneview,lanenight,findparking,parkedbike,parkedshared'
 }
 if($Suite -eq 'Posts'){
  $x=1440;$y=900
- $shots='inspect0,inspect1,inspect2,inspect3,inspect4,inspect5,inspect6,inspect7,inspect8,inspect9,inspect10,inspect11,inspect12,inspect13,inspect14,inspect15,inspect16,inspect17,inspect18,outpost0,outpost1,outpost2,outpost3,outpost4,outpost5,outpost6,outpost7,outpost8,outpost9,outpost10,outpost11,outpost12,outpost13,outpost14,outpost15,outpost16,outpost17,outpost18,bay0,bay1,bay2,bay3,bay4,bay5,bay6,bay7,bay8,bay9,bay10,bay11,bay12,bay13,bay14,bay15,bay16,bay18,shutter,memories'
+ $shots='inspect0,inspect1,inspect2,inspect3,inspect4,inspect5,inspect6,inspect7,inspect8,inspect9,inspect10,inspect11,inspect12,inspect13,inspect14,inspect15,inspect16,inspect17,outpost0,outpost1,outpost2,outpost3,outpost4,outpost5,outpost6,outpost7,outpost8,outpost9,outpost10,outpost11,outpost12,outpost13,outpost14,outpost15,outpost16,outpost17,bay0,bay1,bay2,bay3,bay4,bay5,bay6,bay7,bay8,bay9,bay10,bay11,bay12,bay13,bay14,bay15,bay16,bay17,shutter,memories'
+}
+if($Suite -eq 'Oval'){
+ $x=1600;$y=900
+ $shots='trackview,trackair,trackgoal,trackstand,trackbleachers,trackdusk,trackentry,trackmap,trackstart,tracklap,trackfinish,trackresult,trackview-clean,trackdusk-clean,trackgoal-clean,trackstand-clean,trackentry-clean,shutter,memories'
+}
+if($Suite -eq 'Response'){
+ $x=1600;$y=900
+ $shots='holdwarn,stopped,stoppedapproach,stoppedarrive,policearrive,strikearrive,teacherdesk,policedesk,conduct,shutter,memories'
+}
+if($Suite -eq 'Lessons'){
+ $x=1600;$y=900
+ $shots='lesson00,lesson01hover,lesson12review,lesson20right,lesson31wrong,lesson31resume,lesson40roam,lesson41summary,lesson51retry,lesson52summaryperfect,lesson52summaryzero,lesson52summarynotice,lesson00closed,shutter,memories'
+}
+if($Suite -eq 'Mingde'){
+ $x=1600;$y=900
+ $shots='md05door,md05northdoor,md05northdoorfarfp,md05northdoorfp,md05startfp,md05start,md05fp,md05link,md05linkfp,md05northfp,md05hallfp,md05courtfp,md05arcfp,md05backfp,md05back,md05linknight,md05room,md05roomseat,md05roomseatfp,md05plan,md05plantop,md05linkfp-clean,md05arcfp-clean,shutter,memories'
+}
+if($Suite -eq 'Feng'){
+ $x=1600;$y=900
+ $shots='fengwide-clean,fengair-clean,fengwall-clean,fengstairs-clean,fengupper-clean,fengidle,fengfirstgirl1,fengsouth2,feng3,fenglastsouth4,feng5,fenglastnight5,fengmap,trackmap,shutter,memories'
+}
+if($Suite -eq 'Library'){
+ $x=1600;$y=900
+ $shots='lib05doorfar,lib05door,lib05doorfp,lib05northdoor,lib05northdoorfar,lib05hall,lib05hallfp,lib05counterfp,lib05shelffp,lib05aislefp,lib05deskfptop,lib05northfptop,lib05liftfp,lib05liftmenu,lib05stairfp,lib05seat,lib05seatfp,lib05seatfpgirl,lib05seatnightdim,lib05seattopnight,lib05plan,lib05catalog,lib05reader,lib05seatbook,lib05hallfp-clean,lib05deskfptop-clean,lib05northfptop-clean,shutter,memories'
 }
 if($Suite -eq 'Academy'){
  $x=1600;$y=900
@@ -101,15 +125,16 @@ if($Suite -eq 'Film'){
  }
  if($captures.Count -ne $names.Length -or !$content.Contains("N219 REVIEW COMPLETE $($names.Length) captures")){throw 'Missing captures.'}
  if($content -notmatch 'N219 VERIFY DONE (\d+) checks 0 errors (\d+) simulation frames'){throw 'No verification summary.'}
- if([int]$Matches[1] -lt 1342 -or [int]$Matches[2] -lt 130354){throw 'Some tests have not run.'}
+ if([int]$Matches[1] -lt 1567 -or [int]$Matches[2] -lt 135660){throw 'Some tests have not run.'}
  Write-Output $Matches[0]
+ if(!$content.Contains('N219 VERIFY Fengyun courts=8 rims=16')){throw 'Missing outdoor basketball tests.'}
  if(!$content.Contains('N219 VERIFY physical contacts=20')){throw 'Missing contact tests.'}
  if(!$content.Contains('N219 VERIFY activities=2 records=2 isolated=1')){throw 'Missing activity checks.'}
  if(!$content.Contains('N219 VERIFY turn and bank 12 combinations')){throw 'Missing steering checks.'}
  if(!$content.Contains('N219 VERIFY audio=34 storage=isolated')){throw 'Missing sound or storage check.'}
- if(!$content.Contains('N219 VERIFY classroom floors=33 rooms=234 seated=6')){throw 'Missing classroom checks.'}
+ if(!$content.Contains('N219 VERIFY classroom floors=33 rooms=262 seated=6')){throw 'Missing classroom checks.'}
  if(!$content.Contains('N219 PARKING posts=18 bays=36 shared=50 private=2')){throw 'Missing gate parking.'}
- if(!$content.Contains('N219 ACCESS 266 fence spans 19 posts 12 fare lanes')){throw 'Missing station or campus fixtures.'}
+ if(!$content.Contains('N219 ACCESS 266 fence spans 18 posts 12 fare lanes')){throw 'Missing station or campus fixtures.'}
  if($content -notmatch 'N219 VERIFY gallery reopened 1 screenshots and 49 aerials'){throw 'Gallery check failed.'}
 }
 Write-Output "Verified $($captures.Count) images. $out"

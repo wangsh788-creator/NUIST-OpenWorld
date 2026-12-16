@@ -9,6 +9,7 @@
 #include "FreeTravel.h"
 #include "SportsHall.h"
 #include "CampusAction.h"
+#include "CampusResponse.h"
 #include "MeetingScene.h"
 #include "ImpactView.h"
 #include "CourtPlay.h"
@@ -17,13 +18,16 @@
 #include "Pathfinder.h"
 #include "ParkRide.h"
 #include "CampusJournal.h"
+#include "TrackTrial.h"
+#include "CampusLessons.h"
+#include "SoundClock.h"
 #include "NingliuMode.generated.h"
 
 class SEditableTextBox;
 class SWidget;
 class ANingliuMode;
 struct FNLHotspot { FVector2D Pos,Size;int Value=0; };
-enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory,Journal };
+enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory,Journal,Lesson };
 struct FNLStudent {
     FString Name=TEXT("林小满");
     int Gender=0,Jacket=0,Hair=0,Pants=0,Bag=0,College=0;
@@ -64,6 +68,9 @@ public:
     nl::Action Action;
     nl::ActionInput Gesture;
     nl::Conduct Record;
+    nl::CampusResponse Response;
+    void DrawResponse();
+    void AdvanceResponse(double Dt);
     FNLMeetingScene Meeting;
     nl::CourtPlay Court;
     UProceduralMeshComponent* CourtBall=nullptr;
@@ -117,7 +124,11 @@ public:
     FNLGoal Goal,Pin,AfterParking;
     nl::ParkRide Transfer;
     nl::CampusJournal Journal;
-    int JournalIndex=0,JournalAlert=-1,LookPercent=125;
+    nl::TrackTrial Track;
+    nl::CampusLessons WeatherLessons;
+    nl::LessonSession WeatherClass;
+    void LessonAction(int Code);
+    int JournalIndex=0,JournalAlert=-1,LookPercent=100;
     double JournalUntil=0.;
     bool JournalLive()const{return bGameStarted&&!bSandbox;}
     void RecordVisit(nl::Footprint Entry);
@@ -142,7 +153,10 @@ public:
     bool HasTransfer()const{return Transfer.post>=0&&Goal.IsSet&&Goal.ParkingPost==Transfer.post;}
     double Seconds=0,PhaseSeconds=0,ToastTime=0,LastSave=0,WorldTime=0;
     double ViewYaw=0,ViewPitch=-.173,Zoom=1,ViewIdle=0,PhotoFov=62,KeyDelay=0;
-    double Weather=0,TargetWeather=0,AnnouncementTime=0,MapSize=1775,FootClock=0;
+    double Weather=0,TargetWeather=0,AnnouncementTime=0,MapSize=1775;
+    nl::StepClock Foot;
+    bool bAudioCheck=false;
+    void AudioProbe();
     double DeltaFrame=.016,Passed=0,SoundVolume=.73,HintTime=0,LookStart=0;
     double RailPan=0,RailPitch=.04,CameraPulse=0,Probe=0;
     nl::V MapCenter{-1920,414},MapCursor{},CameraAt{};

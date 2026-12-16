@@ -36,7 +36,8 @@ if(page==ENLPage::Roam&&roam){
     const TCHAR* speeds[]={TEXT("慢飞"),TEXT("巡航"),TEXT("疾速")};
     for(int j=0;j<3;++j)tile(440+j,L+243+111*j,y+346,101,43,speeds[j],(sky.speed<8.?0:sky.speed<26.?1:2)==j);
     word(TEXT("飞行时用空格和 Ctrl 升降。滚轮调速，按住 Shift 加速。"),L,y+418,16,Pale,false,0,1.,false,564.);
-    row(L,y+472,TEXT("02"),TEXT("教学楼"));
+    row(L,y+472,TEXT("02"),TEXT("教学楼和图书馆"));
+    tile(506,L+384,y+451,182,41,TEXT("图书馆"));
     const TCHAR* campuses[]={TEXT("尚贤楼"),TEXT("明德楼"),TEXT("文德楼"),TEXT("南阶教室"),TEXT("逸夫楼"),TEXT("滨江楼")};
     for(int j=0;j<6;++j)button(500+j,L+(j%3)*192,y+504+(j/3)*60,182,50,campuses[j]);
     button(452,L,y+624,278,45,TEXT("体育馆   ·   徒手陪练"),TEXT("U"));

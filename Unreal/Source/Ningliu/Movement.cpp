@@ -120,14 +120,17 @@ void Run::tick(double dt,const Commands& input,double rain){
     duty=std::fmod(duty+dt,86400.);
     attention=std::max(0.,attention-dt);
     Commands cmd=input;
-    int count=std::max(1,int(std::ceil(dt*120)));
+    const double travel=driving>=0&&!input.walkRecovery?travelScale:1.;
+    const double startOdometer=driven;
+    int count=std::max(1,int(std::ceil(dt*travel*120)));
     double slice=dt/count;
     for(int s=0;s<count;s++){
-        if(driving>=0)drive(slice,cmd,rain);
+        if(driving>=0)drive(slice*travel,cmd,rain);
         else walk(slice,cmd);
         cmd.jump=false;
         skytime=std::fmod(skytime+clockRate*slice,1440.);
     }
+    lastDrive=driven-startOdometer;
     if(unrestricted&&driving<0)metro.observe(*city,player);
 }
 void Run::walk(double dt,const Commands& input){
@@ -304,7 +307,7 @@ void Run::drive(double dt,const Commands& input,double rain){
     const double bank=bike?(pushing?0.:riderBank(v.steerYaw,v.speed)):clamp(.0065*v.steerYaw*longitudinal,-.067,.067);
     v.roll=mix(v.roll,bank,1.-std::exp(-dt*(bike?12.6:8.7)));
     v.spin=turn(v.spin+v.speed*dt/v.radius());
-    driven+=std::min(.55,(v.pose.p-before.p).len());
+    driven+=std::min(.65,(v.pose.p-before.p).len());
 }
 void S8::begin(bool instant,int stop,int dir){
     direction=dir;target=stop;if(city->stations.size()<2){phase=Gone;return;}
@@ -328,7 +331,7 @@ void S8::tick(double dt,bool rider){
         const double m=1.61;
         position=mix(start,end,m*u+(3-2*m)*u*u+(m-2)*u*u*u);
         speed=std::abs((end-start)/duration)*(m+2*(3-2*m)*u+3*(m-2)*u*u);
-        if(time-dt<duration-4.85&&time>=duration-4.85)announcement=target==0?2:4;
+        if(time-dt<duration-arrivalLead()&&time>=duration-arrivalLead())announcement=target==0?2:4;
         if(time>=duration){phase=DoorsOpening;position=end;speed=0;time=0;announcement=6;}
     }else if(phase==DoorsOpening){
         door=ease((time-.25)/1.20);

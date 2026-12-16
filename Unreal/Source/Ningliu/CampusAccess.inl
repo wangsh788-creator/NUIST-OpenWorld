@@ -64,14 +64,14 @@ void City::buildPerimeter(){
         }
     }
     // Main split gates each have a guard at both driveways. Secondary
-    // entrances have one, and the historic gate checks local through traffic.
+    // entrances have one. The historic arch is entirely inside campus.
     const auto post=[&](int gate,V center,V outer,double width,double preferred){
         outer=outer.unit();
         V stand=center;double best=1e20;
         // Keep the larger gates staffed on the shoulder of the drive.
         // The check coverage includes the footpath beyond that shoulder.
-        const double shoulder=gate==0?4.47:gate==1?5.59:gate==15?4.71:width;
-        const double target=gate==0?1.65:gate==1?-2.52:gate==15?.02:3.55;
+        const double shoulder=gate==0?4.47:gate==1?5.59:width;
+        const double target=gate==0?1.65:gate==1?-2.52:3.55;
         for(double side:{preferred,-preferred})for(double depth:{target,3.55,-3.55,4.55,-4.55,2.52,-2.52,1.65,-1.65}){
             for(double off:{0.,.7,-.45,1.36,-1.12,2.15,2.84}){
                 const V p=center+outer.cw()*(side*(shoulder+off))+outer*depth;
@@ -148,8 +148,7 @@ void City::buildPerimeter(){
             steps.push_back(deck);
         }
     }
-    post(15,{-1885.576,393.448},right(-.129).cw(),6.58,1.);
-    // Leave post 17 at the old gate so saved inspections still resume.
+    // Only the actual perimeter by China Meteorology Valley has a post.
     const auto& valley=entrances.back();
     post(16,valley.center,V{7.77,51.64}.unit(),valley.radius+.34,1.);
     auto& g=guards.back();

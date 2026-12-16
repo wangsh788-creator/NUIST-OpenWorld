@@ -77,7 +77,6 @@ FString ANingliuMode::GateName(int Index)const{
     switch(City.guards[Index].gate){
     case 0:return TEXT("东苑南门");
     case 1:return TEXT("九柱校门");
-    case 15:return TEXT("中苑老校门");
     case 16:return TEXT("中国气象谷北口");
     default:return FString::Printf(TEXT("校园侧门  %02d"),City.guards[Index].gate-1);
     }

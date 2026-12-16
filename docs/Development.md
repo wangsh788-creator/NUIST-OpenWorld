@@ -98,11 +98,27 @@ $env:PYTHONUTF8 = '1'
 | `Academy`、`Roam` | 教室、楼梯、电梯、飞行和骑行 |
 | `Architecture`、`Passages` | 气象谷、体育馆和下穿通道 |
 | `Activities`、`Impacts` | 人物互动、篮球，以及步行和车辆碰撞 |
+| `Journal`、`Wayfinding` | 校园手记、地图、导航与还车 |
+| `Library`、`Mingde`、`Lessons` | 图书馆、南北连廊、观察课 |
+| `Feng`、`Oval`、`Response` | 风云赛场、主田径场及冲突响应 |
 | `Film` | 以 1920×1080、每秒 30 帧录制 150 秒，共 4,500 帧 |
 
 除 `Film` 外，各组都会执行 [CampusValidation.cpp](../Unreal/Source/Ningliu/CampusValidation.cpp) 中的内置检查，再按 [CampusReview.cpp](../Unreal/Source/Ningliu/CampusReview.cpp) 的场景截图。`Full` 有自己的截图清单，专项画面可按表单独运行。脚本会检查日志、截图数量和文件大小。画面细节可打开截图查看。
 
 检查使用隔离的存档和照片目录。日志位于 `.work/ue-logs/native-编号.log`，截图位于 `Review/Native-编号`。复核已有结果时，指定相同的 `-Take`、`-Suite` 和游戏目录，再加上 `-Inspect`。
+
+### 离线复核音画同步
+
+装好 NumPy 和 SciPy 后，可对编译好的编辑器版执行以下命令。录制使用 UE 的离线渲染器和 30 帧固定时钟，无需打开麦克风，也不会更改系统音量。
+
+```powershell
+.\tools\ue.ps1 -Task audio -Tag timing
+python .\tools\check_audio.py timing
+.\tools\test-sync.cmd
+.\tools\test-speed.cmd
+```
+
+检查脚本对齐 48 kHz 混音和声音素材，核对快门、脚步、语音、暂停后续播、车门、入网及触地事件。结果只反映事件进入引擎混音的时间差。耳机连接、操作系统处理和显示延迟仍会影响实际体验。另两组测试分别验证不同帧率下的步态与投篮、实际行程与仪表的比例。
 
 ### 录制 20 章实机演示
 
@@ -122,7 +138,7 @@ $take = 'film-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 
 ### 生成版本包
 
-在 PowerShell 7 下，在 `$game` 指向刚打包的 `Windows` 文件夹时，运行以下命令。需要 Node.js。`verify-package.cjs` 核对可执行文件、118 个项目资源、引擎文件清单与使用说明，再把本次哈希写入 `.work/Windows.stage.sha256`。`pack-native.ps1` 只打包这 162 个文件，排除存档、个人照片和日志，压缩后逐项解码核验。当前发布的 Windows 游戏包另有[逐文件 SHA-256](Win64.sha256)，本地重新编译的文件可能因工具链和打包时间不同而有所变化。
+在 PowerShell 7 下，在 `$game` 指向刚打包的 `Windows` 文件夹时，运行以下命令。需要 Node.js。`verify-package.cjs` 核对可执行文件、120 个项目资源、引擎文件清单与使用说明，再把本次哈希写入 `.work/Windows.stage.sha256`。`pack-native.ps1` 只打包这 164 个文件，排除存档、个人照片和日志，压缩后逐项解码核验。当前发布的 Windows 游戏包另有[逐文件 SHA-256](Win64.sha256)，本地重新编译的文件可能因工具链和打包时间不同而有所变化。
 
 ```powershell
 node .\tools\verify-package.cjs --stage "--candidate=$game"

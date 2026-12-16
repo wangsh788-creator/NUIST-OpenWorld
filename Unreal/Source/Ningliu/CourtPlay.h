@@ -1,8 +1,9 @@
 #pragma once
 #include "SportsHall.h"
+#include "FengCourt.h"
 
-// Court coordinates are metres along the gym's east, north and up axes.
-// Only the entry pose and the view angle use the outdoor map's reference frame.
+// All nine courts use one local solver. Only the pose, view angle and
+// projection to the avatar, ball and shadow depend on the court's site.
 namespace nl {
 struct CourtVector {
     double x=0,y=0,h=0;
@@ -37,7 +38,18 @@ struct CourtPlay {
     int shotSeconds()const{return 24-heldTicks/ticksPerSecond;}
     static CourtVector hoop(int side){return {0.,side*goalY,goalH};}
     static int worth(V pos,int side);
-    static double heading(V dir){return turn(std::atan2(dir.x,dir.z)-hall::angle);}
+    int courtId=-1; // -1 is the sports hall
+    bool outdoors()const{return courtId>=0;}
+    static bool available(Pose p){return hall::floor(p)||feng::floor(p);}
+    bool within(Pose p)const{return outdoors()?feng::index(p)==courtId:hall::floor(p);}
+    double angle()const{return outdoors()?feng::angle(courtId):hall::angle;}
+    double offsetH()const{return outdoors()?feng::deck-deck:0.;}
+    V relative(V p)const{return outdoors()?feng::relative(courtId,p):hall::relative(p);}
+    Pose world(CourtVector at)const{
+        if(!outdoors())return at.world();
+        return {feng::court(courtId,at.x,at.y),at.h+offsetH(),0.};
+    }
+    static double heading(V dir,double a=hall::angle){return turn(std::atan2(dir.x,dir.z)-a);}
     static double faceBasket(Pose at,double yaw);
     static CourtVector hand(double set,double extension,bool female);
     struct Delivery {

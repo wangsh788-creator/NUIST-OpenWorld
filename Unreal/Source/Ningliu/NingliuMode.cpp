@@ -37,6 +37,8 @@ void ANingliuMode::BeginPlay(){
     Super::BeginPlay();
     bTest=FParse::Param(FCommandLine::Get(),TEXT("NingTest"));
     if(bTest){
+        bAudioCheck=FParse::Param(FCommandLine::Get(),TEXT("NingAudioCheck"))&&
+            FParse::Param(FCommandLine::Get(),TEXT("DeterministicAudio"));
         bFilm=FParse::Param(FCommandLine::Get(),TEXT("NingFilm"));
         bFilmProof=FParse::Param(FCommandLine::Get(),TEXT("NingProof"));
         FString List;
@@ -54,6 +56,7 @@ void ANingliuMode::BeginPlay(){
         if(bTest)FPlatformMisc::RequestExit(false);
         return;
     }
+    if(!bTest||bAudioCheck)Scene.PreloadCues();
     Sim=MakeUnique<nl::Run>(City);Bikes.init(*Sim);Train=MakeUnique<nl::S8>(City);
     Scene.BuildParking(*Sim);Lessons.Init(Scene);
     Life=MakeUnique<nl::CampusLife>(City);
@@ -99,6 +102,7 @@ void ANingliuMode::EndPlay(const EEndPlayReason::Type Reason){
 void ANingliuMode::Open(ENLPage NewPage){
     if(bInputName)EditName(false);
     if(NewPage!=ENLPage::Play){Court.cancel();bCourtTap=bCourtHeld=false;Gesture={};Action.confirm=0.;Action.arming=false;Action.buffer=false;}
+    if(NewPage!=ENLPage::Lesson)WeatherClass.close();
     Previous=Page;Page=NewPage;PhaseSeconds=0;
     if(Page!=ENLPage::Album||Previous!=ENLPage::Journal)bJournalAlbum=false;
     bConfirmJourney=false;ConfirmMessage.Reset();
@@ -129,12 +133,14 @@ void ANingliuMode::ApplyLook(){
 void ANingliuMode::Start(bool bSkip){
     if(!Sim)return;
     if(bGameStarted&&!bSandbox&&Page!=ENLPage::Profile)Save(false);
+    Foot.reset();
     Sim=MakeUnique<nl::Run>(City);Bikes.init(*Sim);Train=MakeUnique<nl::S8>(City);Life->reset();
-    Bump.reset();Action.stop();Gesture={};Record={};Court.stop();bCourtTap=bCourtHeld=false;Flight={};bCarry=true;School={};bElevator=bTightCamera=false;GuidedRoom=-1;
+    Bump.reset();Action.stop();Gesture={};Record={};Response.clear();Track={};Court.stop();bCourtTap=bCourtHeld=false;Flight={};bCarry=true;School={};bElevator=bTightCamera=false;GuidedRoom=-1;
     OnRoute=0;StationPath=-1;PassedGate=0;QuestStep=0;PhotoCount=0;
     bAutoExit=false;AutoLastIndex=-1;RouteMode=-1;Route.clear();TrackedBike=ScanId=-1;ScanEnd=0;
     bPausedStory=false;bPhotoDelay=false;
     Zoom=1;MapSize=1775;RouteLength=0;
+    WeatherLessons.reset();WeatherClass.close();
     Journal.reset();JournalAlert=-1;JournalIndex=0;JournalUntil=0.;
     Goal={};ClearPin();bReturnLater=false;StoryBackup.Empty();Toast.Empty();PhotoFile.Empty();
     bRide=true;bGameStarted=true;bSandbox=false;bFast=false;bFirst=false;bHUD=true;bLights=false;
@@ -143,8 +149,9 @@ void ANingliuMode::Start(bool bSkip){
     WorldTime=0;LookStart=Seconds;CameraStyle=0;
     Sim->metro.board();
     Train->begin(bSkip);ApplyLook();Open(ENLPage::Play);
-    if(!bSkip){Scene.Sound(TEXT("next"),.8*SoundVolume);AnnouncementTime=6.27;}
-    else {Scene.Sound(TEXT("arrive"),.77*SoundVolume);AnnouncementTime=6.88;}
+    Scene.SyncRail(false,false);Train->announcement=0;
+    AnnouncementTime=bSkip?Scene.Sound(TEXT("arrive"),.77*SoundVolume,1.,Train->arrivalLead()-.05):
+        Scene.Sound(TEXT("next"),.8*SoundVolume);
 }
 void ANingliuMode::Note(FString Text,double Duration){Toast=MoveTemp(Text);ToastTime=Duration;}
 void ANingliuMode::Profile(int Row,int Delta){
@@ -195,6 +202,7 @@ void ANingliuMode::Board(int Target,int Direction){
     ParkDriving();bAutoExit=false;StationPath=-1;TrackedBike=-1;
     bRide=true;Train->begin(true,Target,Direction);RailPan=0;RailPitch=.037;CameraStyle=0;
     Train->tick(.1,true);Train->tick(1.7,true);Train->leave();bViewSet=false;ClearPin();LookStart=Seconds;
+    Scene.SyncRail(false,false);Train->announcement=0;AnnouncementTime=0.;
     Scene.Sound(TEXT("close"),.57*SoundVolume);
 }
 bool ANingliuMode::NearStory()const{return Sim&&nl::V(Sim->focus().p-nl::V{-1527.39,253.4}).len()<12.7&&Sim->focus().h<4;}
@@ -216,7 +224,9 @@ void ANingliuMode::Interact(){
             if(Train->phase==nl::S8::Approaching||Train->phase==nl::S8::Departing){
                 if(Train->phase==nl::S8::Departing){int d=Train->direction;Train->begin(true,1-Train->target,d);}
                 else Train->time=Train->duration-.02;
-                Scene.Sound(Train->target==0?TEXT("arrive"):TEXT("xie"),.77*SoundVolume);AnnouncementTime=6.83;CameraStyle=0;
+                Scene.SyncRail(false,false);Train->announcement=0;
+                AnnouncementTime=Scene.Sound(Train->target==0?TEXT("arrive"):TEXT("xie"),.77*SoundVolume,
+                    1.,Train->arrivalLead()-(Train->duration-Train->time));CameraStyle=0;
             }
             return;
         }
@@ -261,6 +271,7 @@ void ANingliuMode::Interact(){
     else Note(City.inCampusAt(Sim->player.p,Sim->player.h)?TEXT("靠近轿车、校园小公交或电动车后按 F。"):TEXT("校外可开轿车。电动车和小公交在校内使用。"),2.8);
 }
 void ANingliuMode::SendTo(nl::V p,double Heading,double H){
+    if(Track.active())Track.tick({},0.,false,true,true);
     Bump.reset();LeaveSchool(false);ParkDriving();Flight.reset();bAutoExit=false;TrackedBike=-1;RouteMode=-1;
     bRide=false;Train->phase=nl::S8::Gone;StationPath=-1;Life->reset();Sim->metro.board(-1);
     Sim->place(p,Heading,H);ViewYaw=Heading;ViewPitch=-.16;bViewSet=false;ViewIdle=0;bFirst=false;
@@ -278,9 +289,10 @@ void ANingliuMode::Teleport(int Id){
         {{-1894,408},.06,.40},{{-1934,322},.06,.18},
         {{-1376.082,283.438},.072,-.1654},{{-1380.1,298.45},.06,-1.15},
         {{-1316.76,94.21},.055,-.14888},{{-1880.73,429.44},.055,2.546},
-        {{-1767.845,384.82},.055,1.42478},{{-1803.43,392.34},.055,1.45715}
+        {{-1767.845,384.82},.055,1.42478},{{-1803.43,392.34},.055,1.45715},
+        nl::TrackTrial::at(12.,40.),nl::feng::spawn()
     };
-    int i=FMath::Clamp(Id,0,17);
+    int i=FMath::Clamp(Id,0,int(UE_ARRAY_COUNT(Anchors))-1);
     const auto& D=Anchors[i];
     if(bSandbox)FreeWarp(D,bCarry?Sim->driving:-1);
     else SendTo(D.p,D.ang,D.h);

@@ -19,6 +19,14 @@ FString ANingliuMode::AreaName()const{
     if(School.active())return FString::Printf(TEXT("%s  /  %d 楼"),*SchoolName(),School.shownLevel());
     if(bRide)return Train->target==1?TEXT("S8 线  /  卸甲甸"):TEXT("S8 线  /  信息工程大学");
     auto pos=Sim->focus();auto a=pos.p;
+    const auto localOval=nl::TrackTrial::local(a);
+    if(nl::TrackTrial::locate(a).radius<=49.||(
+       localOval.x>=-57.&&localOval.x<=-47.&&std::abs(localOval.z)<71.))
+        return localOval.x< -48.4?TEXT("主田径场 · 西看台"):TEXT("中苑主田径场");
+    if(const int id=nl::feng::index(pos);id>=0)return FString::Printf(TEXT("风云赛场 · %02d 号场"),id+1);
+    if((a-nl::feng::entrance().p).len()<11.)return TEXT("风云赛场 · 南侧台阶");
+    const auto fy=nl::feng::local(a);
+    if(std::abs(fy.x)<54.&&fy.z>=-102.&&fy.z<58.&&pos.h>2.8)return TEXT("风云赛场");
     const int hall=nl::hall::section(pos);
     if(hall>=0){
         static const TCHAR* Names[]={TEXT("东苑体育馆 · 主馆"),TEXT("东苑体育馆 · 看台"),TEXT("东苑体育馆 · 门厅"),
@@ -60,6 +68,8 @@ FString ANingliuMode::Hint()const{
     if(!Sim||!Train)return FString();
     if(Action.drill.active())return Action.drill.over()?TEXT("Enter   再练一次       U   结束"):TEXT("左键  出拳      右键  防守      右键 + 空格  闪避      U  结束");
     if(Action.posing()&&bSandbox)return TEXT("左键  连击      右键  防守      按住右键 + 空格  闪避");
+    if(!bRide&&!Flight.flying&&Sim->driving<0&&!School.active()&&nl::feng::floor(Sim->player))
+        return TEXT("H   投篮练习       面向另一侧可换篮筐       V   切换视角");
     if(!bRide&&!Flight.flying&&Sim->driving<0&&!School.active()&&nl::hall::floor(Sim->player))
         return bSandbox?TEXT("H   投篮练习       U   徒手陪练       Q   漫游面板"):TEXT("H   投篮练习       V   切换视角");
     if(School.active())return SchoolHint();
@@ -75,7 +85,7 @@ FString ANingliuMode::Hint()const{
         return Bikes.wallRoute?TEXT("WASD  推行      按住 G 抛车      J  改走校门"):TEXT("WASD  推行      J  找围墙      F  放下车");
     }
     const int door=SchoolDoor();
-    if(door>=0)return FString(TEXT("F   进入"))+SchoolName(door)+TEXT("        Y   教学楼导览");
+    if(door>=0)return FString(TEXT("F   进入"))+SchoolName(door)+TEXT("        Y   室内导览");
     if(Flight.flying)return TEXT("空格 / Ctrl    升降      Shift    加速      滚轮    调速      Z    落地");
     if(bRide){
         if(Train->canExit())return Train->target==0?TEXT("F   下车        G   继续乘坐        V   换视角"):TEXT("F   下车        R   换乘返回");
@@ -295,52 +305,68 @@ void ANingliuMode::UpdateMission(){
     }
 }
 void ANingliuMode::UpdateAudio(double Dt){
-    if(bTest||Scene.bSilent)return;
+    if((bTest&&!bAudioCheck)||Scene.bSilent)return;
     double v=SoundVolume;
-    bool music=Page==ENLPage::Home||Page==ENLPage::Profile||(!bGameStarted&&Page==ENLPage::Help);
-    bool live=Page==ENLPage::Play||Page==ENLPage::Photo;
-    if(!music&&!live)v*=.24;
-    double duck=AnnouncementTime>0?.4:1.;
+    const bool music=Page==ENLPage::Home||Page==ENLPage::Profile||(!bGameStarted&&Page==ENLPage::Help);
+    const bool running=Page==ENLPage::Play;
+    const bool aboard=bRide&&bGameStarted&&!music&&v>.001;
+    const int id=Train->announcement;Train->announcement=0;
+    Scene.SyncRail(aboard,running);
+    if(!aboard)AnnouncementTime=0.;
+    else if(running){
+        AnnouncementTime=std::max(0.,AnnouncementTime-Dt);
+        if(id>=1&&id<=7){
+            const TCHAR* Names[]={TEXT(""),TEXT("next"),TEXT("arrive"),TEXT("pass"),TEXT("xie"),TEXT("return"),TEXT("door"),TEXT("close")};
+            double duration=Scene.Sound(Names[id],v*(id>=6?.45:.81));
+            if(id<=5)AnnouncementTime=duration;
+        }
+    }
+    if(!music&&!running&&Page!=ENLPage::Photo)v*=.24;
+    const double duck=AnnouncementTime>0?.4:1.;
     Scene.Loop(TEXT("music"),bMusic?v*(music?.67:bRide?.19:.055)*duck:0);
     const bool sheltered=Record.inside()||School.active()||City.covered(Sim->focus());
     Scene.Loop(TEXT("campus"),music?0:v*(bRide?.055:sheltered?.139:Sim->driving>=0?.29:.61)*(1.-Weather*.5));
     Scene.Loop(TEXT("rain"),music?0:v*.59*Weather*(bRide?.27:sheltered?.29:1.));
-    Scene.Loop(TEXT("train"),!music&&bRide?v*(.15+Train->speed*.021)*duck:0,.68+Train->speed*.026);
+    Scene.Loop(TEXT("train"),running&&bRide?v*(.15+Train->speed*.021)*duck:0,.68+Train->speed*.026);
     const int drive=Sim->driving;
+    const bool walkingBike=drive>=0&&Bikes.pushing(*Sim);
     for(int j=0;j<3;j++){
-        bool active=drive>=0&&int(Sim->cars[drive].type)==j&&!Sim->inWater&&!music&&!Bikes.pushing(*Sim);
-        double rate=active?nl::clamp((j==0?.66:.7)+std::abs(Sim->cars[drive].speed)*(j==2?.074:.049),.64,j==0?2.1:1.82):1;
+        const bool active=drive>=0&&int(Sim->cars[drive].type)==j&&!Sim->inWater&&running&&!walkingBike;
+        const double rate=active?nl::clamp((j==0?.66:.7)+std::abs(Sim->cars[drive].speed)*(j==2?.074:.049),.64,j==0?2.1:1.82):1;
         Scene.Loop(j==0?TEXT("car"):j==1?TEXT("bus"):TEXT("bike"),active?v*.53:0.,rate);
     }
-    if(!live)return;
+    if(!running){Foot.reset();return;}
+    using Step=nl::StepClock::Mode;
+    Step kind=Step::Rest;
+    double phase=Sim->cadence;
     if(Record.inside()){
-        if(Record.speed>.52){
-            FootClock+=Dt*Record.speed;
-            if(FootClock>.88){FootClock=0;Scene.Sound(TEXT("step_alt"),.18*v);}
-        }
-        return;
-    }
-    if(bRide&&Train->announcement){
-        int id=Train->announcement;
-        const TCHAR* Names[]={TEXT(""),TEXT("next"),TEXT("arrive"),TEXT("pass"),TEXT("xie"),TEXT("return"),TEXT("door"),TEXT("close")};
-        Scene.Sound(Names[FMath::Clamp(id,1,7)],SoundVolume*(id>=6?.45:.81));
-        if(id<=5)AnnouncementTime=id==2?6.89:id==1?6.2:3.72;
-    }
-    if(!bRide&&drive<0&&Sim->onFloor&&Sim->motion>.55){
-        FootClock+=Dt*Sim->motion;
-        if(FootClock>(Sim->motion>4?1.58:1.04)){
-            FootClock=0;auto g=City.ground(Sim->player.p,Sim->player.h);
-            Scene.Sound(Sim->inWater?TEXT("splash"):!School.active()&&g.road<0&&!g.track&&!g.platform?TEXT("grass"):((SampleCount++)%2?TEXT("step"):TEXT("step_alt")),
-                v*(Sim->inWater?.18:.31),.96+.082*FMath::FRand());
+        if(Record.speed>.3){phase=Record.gait;kind=Step::Office;}
+    }else if(!bRide&&!Flight.flying){
+        if(walkingBike&&std::abs(Sim->cars[drive].speed)>.26){
+            phase=Sim->cars[drive].spin*.245*nl::tau/1.55;kind=Step::Push;
+        }else if(drive<0&&Sim->motion>.33){
+            if(Sim->inWater)kind=Step::Wade;
+            else if(Sim->onFloor)kind=School.active()?Step::Indoor:Step::Walk;
         }
     }
-    if(Sim->enteredWater)Scene.Sound(TEXT("splash"),.72*v);
+    if(Foot.contact(kind,phase)){
+        const auto floor=City.ground(Sim->focus().p,Sim->focus().h);
+        const bool turf=(kind==Step::Walk||kind==Step::Push)&&floor.road<0&&!floor.track&&!floor.platform&&
+            !nl::CourtPlay::available(Sim->focus())&&floor.h<.15;
+        const TCHAR* cue=kind==Step::Wade?TEXT("splash"):turf?TEXT("grass"):((SampleCount++)%2?TEXT("step"):TEXT("step_alt"));
+        Scene.Sound(cue,v*((kind==Step::Wade||kind==Step::Office)?.18:.31),bAudioCheck?1.:.96+.082*FMath::FRand());
+        if(bAudioCheck)UE_LOG(LogTemp,Display,TEXT("AUDIO SYNC %d %s phase %.5f"),TestFrame,cue,phase);
+    }
+    if(Record.inside())return;
+    if(Sim->enteredWater){Sim->enteredWater=false;Scene.Sound(TEXT("splash"),.72*v);}
     int h=int(Sim->skytime/60);
     if(!bSandbox&&h!=LastHour&&h>6&&h<=21&&!bRide)Scene.Sound(TEXT("bell"),.27*v);
     LastHour=h;
 }
 void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
     if(Page==ENLPage::Play){
+        AdvanceResponse(delta);
+        if(Track.active()&&Record.pending())Track.cancel();
         if(Record.pending()){
             Bump.reset();
             const bool meeting=Record.inside();
@@ -348,8 +374,9 @@ void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
                 Action.swingCue=Action.impactCue=Action.guardCue=false;
                 Action.after(*Sim,School,Record,delta);
             }
-            Record.step(delta,cmd);
-            if(!meeting&&Record.inside()){Action.stop();bViewSet=false;Scene.Sound(TEXT("message"),.36*SoundVolume);Save(false);}
+            const auto* call=Response.last();
+            if(meeting||!call||call->age>=call->duration+.52)Record.step(delta,cmd);
+            if(!meeting&&Record.inside()){Response.clear();Action.stop();bViewSet=false;Scene.Sound(TEXT("message"),.36*SoundVolume);Save(false);}
             return;
         }
         WorldTime+=delta;Train->tick(delta,bRide);
@@ -384,6 +411,15 @@ void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
         }
         Bump.step(*this,delta);
         if(acting)AfterContact(delta);
+        const bool stride=!bRide&&!Flight.flying&&Sim->driving<0&&!School.active()&&!Bikes.toss.active()&&
+            !Record.pending()&&!Action.drill.active()&&!Sim->inWater&&!Court.active();
+        const auto lap=Track.tick(Sim->player,delta,false,stride);
+        using Lap=nl::TrackTrial::Event;
+        if(lap==Lap::Split)Scene.Sound(TEXT("message"),.35*SoundVolume,1.+.08*Track.completed);
+        if(lap==Lap::Finish){
+            Scene.Sound(TEXT("stamp"),.62*SoundVolume);
+            if(!bSandbox&&Track.record)Save(false);
+        }
         Bikes.tick(*Sim,delta,bRide);BikeNotice();
         if(Seconds-LastSave>34&&!bSandbox)Save(false);
     }else if((Page==ENLPage::Bikes||Page==ENLPage::Scan)&&Sim->driving<0&&!bRide){
@@ -398,7 +434,7 @@ void ANingliuMode::Tick(float DeltaSeconds){
     if(!bReady)return;
     const double delta=bFilm?1./FilmRate:nl::clamp(DeltaSeconds,.00001,.1);
     DeltaFrame=nl::mix(DeltaFrame,double(DeltaSeconds),.043);
-    Seconds+=delta;PhaseSeconds+=delta;KeyDelay-=delta;ToastTime-=delta;AnnouncementTime-=delta;
+    Seconds+=delta;PhaseSeconds+=delta;KeyDelay-=delta;ToastTime-=delta;
     if(bPhotoDelay){
         auto* photoInput=bTest?nullptr:PC();
         const bool cancelPhoto=photoInput&&photoInput->WasInputKeyJustPressed(EKeys::Escape);
@@ -406,7 +442,7 @@ void ANingliuMode::Tick(float DeltaSeconds){
         // Do not reuse a shutter, skip or cancel key on the newly visible page.
         if(!bPhotoDelay)KeyDelay=std::max(KeyDelay,.06);
     }
-    if(bTest)AutomatedTest();
+    if(bAudioCheck)AudioProbe();else if(bTest)AutomatedTest();
     nl::Commands cmd;if(!bPhotoDelay)ReadInput(delta,cmd);
     if(!bTest)AdvanceGameplay(delta,cmd);
     JournalStep();

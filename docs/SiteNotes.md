@@ -41,3 +41,15 @@
 - [场地通行测试](../tools/test_venues.cpp)单独检查文畅两条地下通道的选路、气象谷步道和体育馆出入口。另有[地标通行测试](../Models/Landmarks/site_test.cpp)，对 25 条路线执行双向步行和冲刺，三档帧率共 300 次穿越，全部通过。
 
 [查看 16 个地标模型与检查方法](../Models/Landmarks/README.md) · [浏览 49 幅校园影像](Aerials.md)
+
+## 明德楼和图书馆
+
+[教务处的安排](https://jwc.nuist.edu.cn/info/1016/6247.htm)区分明德楼南北两栋。按玩家补充，两栋之间可以在室内通行。游戏在七层各做了一段西连廊。两楼门牌、教室陈设和图书馆七层空间用于探索和[天气观察课](Lessons.md)，没有室内测绘数据。
+
+## 中苑的两个运动场
+
+[学校对两处场地的介绍](https://wzb.nuist.edu.cn/2023/0806/c6870a227009/pagem.psp)和[教职工活动](https://gh.nuist.edu.cn/2024/0510/c2325a243860/page.htm)把风云赛场和主田径场分开。主田径场按玩家给的地图落点定位，看台和田径活动参考[看台改造报道](https://webs.nuist.edu.cn/_s77/2022/0525/c3468a197708/page.psp)和[主田径场改造方案](https://tzb.nuist.edu.cn/_upload/article/files/1d/2b/e99dd10d4d46956dfb728d476a08/4576e7ce-c866-4ab0-83c3-a543f7c04331.pdf#page=2)。
+
+风云赛场的分区参考[校内活动路线](https://gh.nuist.edu.cn/2026/0323/c2331a296304/pagem.htm)、[足球活动](https://sport.nuist.edu.cn/info/1042/3172.htm)、[校园公告](https://nuist110.nuist.edu.cn/2025/0430/c3257a286554/pagem.htm)和随项目发布的航拍。游戏保留外侧篮球场与里侧足球场。按玩家最后的现场说明，老食堂一侧有台阶，沁园 22–24 栋一侧无台阶，约三米的高差用实心挡墙封闭。台阶级数、器械和标牌细节为游戏设计。
+
+中苑老校门不设保安。游戏的外围校界、校门互动与冲突响应均服务于剧情，不能用于判断现实值班安排。

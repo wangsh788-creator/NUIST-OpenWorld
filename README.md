@@ -16,6 +16,15 @@
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 找教室，K 找电动车。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
 
+## v0.5.0 · 楼里楼外
+
+[下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.5.0/Ningliu219-v0.5.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.5.0)
+
+- 从老食堂一侧登上风云赛场，八片室外篮球场都能按 H 投篮，朝向另一端就能换筐。沁园 22–24 栋一侧做成约三米高的实心挡墙。中苑主田径场按实地标点定位，另有双向单圈计时和个人纪录。
+- 明德楼南北两栋在室内相通。图书馆开放七层和 14 本读物。六处教学楼共 262 间教室，入座后按 O 可体验六堂[天气观察课](docs/Lessons.md)。
+- 中苑老校门不设保安。除馆内陪练外，冲突发生后两种模式都会有人员在 10 秒内到场。主线保留处分和笔录，自由漫游不写入主线。
+- 镜头默认值 100% 等于上版 300%，还可再调到三倍。自驾表显不变，实际行程提高 30%。重新对齐脚步和地铁报站，修复部分提示音错播语音的问题。
+
 ## v0.4.0 · 校园手记
 
 [下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.4.0/Ningliu219-v0.4.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.4.0)
@@ -39,7 +48,7 @@
 
 | ![老校门](Review/gallery/oldgate-clean.webp) | ![气象谷入口](Review/gallery/valley-clean.webp) |
 | --- | --- |
-| 中苑老校门。这里是校内岗，南边还有一道外门。 | 过街到中国气象谷。沿步道穿过六栋楼之间的连廊。 |
+| 中苑老校门没有保安，往南走到外围校界才有查验点。 | 过街到中国气象谷。沿步道穿过六栋楼之间的连廊。 |
 | ![文畅通道人行楼梯](Review/gallery/wcstairs-clean.webp) | ![车行弯道](Review/gallery/wccurve-clean.webp) |
 | 去文德楼南侧，步行走楼梯。 | 车行道从另一侧下坡，过 S 弯再爬坡。 |
 | ![投影课件](Review/gallery/study3roomslide-clean.webp) | ![体育馆主场](Review/gallery/gymbleachers-clean.webp) |

@@ -2,38 +2,41 @@
         using JMark=nl::Footprint;
         Start(true);VerificationSlots=TestDir/TEXT("TemporarySaves")/FGuid::NewGuid().ToString(EGuidFormats::Digits);
         ReadLookSetting();
-        expectResult(LookPercent==125,TEXT("fresh camera starts 25 percent faster"));
+        expectResult(LookPercent==100,TEXT("new neutral is the previous maximum"));
         // Mouse deltas are per frame and have no extra DeltaTime term.
         for(const int fps:{30,60,120,240}){
             RailPan=RailPitch=0.;
             for(int i=0;i<fps;i++)TurnView(144./fps,112./fps,1./fps);
-            expectResult(std::abs(RailPan-.459)<1.e-7&&std::abs(RailPitch-.357)<1.e-7,TEXT("rail view gain independent of frame rate"));
+            expectResult(std::abs(RailPan-1.1016)<1.e-7&&std::abs(RailPitch-.8568)<1.e-7,TEXT("rail view gain independent of frame rate"));
         }
         SendTo({-1359.,365.},0.,.055);
-        for(const int gain:{50,100,125,175,300}){
+        for(const int gain:{50,95,100,125,175,300}){
             Open(ENLPage::Pause);AdjustLook(0);
-            if(gain!=125)AdjustLook(gain-125);
+            if(gain!=100)AdjustLook(gain-100);
             LookPercent=0;ReadLookSetting();
             expectResult(LookPercent==gain,TEXT("camera preference on disk survives fresh load"));
             Open(ENLPage::Play);
             for(const int fps:{30,60,120,240}){
                 ViewYaw=ViewPitch=0.;
-                for(int i=0;i<fps;++i)TurnView(180./fps,-90./fps,1./fps);
-                expectResult(std::abs(ViewYaw-.459*gain*.01)<1.e-7&&std::abs(ViewPitch+.2295*gain*.01)<1.e-7,
+                for(int i=0;i<fps;++i)TurnView(90./fps,-45./fps,1./fps);
+                expectResult(std::abs(ViewYaw-.6885*gain*.01)<1.e-7&&std::abs(ViewPitch+.34425*gain*.01)<1.e-7,
                     TEXT("walking view proportional in both axes"));
             }
-            Open(ENLPage::Photo);ViewYaw=ViewPitch=0.;TurnView(100.,100.,.016);
-            expectResult(std::abs(ViewYaw-.255*.62*gain*.01)<1.e-7&&std::abs(ViewPitch-ViewYaw)<1.e-7,TEXT("photo fine aim ratio retained"));
+            Open(ENLPage::Photo);ViewYaw=ViewPitch=0.;TurnView(60.,60.,.016);
+            expectResult(std::abs(ViewYaw-.459*.62*gain*.01)<1.e-7&&std::abs(ViewPitch-ViewYaw)<1.e-7,TEXT("photo fine aim ratio retained"));
         }
         Open(ENLPage::Pause);Act(62);
         expectResult(LookPercent==300,TEXT("sensitivity high stop"));
         for(int i=0;i<14;++i)Act(61);
         expectResult(LookPercent==50,TEXT("sensitivity low stop"));
-        Act(63);expectResult(LookPercent==125,TEXT("restore default camera"));
+        Act(63);expectResult(LookPercent==100,TEXT("restore default camera"));
         const FString lookFile=VerificationSlots/TEXT("NingliuLook.txt");
-        for(const TCHAR* junk:{TEXT("150x"),TEXT("400"),TEXT("123"),TEXT("-1"),TEXT("0")}){
+        const bool oldMax=FFileHelper::SaveStringToFile(TEXT("300"),*lookFile);
+        ReadLookSetting();ViewYaw=ViewPitch=0.;TurnView(100.,0.,.016);
+        expectResult(oldMax&&LookPercent==100&&std::abs(ViewYaw-.765)<1.e-7,TEXT("legacy max equals neutral"));
+        for(const TCHAR* junk:{TEXT("v2/-100"),TEXT("v2/305"),TEXT("v2/120x"),TEXT("150x"),TEXT("400"),TEXT("123"),TEXT("-1"),TEXT("0")}){
             const bool wrote=FFileHelper::SaveStringToFile(junk,*lookFile);LookPercent=200;ReadLookSetting();
-            expectResult(wrote&&LookPercent==125,TEXT("corrupt preference falls back safely"));
+            expectResult(wrote&&LookPercent==100,TEXT("corrupt preference falls back safely"));
         }
         VerificationSlots.Reset();
         Open(ENLPage::Play);Act(600);
@@ -77,7 +80,7 @@
             Journal.discovered(1)==JMark::Mingde,TEXT("new journey clears notes and F9 recovers first times and counts"));
         Sandbox();RecordVisit(JMark::Binjiang);RecordVisit(JMark::Library);AdjustLook(50);
         expectResult(bSandbox&&Journal.unlocked()==2&&Journal.entry(JMark::Library).visits==2,TEXT("sandbox cannot add story observations"));
-        Sandbox();expectResult(!bSandbox&&LookPercent==175&&Journal.unlocked()==2,TEXT("camera independent of journey restoration"));
+        Sandbox();expectResult(!bSandbox&&LookPercent==150&&Journal.unlocked()==2,TEXT("camera independent of journey restoration"));
         AdjustLook(0);
         TSharedPtr<FJsonObject> parsed;
         if(expectResult(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(notesSave),parsed)&&parsed.IsValid(),TEXT("journal test JSON"))){
@@ -95,7 +98,7 @@
         }
         SetTestShot(TEXT("waypair"));BikeResult(Bikes.scan(*Sim,ScanId,false));BikeAction(46);
         ViewYaw=ViewPitch=0.;TurnView(60.,-30.,1./60.);
-        expectResult(Sim->driving==12&&std::abs(ViewYaw-.19125)<1.e-7&&std::abs(ViewPitch+.095625)<1.e-7,
+        expectResult(Sim->driving==12&&LookPercent==100&&std::abs(ViewYaw-.459)<1.e-7&&std::abs(ViewPitch+.2295)<1.e-7,
             TEXT("rider uses same camera sensitivity"));
         Interact();expectResult(Sim->driving<0&&Journal.entry(JMark::SharedReturn).unlocked(),TEXT("returning a rental unlocks the page"));
         Start(true);

@@ -68,7 +68,7 @@ if(Shot.StartsWith(TEXT("spar"))){
 }
 if(Shot.StartsWith(TEXT("holdwarn"))||Shot.StartsWith(TEXT("strike"))||
    Shot.StartsWith(TEXT("teacherdesk"))||Shot.StartsWith(TEXT("teachernote"))||
-   Shot.StartsWith(TEXT("policedesk"))||Shot.StartsWith(TEXT("policenote"))||
+   Shot.StartsWith(TEXT("policedesk"))||Shot.StartsWith(TEXT("policenote"))||Shot.StartsWith(TEXT("policearrive"))||
    Shot.StartsWith(TEXT("conduct"))||Shot.StartsWith(TEXT("stopped"))){
     const bool police=Shot.StartsWith(TEXT("police"))||Shot==TEXT("conduct");
     const bool free=Shot.StartsWith(TEXT("strike"));
@@ -80,16 +80,20 @@ if(Shot.StartsWith(TEXT("holdwarn"))||Shot.StartsWith(TEXT("strike"))||
     }else SendTo({-1528.41,254.47},0.,.075);
     Person.Gender=Shot.Contains(TEXT("girl"))||Shot.StartsWith(TEXT("teacher"))?1:0;ApplyLook();
     Sim->skytime=999.7333;
-    int end=Shot.Contains(TEXT("warn"))?28:Shot.Contains(TEXT("stopped"))?79:
-        Shot.Contains(TEXT("stumble"))?92:free?15:169;
+    int end=Shot.Contains(TEXT("warn"))?28:Shot.Contains(TEXT("arrive"))||Shot.Contains(TEXT("approach"))?607:Shot.Contains(TEXT("stopped"))?79:
+        Shot.Contains(TEXT("stumble"))?92:free?15:608;
     for(int i=0;i<end;++i){
         UpdateVisuals(1./60.);
         bool click=i==0||i==18||i==43;
         if(!free)click=i==0;
         Gesture={click,!free||click,false,ViewYaw};
         AdvanceGameplay(1./60.,{});
+        auto* response=Response.last();
+        if(response&&Shot.Contains(TEXT("arrive"))&&response->age>=response->duration+.31)break;
+        if(response&&Shot.Contains(TEXT("approach"))&&response->age>=.76*response->duration)break;
+        if(Record.inside())break;
     }
-    if(!free&&end==169&&!Record.inside())UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD incident %s"),*Shot);
+    if(!free&&end==608&&!Shot.Contains(TEXT("arrive"))&&!Shot.Contains(TEXT("approach"))&&!Record.inside())UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD incident %s"),*Shot);
     if(Record.inside()&&(Shot.Contains(TEXT("note"))||Shot==TEXT("conduct"))){
         MeetInput(true,.016);
         for(int i=0;i<141;++i)AdvanceGameplay(1./60.,{});

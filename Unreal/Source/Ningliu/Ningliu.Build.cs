@@ -6,7 +6,7 @@ public class Ningliu : ModuleRules {
         bUseUnity = false;
         PublicDependencyModuleNames.AddRange(new[]{
             "Core", "CoreUObject", "Engine", "InputCore", "Json", "ImageWrapper", "ImageCore",
-            "RenderCore", "RHI", "Slate", "SlateCore", "ApplicationCore", "UMG",
+            "AudioMixer", "RenderCore", "RHI", "Slate", "SlateCore", "ApplicationCore", "UMG",
             "ProceduralMeshComponent","MeshDescription", "StaticMeshDescription"
         });
         if (Target.bBuildEditor) PrivateDependencyModuleNames.AddRange(new[]{ "UnrealEd", "AssetRegistry" });

@@ -113,7 +113,17 @@ public:
     std::vector<TicketBank> gates;
     std::vector<GuardPost> guards;
     // Append new posts after these rather than reassigning saved escort IDs.
-    static constexpr int oldGatePost=17,valleyPost=18;
+    // The historic arch is a landmark inside campus. It has no guard,
+    // stop line, inspection prompt, collision pole or parking assignment.
+    static constexpr V oldArch{-1885.576,393.448};
+    static constexpr int valleyPost=17;
+    // Version-three files reserve number 17 for a former internal desk.
+    // Leave that number unused on disk and preserve the external bay as 18.
+    static int savedPost(int i){return i==valleyPost?18:i;}
+    static int currentPost(double key){
+        if(key==18.)return valleyPost;
+        return key>=0.&&key<17.&&key==std::floor(key)?int(key):-1;
+    }
     int checkpoint(Pose p,double reach=7.)const;
     V inspectionAxis(const GuardPost& post,V approach)const;
     std::vector<Pole> poles;
@@ -224,6 +234,10 @@ struct ImpactContact {
     double height=0,speed=0,scrape=0; // World metres, incoming normal and tangent speeds (m/s).
 };
 struct Run {
+    // Scale the driver's simulation only. HUD, saved velocity and speed limits
+    // stay in instrument units. The odometer counts actual ground distance.
+    static constexpr double travelScale=1.30;
+    double lastDrive=0;
     const City* city=nullptr;
     Pose player{{-1170.5,464.5},.05,-1.39};
     V walking;
@@ -270,6 +284,8 @@ struct S8 {
     int direction=1,target=0;
     double time=0,duration=23,door=0,speed=0,position=0,start=0,end=0;
     int announcement=0;
+    // The recorded 到了 syllables are 2.39 s and 1.66 s into the cues.
+    double arrivalLead()const{return target==0?2.39:1.66;}
     const City* city=nullptr;
     explicit S8(const City& town):city(&town){begin();}
     void begin(bool instant=false,int stop=0,int dir=1);

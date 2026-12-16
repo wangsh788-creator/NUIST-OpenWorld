@@ -40,7 +40,7 @@ void ANingliuMode::Practice(bool Restart){
     Action.bearing=ViewYaw=-nl::hall::angle;
     ViewPitch=-.137;ViewIdle=0.;bViewSet=false;
     bAutoExit=false;ToastTime=0;
-    Scene.Sound(TEXT("start"),.42*SoundVolume);
+    Scene.Sound(TEXT("stamp"),.42*SoundVolume);
 }
 
 void ANingliuMode::AfterContact(double Dt){
@@ -62,6 +62,14 @@ void ANingliuMode::AfterContact(double Dt){
     if(Action.landed&&nl::Role(Action.landed>>32)==nl::Role::Student){
         if(const auto* pose=Action.response(Action.landed))Life->pauseActor(uint32(Action.landed),pose->duration());
     }
+    if(Action.landed){
+        if(const auto* target=Action.find(Action.landed)){
+            const bool police=Record.pending()?Record.police:
+                !(School.active()||target->role==nl::Role::Friend||City.inCampusAt(target->at.p,target->at.h));
+            if(Response.attend(*Sim,School,Action,*target,police,ViewYaw))
+                Scene.Sound(TEXT("message"),.28*SoundVolume,.88);
+        }
+    }
     if(Record.pending()){
         bAutoExit=false;ToastTime=0.;Gesture={};
         Save(false);
@@ -81,10 +89,10 @@ void ANingliuMode::MeetInput(bool Advance,double Dt){
         bViewSet=false;Action.stop();Gesture={};KeyDelay=FMath::Max(.16,Dt);
         Note(FString::Printf(TEXT("%s  ·  已耽搁 %d 分钟，手机可查记录。"),
              Record.police?TEXT("笔录已签字"):TEXT("已收到警告处分"),minutes),5.);
-        Scene.Sound(TEXT("next"),.35*SoundVolume);
+        Scene.Sound(TEXT("step_alt"),.27*SoundVolume,1.54);
     }else if(Record.stage==stage)return;
     else if(Record.stage==nl::Conduct::Stage::Signed)Scene.Sound(TEXT("stamp"),.64*SoundVolume);
-    else Scene.Sound(TEXT("next"),.31*SoundVolume);
+    else Scene.Sound(TEXT("step_alt"),.22*SoundVolume,1.18);
     Save(false);
 }
 
@@ -186,4 +194,72 @@ void ANingliuMode::CastPartner(){
     Partner.Walk(drill.step,drill.pace,Seconds);
     if(!drill.over())ActionPose(Partner,drill.npc,true);
     SampleContact(Partner,nl::Role::Partner,1,drill.npc);
+}
+
+void ANingliuMode::AdvanceResponse(double Dt){
+    if(Response.calls.empty())return;
+    if(Response.tick(Dt))Scene.Sound(TEXT("message"),.46*SoundVolume,1.14);
+    if(!Record.pending()||Record.inside()||Response.calls.empty())return;
+    {
+        auto* a=&Response.calls.back();
+        // Leave the sandbox camera untouched. In a story cutaway keep both
+        // the incident and the arriving staff member on screen.
+        auto target=a->officer.p+(a->site.p-a->officer.p)*(bFirst?.15:.32);
+        auto bearing=(target-Sim->player.p).yaw();
+        if(!bFirst&&!School.active()){
+            const auto& player=Sim->player;
+            const auto q=a->path.back().p-player.p,tip=a->site.p-player.p;
+            const double centre=tip.yaw();
+            double best=-1.e9,view=centre;
+            const double begin=(a->path.front().p-player.p).yaw();
+            if(!a->hasView)for(int i=-12;i<=12;++i){
+                const double yaw=centre+double(i)*.147;
+                const auto side=nl::right(yaw);
+                const double x=q.dot(side),z=tip.dot(side);
+                const double separation=std::min({std::abs(x),std::abs(z),std::abs(x-z)});
+                const double mark=3.2*separation+.18*(std::abs(x)+std::abs(z))-.07*std::abs(nl::turn(yaw-begin));
+                if(mark<=best)continue;
+                const auto eye=player.p-nl::front(yaw)*3.7+(q+tip)*.33;
+                const auto f=City.cameraFraction({player.p,player.h+1.23,0.},{eye,player.h+2.29,0.},.1);
+                if(mark-(1.-f)*3.>best){best=mark-(1.-f)*3.;view=yaw;}
+            }
+            if(!a->hasView){a->hasView=true;a->arrivalView=view;}else view=a->arrivalView;
+            const double blend=nl::ease((6.1-(a->officer.p-player.p).len())/4.7);
+            bearing=nl::turn(begin+nl::turn(view-begin)*blend);
+        }
+        const double k=1.-std::exp(-Dt*4.15);
+        ViewYaw=nl::turn(ViewYaw+nl::turn(bearing-ViewYaw)*k);
+        ViewPitch=nl::mix(ViewPitch,bFirst?-.129:-.256,k);
+        ViewIdle=0.;
+    }
+}
+void ANingliuMode::DrawResponse(){
+    const bool show=bGameStarted&&!bRide&&!Record.inside()&&Page!=ENLPage::Home&&Page!=ENLPage::Profile;
+    int count[2]={0,0};
+    if(show&&Scene.Responders.Num()==6){
+        // Prioritise nearby scenes if the player has been travelling quickly.
+        const auto focus=Sim->focus();
+        std::vector<const nl::Arrival*> active;
+        for(const auto& call:Response.calls)
+            if(call.sameFloor(School)&&(call.officer.p-focus.p).size2()<105.*105.)active.push_back(&call);
+        std::sort(active.begin(),active.end(),[&](const auto* l,const auto* r){
+            return (l->site.p-focus.p).size2()<(r->site.p-focus.p).size2();
+        });
+        for(const auto* a:active){
+            const int kind=a->police?1:0;
+            if(count[kind]>=3)continue;
+            auto& person=Scene.Responders[3*kind+count[kind]++];
+            person.Show(true);person.Pose(a->officer);
+            person.Walk(a->step,a->pace,Seconds);
+            const double t=a->age-a->duration;
+            if(t>-.19){
+                const double stop=nl::ease((t+.19)/.39)*nl::ease((3.43-t)/.66);
+                person.Reach(1,FVector(12.+27.*stop,22.+19.*stop,83.+61.*stop),FVector(-.44,.42,-.8));
+                person.Bone(TEXT("head"),.04*std::sin(t*4.),0.,.29*std::sin(t*1.72));
+                person.Bone(TEXT("torso"),-.052*stop,0.,-.11*stop);
+            }
+        }
+    }
+    for(int i=0;i<Scene.Responders.Num();++i)
+        if(i%3>=count[i/3])Scene.Responders[i].Show(false);
 }

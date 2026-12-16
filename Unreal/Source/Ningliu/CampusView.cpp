@@ -165,6 +165,7 @@ void ANingliuMode::UpdateVisuals(double Dt){
         else {car.Pose(rail);car.Doors(Train->door,k==0);}
     }
     CastPartner();
+    DrawResponse();
     double hour=menu?15.45*60:CurrentTime();double tilt=seated?Sim->cars[Sim->driving].pitch:0;
     if(Page==ENLPage::Home){focus={{-1540.,218.},27.,0};hour=17.24*60;}
     Scene.Light(focus,hour,menu?0.:Weather,Seconds,seated,bLights,tilt);
@@ -356,6 +357,11 @@ void ANingliuMode::UpdateCamera(double Dt){
         lateral+=.233*Action.stance;
         cameraLevel-=.068*Action.stance+.17*Action.slip();
         distance+=.26*Action.stance-.47*bump;
+    }
+    if(Record.pending()&&Response.last()&&!Record.inside()){
+        const auto* a=Response.last();
+        lateral=nl::clamp(((a->path.back().p-focus.p)+(a->site.p-focus.p)).dot(nl::right(ViewYaw))*.33,-.71,.71);
+        distance=nl::mix(4.25,3.62,nl::ease(1.-a->remaining()*.51));cameraLevel=1.175;
     }
     nl::V aim=focus.p+nl::right(ViewYaw)*lateral;
     const int watcher=Sim->slipping?Sim->escort:Bikes.timingPost(*Sim);

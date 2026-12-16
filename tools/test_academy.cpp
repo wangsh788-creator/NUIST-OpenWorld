@@ -39,7 +39,8 @@ static void stair(TeachingPlan& p,Run& r,int direction,double dt){
 // Each seat needs an available aisle approach; no static teleport shortcuts.
 static int traverse(TeachingPlan& p){
     const double spacing=.135;
-    const int nx=int(std::ceil(p.innerW()/spacing)),nz=int(std::ceil(p.innerD()/spacing)),w=2*nx+1;
+    const int nx=int(std::ceil((p.mingde()?mingde::right:p.innerW())/spacing));
+    const int nz=int(std::ceil((p.mingde()?-mingde::farWall:p.innerD())/spacing)),w=2*nx+1;
     const int N=w*(2*nz+1);std::vector<int> previous(N,-1);
     const auto at=[&](int index){return V{(index%w-nx)*spacing,(index/w-nz)*spacing};};
     const auto toIndex=[&](V pos){return (int(std::round(pos.z/spacing))+nz)*w+nx+int(std::round(pos.x/spacing));};

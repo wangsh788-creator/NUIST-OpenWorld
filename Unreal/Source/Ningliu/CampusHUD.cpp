@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "LibraryPages.h"
 #include "CampusFont.h"
 #include "Engine/Canvas.h"
 #include "CanvasItem.h"
@@ -260,7 +261,7 @@ void ANingliuHUD::DrawHUD(){
             zone(31,x,y,w,h);
             M->MapCursor=tl+nl::V{M->Cursor.X/s-x,M->Cursor.Y/s-y}*(1./step);
             TArray<FVector2D> used;
-            const FString Main=TEXT("|信息工程大学站|图书馆|东苑大门|东苑南门|气象楼|卸甲甸站|逸夫楼|滨江楼|明德楼|东中苑通道|西苑操场|东苑田径场|中苑操场|樱花大道|中苑老校门|老校门|体育馆南广场|中国气象谷|文畅隧道|文畅人行通道|尚贤楼|行政楼|行政楼车库|");
+            const FString Main=TEXT("|信息工程大学站|图书馆|东苑大门|东苑南门|气象楼|卸甲甸站|逸夫楼|滨江楼|明德楼|东中苑通道|西苑操场|东苑田径场|风云赛场|中苑主田径场|樱花大道|中苑老校门|老校门|体育馆南广场|中国气象谷|文畅隧道|文畅人行通道|尚贤楼|行政楼|行政楼车库|");
             for(int tier=0;tier<2;tier++)for(const auto& a:M->City.labels){
                 nl::V q=at(a.p);if(!inside(q,23.))continue;
                 FString name=UTF8_TO_TCHAR(a.name.c_str());
@@ -364,6 +365,7 @@ void ANingliuHUD::DrawHUD(){
         word(M->Toast,C,H-145,18,Ivory,true,.5,alpha,false,wid-35.);
     };
 #include "JournalHUD.inl"
+#include "LessonHUD.inl"
     if(page==ENLPage::Map){
         rect(0,0,W,H,BlueBlack);
         word(TEXT("校园地图"),48,49,34,Ivory,true);
@@ -390,8 +392,8 @@ void ANingliuHUD::DrawHUD(){
         button(22,x,404,265,49,TEXT("清除标记"),TEXT("右键"));
         if(roam){
             word(TEXT("快速到达"),x,479,20,Ice,true);
-            const TCHAR* names[]={TEXT("地铁口"),TEXT("九柱门"),TEXT("气象楼"),TEXT("图书馆"),TEXT("逸夫楼"),TEXT("滨江楼"),TEXT("文达东口"),TEXT("田径场"),TEXT("西苑"),TEXT("明德楼"),TEXT("老校门"),TEXT("尚贤楼"),TEXT("行政楼车库"),TEXT("门前花坛"),TEXT("东苑体育馆"),TEXT("中国气象谷"),TEXT("文畅楼梯"),TEXT("文畅车道")};
-            for(int i=0;i<UE_ARRAY_COUNT(names);i++)button(200+i,x+136*(i%2),497+(i/2)*34,128,30,names[i]);
+            const TCHAR* names[]={TEXT("地铁口"),TEXT("九柱门"),TEXT("气象楼"),TEXT("图书馆"),TEXT("逸夫楼"),TEXT("滨江楼"),TEXT("文达东口"),TEXT("东苑田径场"),TEXT("西苑"),TEXT("明德楼"),TEXT("老校门"),TEXT("尚贤楼"),TEXT("行政楼车库"),TEXT("门前花坛"),TEXT("东苑体育馆"),TEXT("中国气象谷"),TEXT("文畅楼梯"),TEXT("文畅车道"),TEXT("中苑主田径场"),TEXT("风云投篮")};
+            for(int i=0;i<UE_ARRAY_COUNT(names);i++)button(200+i,x+136*(i%2),497+(i/2)*31,128,28,names[i]);
         }else {
             word(TEXT("今天的约定"),x,510,20,Ice,true);
             word(TEXT("17:30   气象楼南广场"),x,555,19,Ivory,true);
@@ -440,7 +442,7 @@ void ANingliuHUD::DrawHUD(){
         const TCHAR* controls[3][9][2]={
             {{TEXT("WASD"),TEXT("走动或控制载具")},{TEXT("鼠标"),TEXT("环顾四周")},{TEXT("Shift"),TEXT("奔跑")},{TEXT("空格"),TEXT("跳跃、蹬水或手刹")},{TEXT("F"),TEXT("上车、下车或互动")},{TEXT("V"),TEXT("第一 / 第三人称")},{TEXT("滚轮"),TEXT("镜头远近")},{TEXT("H  /  L"),TEXT("鸣笛 / 车灯")},{TEXT("R"),TEXT("复位或返回地铁口")}},
             {{TEXT("空格"),TEXT("快进至车站")},{TEXT("F  /  G"),TEXT("下地铁 / 继续乘坐")},{TEXT("R"),TEXT("在站台换向")},{TEXT("M"),TEXT("校园地图和标记")},{TEXT("Tab  /  I"),TEXT("手机 / 校园手记")},{TEXT("P"),TEXT("相机，点左键拍照")},{TEXT("F2"),TEXT("显示或隐藏界面")},{TEXT("F6  /  F9"),TEXT("存档 / 读取")},{TEXT("Esc"),TEXT("暂停，左右调灵敏度")}},
-            {{TEXT("F5"),TEXT("切换模式，保留旅程")},{TEXT("1"),TEXT("驾驶轿车")},{TEXT("2"),TEXT("驾驶校园小公交")},{TEXT("3  /  5"),TEXT("自有车 / 共享车")},{TEXT("4"),TEXT("再次搭乘 S8")},{TEXT("Q"),TEXT("漫游面板与教学楼")},{TEXT("Z"),TEXT("飞行 / 落地")},{TEXT("B  /  0"),TEXT("换天气 / 暂停时间")},{TEXT("Enter"),TEXT("在地图中传送")}}
+            {{TEXT("F5"),TEXT("切换模式，保留旅程")},{TEXT("1"),TEXT("驾驶轿车")},{TEXT("2"),TEXT("驾驶校园小公交")},{TEXT("3  /  5"),TEXT("自有车 / 共享车")},{TEXT("4"),TEXT("再次搭乘 S8")},{TEXT("Q"),TEXT("漫游面板与室内导览")},{TEXT("Z"),TEXT("飞行 / 落地")},{TEXT("B  /  0"),TEXT("换天气 / 暂停时间")},{TEXT("Enter"),TEXT("在地图中传送")}}
         };
         for(int j=0;j<3;j++){
             double u=x+j*408;word(groups[j],u,y+145,27,j==2?Sun:Ice,true);
@@ -452,7 +454,7 @@ void ANingliuHUD::DrawHUD(){
         }
         line(x,y+642,C+595,y+642,Pale,1,.4);
         word(TEXT("体育馆   H  投篮       漫游   U  陪练    左键  连击    右键  防守    右键 + 空格  闪避       主线   长按左键动手会被处理"),x,y+670,17,Amber,false,0,1,false,1190);
-        word(TEXT("K   电动车     E   门岗查验     X   趁隙 / 闯卡     J   自动出站     F   刷码或进楼    Y   教学楼导览    C   交通卡    F11   全屏    F10   退出"),x,y+705,17,Pale,false,0,1,false,1190);
+        word(TEXT("K   电动车     E   门岗查验     X   趁隙 / 闯卡     J   自动出站     F   刷码或进楼    Y   室内导览    C   交通卡    F11   全屏    F10   退出"),x,y+705,17,Pale,false,0,1,false,1190);
         return;
     }
     if(page==ENLPage::Bikes||page==ENLPage::Scan){
@@ -639,7 +641,7 @@ void ANingliuHUD::DrawHUD(){
             word(FString::Printf(TEXT("视角灵敏度    %d%%"),M->LookPercent),x+188,y+582,17,resetHot?Ink:Ivory,true,.5);
             rect(x+60,y+605,256,4,Ink);
             rect(x+60,y+605,256*(M->LookPercent-50)/250.,4,Sun);
-            word(TEXT("←  →  调整      点击数值恢复 125%"),x+188,y+625,14,Pale,false,.5);
+            word(TEXT("← → 调整    Shift 微调    点击数值恢复 100%"),x+188,y+625,14,Pale,false,.5);
             button(7,x,y+644,181,52,TEXT("回到标题"));
             button(3,x+195,y+644,181,52,TEXT("退出"),TEXT("F10"));
         }
@@ -780,6 +782,7 @@ void ANingliuHUD::DrawHUD(){
     line(W-margin-75,margin+13,W-margin-75,margin+38,Pale,1,.4);
     word(TEXT("Tab"),W-margin-38,margin+24,16,Ivory,true,.5);
 #include "PassHUD.inl"
+#include "TrackHUD.inl"
     if(M->bGuide){
         FString hint=M->Hint();double width=nl::clamp(16.*hint.Len()+32.,163.,598.);
         double cx=M->bRide?C+95.:C;

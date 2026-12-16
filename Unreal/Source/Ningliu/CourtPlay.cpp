@@ -2,16 +2,16 @@
 
 namespace nl {
 namespace {
-V courtForward(double yaw){
-    const double a=yaw+hall::angle;
+V courtForward(double yaw,double angle){
+    const double a=yaw+angle;
     return {std::sin(a),std::cos(a)};
 }
 double jumpAt(double seconds){
     const double u=seconds-.022;
     return std::max(0.,.148-.5*CourtPlay::gravity*u*u);
 }
-int chooseEnd(V p,double view){
-    const V f=courtForward(view);
+int chooseEnd(V p,double view,double angle){
+    const V f=courtForward(view,angle);
     const V north=CourtPlay::hoop(1).xy()-p,south=CourtPlay::hoop(-1).xy()-p;
     // Looking down the long axis can deliberately select the farther rim.
     const double a=north.unit().dot(f),b=south.unit().dot(f);
@@ -37,18 +37,20 @@ int CourtPlay::worth(V pos,int side){
         (pos.z*side<goalY&&(pos-hoop(side).xy()).size2()>6.776*6.776)?3:2;
 }
 double CourtPlay::faceBasket(Pose at,double view){
-    const auto q=hall::relative(at.p);
-    const auto delta=hoop(chooseEnd(q,view)).xy()-q;
-    return delta.size2()<.001?view:heading(delta);
+    const int id=feng::index(at);
+    const double a=id<0?hall::angle:feng::angle(id);
+    const auto q=id<0?hall::relative(at.p):feng::relative(id,at.p);
+    const auto delta=hoop(chooseEnd(q,view,a)).xy()-q;
+    return delta.size2()<.001?view:heading(delta,a);
 }
 void CourtPlay::aim(Pose player,double view){
-    feet=hall::relative(player.p);
+    feet=relative(player.p);
     inBounds=std::abs(feet.x)<7.5&&std::abs(feet.z)<14.;
-    end=chooseEnd(feet,view);
+    end=chooseEnd(feet,view,angle());
     value=worth(feet,end);
     const auto delta=hoop(end).xy()-feet;
     distance=delta.len();
-    const double center=heading(delta);
+    const double center=heading(delta,angle());
     const double offset=turn(view-center);
     const double cone=clamp(.216-.0105*distance,.071,.192);
     aligned=std::abs(offset)<=cone;
@@ -117,9 +119,9 @@ void CourtPlay::handle(double dt,double speed){
     drop=t<down?start*t+.5*gravity*t*t:.5*gravity*(cycle-t)*(cycle-t);
 }
 CourtVector CourtPlay::origin(Pose player,CourtVector offset,double up)const{
-    const auto f=courtForward(yaw);
-    const auto p=hall::relative(player.p)+f*offset.x-f.cw()*offset.y;
-    return {p.x,p.z,player.h+up+offset.h};
+    const auto f=courtForward(yaw,angle());
+    const auto p=relative(player.p)+f*offset.x-f.cw()*offset.y;
+    return {p.x,p.z,player.h-offsetH()+up+offset.h};
 }
 CourtPlay::Delivery CourtPlay::plan(Pose player)const{
     const auto start=origin(player,hand(1.,1.,female),jumpAt(0.));
@@ -132,13 +134,14 @@ CourtPlay::Delivery CourtPlay::plan(Pose player)const{
     const double miss=.032*clamp(std::abs(e)/window,0.,1.)+
         std::pow(std::max(0.,std::abs(e)-window),1.18)*(4.2+1.43*d);
     const double k=clamp(1.+std::copysign(miss,e)/(2.05*(d+.42)),.46,1.18);
-    const V forward=courtForward(heading(delta.xy())+error)*(d*k/t);
+    const V forward=courtForward(heading(delta.xy(),angle())+error,angle())*(d*k/t);
     return {start,{forward.x,forward.z,(delta.h/t+gravity*t*.5)*k},t};
 }
 
 void CourtPlay::begin(Pose player,double view,bool isFemale){
     *this=CourtPlay{};
-    if(!hall::floor(player))return;
+    courtId=feng::index(player);
+    if(!within(player))return;
     female=isFemale;
     phase=Phase::Ready;
     aim(player,view);
@@ -210,8 +213,14 @@ void CourtPlay::frame(int side){
         hit({clamp(p.x,-width,width),side*clamp(along,a,b),clamp(p.h,bottom,top)},0.,kind);
     };
     box(.9,12.829,12.905,2.95,4.,Contact::Board);
-    box(.34,12.79,12.97,4.06,4.534,Contact::Frame);
     box(.0865,12.613,12.903,3.062,3.124,Contact::Frame);
+    if(outdoors()){
+        box(.37,12.89,14.63,3.28,3.597,Contact::Frame);
+        box(.236,14.435,14.825,deck,3.642,Contact::Frame);
+        box(.37,14.36,14.90,deck,.222,Contact::Frame);
+        return;
+    }
+    box(.34,12.79,12.97,4.06,4.534,Contact::Frame);
     box(.37,12.89,15.65,3.28,3.597,Contact::Frame);
     box(.89,15.65,16.07,.46,2.31,Contact::Frame);
     box(.915,15.655,18.045,deck,1.17,Contact::Frame);
@@ -265,15 +274,15 @@ void CourtPlay::returnPass(Pose player){
     passFrom=ball.p;
     phase=Phase::Pass;
     phaseTime=0.;
-    passTime=clamp(.27+(passFrom.xy()-hall::relative(player.p)).len()*.057,.36,1.08);
-    const auto toPlayer=hall::relative(player.p)-ball.p.xy();
+    passTime=clamp(.27+(passFrom.xy()-relative(player.p)).len()*.057,.36,1.08);
+    const auto toPlayer=relative(player.p)-ball.p.xy();
     const auto axis=toPlayer.unit().cw()*(-tau*1.42);
     ball.spin={axis.x,axis.z,.14};
 }
 void CourtPlay::step(double dt,Pose player,double view,bool heldNow,bool tap,double speed){
     sound={};
     if(!active())return;
-    if(!hall::floor(player)){stop();return;}
+    if(!within(player)){stop();return;}
     if(!heldNow)waitRelease=false;
     if(ready()||charging())aim(player,view);
     if(ready()&&playable()&&!waitRelease&&(tap||heldNow)){
@@ -310,7 +319,7 @@ void CourtPlay::step(double dt,Pose player,double view,bool heldNow,bool tap,dou
             age+=interval;
             physics();
             const bool out=std::abs(ball.p.x)>11.68||std::abs(ball.p.y)>17.35;
-            const bool caught=floorHits&&ball.p.h<1.64&&(ball.p.xy()-hall::relative(player.p)).size2()<.86*.86;
+            const bool caught=floorHits&&ball.p.h<1.64&&(ball.p.xy()-relative(player.p)).size2()<.86*.86;
             if(out||caught||onGround>.59||age>5.1||floorHits>=2)returnPass(player);
         }else if(phase==Phase::Pass){
             const double t=clamp(phaseTime/passTime,0.,1.);

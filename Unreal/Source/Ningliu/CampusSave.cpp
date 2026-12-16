@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "JourneyLearning.inl"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -42,12 +43,19 @@ FString ANingliuMode::SaveText() const{
     auto Root=MakeShared<FJsonObject>();
     auto Num=[&](const TCHAR* Key,double Value){Root->SetNumberField(Key,Value);};
     Num(TEXT("version"),3);Root->SetStringField(TEXT("name"),Person.Name);
+    if(!bSandbox&&Track.best>0.)Num(TEXT("ovalPB"),Track.best);
     if(!bSandbox&&Record.count()){
         Num(TEXT("conduct"),int(Record.stage));Num(TEXT("citations"),Record.school);
         Num(TEXT("visits"),Record.visits);Num(TEXT("involved"),int(Record.whom));
         Num(TEXT("meetingTime"),Record.when);Num(TEXT("meetingPolice"),Record.police?1:0);
         Num(TEXT("meetingX"),Record.local.x);Num(TEXT("meetingZ"),Record.local.z);
         Num(TEXT("meetingYaw"),Record.yaw);
+        const auto* a=Response.last();
+        if(a&&!Record.inside()){
+            Num(TEXT("sceneX"),a->site.p.x);Num(TEXT("sceneZ"),a->site.p.z);
+            Num(TEXT("sceneH"),a->site.h);Num(TEXT("sceneAge"),a->age);
+            Num(TEXT("sceneAngle"),(a->path.front().p-Sim->player.p).yaw());
+        }
     }
     Root->SetStringField(TEXT("bikeFleet"),FString(UTF8_TO_TCHAR(Bikes.encode().c_str())));
     Num(TEXT("weather"),Weather);Num(TEXT("weatherMode"),WeatherMode);
@@ -60,7 +68,7 @@ FString ANingliuMode::SaveText() const{
         Root->SetObjectField(TEXT("walkPin"),WritePose({AfterParking.Location,AfterParking.Height,0}));
     }
     if(Pin.IsSet){
-        if(Pin.ParkingPost>=0)Root->SetNumberField(TEXT("parkingPost"),Pin.ParkingPost);
+        if(Pin.ParkingPost>=0)Root->SetNumberField(TEXT("parkingPost"),nl::City::savedPost(Pin.ParkingPost));
         Root->SetStringField(TEXT("pinName"),Pin.Label);Root->SetObjectField(TEXT("pin"),WritePose({Pin.Location,Pin.Height,0}));
     }
     Num(TEXT("gender"),Person.Gender);Num(TEXT("jacket"),Person.Jacket);Num(TEXT("pants"),Person.Pants);
@@ -76,8 +84,8 @@ FString ANingliuMode::SaveText() const{
     Num(TEXT("fareBank"),pass.bank);Num(TEXT("fareLane"),pass.lane);Num(TEXT("fareDir"),pass.dir);
     Num(TEXT("farePhase"),int(pass.phase));Num(TEXT("fareTime"),pass.time);
     Num(TEXT("fareSlide"),pass.slide);Num(TEXT("fareCrossed"),pass.crossed?1:0);
-    Num(TEXT("escort"),Sim->escort);Num(TEXT("escortSide"),Sim->escortSide);
-    Num(TEXT("watchClock"),Sim->duty);Num(TEXT("watchAlert"),Sim->alerted);Num(TEXT("watchCooldown"),Sim->attention);
+    Num(TEXT("escort"),nl::City::savedPost(Sim->escort));Num(TEXT("escortSide"),Sim->escortSide);
+    Num(TEXT("watchClock"),Sim->duty);Num(TEXT("watchAlert"),nl::City::savedPost(Sim->alerted));Num(TEXT("watchCooldown"),Sim->attention);
     Num(TEXT("quietTime"),Sim->slipping?Sim->rushLeft:0.);
     if(Bikes.wallRoute&&Bikes.stage==2)Root->SetObjectField(TEXT("wallGoal"),WritePose(Bikes.wallGoal));
     Num(TEXT("walked"),Sim->metres);Num(TEXT("driven"),Sim->driven);
@@ -92,6 +100,12 @@ FString ANingliuMode::SaveText() const{
     Num(TEXT("railStart"),Train->start);Num(TEXT("railEnd"),Train->end);
     // Optional, so pre-interior v2 and v3 journeys remain readable. Room
     // controls are stored even after walking back out of a building.
+    if(School.card.title>=0){
+        Num(TEXT("libraryTitle"),School.card.title);Num(TEXT("libraryPages"),School.card.pages);
+        Num(TEXT("libraryRead"),School.card.finished);
+    }
+    if(School.library()&&School.card.north)Num(TEXT("libraryNorth"),1.);
+    if(School.mingde())Num(TEXT("mingdeLayout"),School.northMingde?2:1);
     if(School.active()){
         Num(TEXT("schoolSite"),School.site);Num(TEXT("schoolFloor"),School.level);
         Num(TEXT("schoolSteps"),School.between);Num(TEXT("schoolSeat"),School.seat);
@@ -116,14 +130,7 @@ FString ANingliuMode::SaveText() const{
         Vehicles.Add(MakeShared<FJsonValueObject>(Obj));
     }
     Root->SetArrayField(TEXT("vehicles"),Vehicles);
-    TArray<TSharedPtr<FJsonValue>> fieldNotes;
-    Journal.write([&](const char* key,int first,int visits){
-        auto row=MakeShared<FJsonObject>();
-        row->SetStringField(TEXT("key"),UTF8_TO_TCHAR(key));
-        row->SetNumberField(TEXT("first"),first);row->SetNumberField(TEXT("visits"),visits);
-        fieldNotes.Add(MakeShared<FJsonValueObject>(row));
-    });
-    Root->SetArrayField(TEXT("journal"),fieldNotes);
+    nl::study_save::Write(*Root,Journal,WeatherLessons);
     FString Text;FJsonSerializer::Serialize(Root,TJsonWriterFactory<>::Create(&Text));return Text;
 }
 bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
@@ -166,6 +173,18 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
            door<0.||door>1.||(phase==double(nl::S8::Waiting)&&door<=.87))return false;
     }
     nl::TeachingPlan inside;
+    // Additive fields. Old journeys start with no selected book. Reject
+    // malformed bookmarks before touching any part of the live journey.
+    auto bookmark=[&](const TCHAR* key,int fallback,int count){
+        if(!Root->HasField(key))return fallback;
+        const double value=Num(key,-1.);
+        return value>=0.&&value<count&&std::floor(value)==value?int(value):-2;
+    };
+    inside.card.title=bookmark(TEXT("libraryTitle"),-1,nl::library::books);
+    inside.card.pages=bookmark(TEXT("libraryPages"),0,nl::library::all+1);
+    inside.card.finished=bookmark(TEXT("libraryRead"),0,nl::library::all+1);
+    const int north=bookmark(TEXT("libraryNorth"),0,2);
+    if(north<0||!inside.card.valid()||(inside.card.title<0&&inside.card.finished))return false;
     FString switches;
     if(Root->TryGetStringField(TEXT("roomControls"),switches)){
         if(switches.Len()>int(inside.states.size()))return false;
@@ -177,8 +196,8 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     int guide=-1;
     if(Root->HasField(TEXT("schoolSite"))){
         if(Restored->driving>=0||Num(TEXT("ride"))!=0.)return false;
-        const int site=Id(TEXT("schoolSite"),nl::teachingCount,-1);
-        if(site<0||site>=nl::teachingCount)return false;
+        const int site=Id(TEXT("schoolSite"),nl::interiorCount,-1);
+        if(site<0||site>=nl::interiorCount)return false;
         const auto& wing=nl::teachingSite(site);
         int floor=Id(TEXT("schoolFloor"),wing.levels,-1);
         if(floor<0||floor>=wing.levels)return false;
@@ -192,14 +211,23 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
             (inside.between!=floor&&inside.between+1!=floor)||seat>=0||
             local.z<=inside.start||local.x>=inside.stairEnd()))return false;
         inside.pos=local;
-        if(seat>=0){
-            inside.pos={Num(TEXT("aisleX"),999.),Num(TEXT("aisleZ"),999.)};
+        const nl::V aisle{Num(TEXT("aisleX"),999.),Num(TEXT("aisleZ"),999.)};
+        const int layout=bookmark(TEXT("mingdeLayout"),0,3);
+        if(layout<0||(Root->HasField(TEXT("mingdeLayout"))&&(!layout||!inside.mingde())))return false;
+        inside.northMingde=layout==2;
+        if(inside.mingde()&&!layout){
+            if(!nl::mingde::migrate(inside,local,aisle,seat))return false;
+        }else if(seat>=0){
+            inside.pos=aisle;
             if(!inside.canStand(inside.pos)||!inside.sit(seat)||(inside.pos-local).size2()>.0001)return false;
         }else if(!inside.canStand(local))return false;
         inside.facing=nl::turn(saved.ang);
         inside.smoothHeight=inside.ground(inside.pos);
         guide=int(nl::clamp(Num(TEXT("roomGoal"),-1.),-1.,double(inside.rooms.size()-1)));
     }
+    if(Root->HasField(TEXT("mingdeLayout"))&&!inside.mingde())return false;
+    if(north&&!inside.library())return false;
+    inside.card.north=north!=0;
     nl::Conduct report;
     if(Root->HasField(TEXT("conduct"))){
         auto field=[&](const TCHAR* Key){
@@ -220,7 +248,9 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     // All checks above build an isolated candidate. Never touch the live
     // character, UI or mode when inspecting a potential replacement backup.
     if(bValidateOnly)return true;
-    Bump.reset();Record=report;Court.stop();Action.stop();Gesture={};bCourtTap=bCourtHeld=false;
+    Bump.reset();Record=report;Response.clear();Track={};
+    Track.restoreBest(nl::clamp(Num(TEXT("ovalPB")),0.,999999.));
+    Court.stop();Action.stop();Gesture={};bCourtTap=bCourtHeld=false;
     School=std::move(inside);bTightCamera=bElevator=false;GuidedRoom=guide;Lessons.Dirty=true;
     Person.Name=SavedName.Left(12);
     Person.Gender=Id(TEXT("gender"),1);Person.Hair=Id(TEXT("hair"),3);Person.Jacket=Id(TEXT("jacket"),7);Person.Bag=Id(TEXT("bag"),5);
@@ -262,7 +292,7 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     bool movedBus=Sim->normalizeShuttles();
     const int movedBikes=Bikes.normalizeCampus(*Sim);
     Sim->duty=nl::clamp(Num(TEXT("watchClock")),0.,86400.);
-    Sim->alerted=Root->HasField(TEXT("watchAlert"))?Id(TEXT("watchAlert"),int(City.guards.size())-1,-1):-1;
+    Sim->alerted=nl::City::currentPost(Num(TEXT("watchAlert"),-1.));
     Sim->attention=nl::clamp(Num(TEXT("watchCooldown")),0.,1.65);
     const TSharedPtr<FJsonObject>* wall=nullptr;
     if(Bikes.stage==2&&Root->TryGetObjectField(TEXT("wallGoal"),wall)&&wall&&ValidPose(*wall)){
@@ -272,7 +302,7 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
             Bikes.wallGoal=dst;Bikes.wallRoute=true;
         }
     }
-    const int escort=int(nl::clamp(Num(TEXT("escort"),-1.),-1.,double(City.guards.size())-1.));
+    const int escort=nl::City::currentPost(Num(TEXT("escort"),-1.));
     const int side=Id(TEXT("escortSide"),1,-1);
     if(escort>=0&&side&&Sim->driving==nl::BikeFleet::own){
         const auto& g=City.guards[escort];
@@ -288,6 +318,7 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     Sim->skytime=nl::clamp(Num(TEXT("time"),992),0.,1439.999);
     Sim->metres=Num(TEXT("walked"));Sim->driven=Num(TEXT("driven"));
     WorldTime=Num(TEXT("worldTime"));bFirst=Id(TEXT("first"),1)!=0;
+    Scene.SyncRail(false,false);Foot.reset();AnnouncementTime=0.;Train->announcement=0;
     bRide=Id(TEXT("ride"),1)!=0;Train->target=Id(TEXT("stop"),1);Train->direction=Num(TEXT("direction"))<0?-1:1;
     Train->phase=nl::S8::Phase(Id(TEXT("phase"),5));Train->position=Num(TEXT("railPosition"));
     Train->time=Num(TEXT("railTime"));Train->duration=std::max(.05,Num(TEXT("railDur"),24));
@@ -315,6 +346,15 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     bGuide=Num(TEXT("guide"),1.)>.5;
     SoundVolume=nl::clamp(Num(TEXT("volume"),.73),0.,1.);bMusic=Id(TEXT("music"),1)!=0;Quality=Id(TEXT("quality"),2);
     ViewYaw=Num(TEXT("angle"));ViewPitch=Num(TEXT("pitch"));ViewIdle=0;ClearPin();Goal={};WeatherMode=0;
+    if(Record.pending()&&!Record.inside()){
+        const auto& p=Sim->player;
+        const double at=nl::turn(Num(TEXT("sceneAngle"),ViewYaw));
+        nl::Pose q={{Num(TEXT("sceneX"),p.p.x),Num(TEXT("sceneZ"),p.p.z)},Num(TEXT("sceneH"),p.h),0.};
+        if((q.p-p.p).size2()>6.25||std::abs(q.h-p.h)>1.4||(q.p-p.p).size2()<.01)
+            q={p.p+nl::front(ViewYaw)*.96,p.h,0.};
+        Response.attend(*Sim,School,Action,{Record.whom,0,q},Record.police,at);
+        if(!Response.calls.empty())Response.calls.back().sample(nl::clamp(Num(TEXT("sceneAge")),0.,7.1));
+    }
     bReturnLater=Bikes.onQuest()&&Sim->driving!=nl::BikeFleet::own&&Id(TEXT("recoveryLater"),1)>0;
     bAutoExit=false;AutoLastIndex=RouteMode=TrackedBike=ScanId=-1;ScanEnd=0;Route.clear();bPhotoDelay=false;
     Zoom=nl::clamp(Num(TEXT("zoom"),1),.61,2.3);CameraStyle=Id(TEXT("camera"),2);
@@ -324,11 +364,14 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     FString Label;const TSharedPtr<FJsonObject>* Mark=nullptr;
     if(Root->TryGetStringField(TEXT("pinName"),Label)&&Root->TryGetObjectField(TEXT("pin"),Mark)&&Mark&&ValidPose(*Mark)){
         auto pose=ReadPose(**Mark);Pin={pose.p,Label.Left(32),pose.h,true};
+        if(Pin.Label==TEXT("中苑操场")&&(pose.p-nl::feng::origin).len()<25.)
+            Pin={nl::feng::entrance().p,TEXT("风云赛场"),nl::feng::entrance().h,true};
+        if(Pin.Label==TEXT("自选地点")&&(pose.p-nl::V{-2514.70843,644.74058}).size2()<144.)
+            Pin.Label=TEXT("中苑主田径场");
         // A named bay follows its post when roads are rebuilt. Ordinary map
         // pins, including older ones with no parkingPost, keep their position.
-        const double bayId=Num(TEXT("parkingPost"),-1.);
-        if(bayId>=0.&&bayId<double(City.guards.size())&&std::floor(bayId)==bayId){
-            const int post=int(bayId);
+        const int post=nl::City::currentPost(Num(TEXT("parkingPost"),-1.));
+        if(post>=0&&post<int(City.guards.size())){
             const auto& guard=City.guards[post];
             if(!guard.internal())Pin={guard.bay,Label.Left(32),City.ground(guard.bay).h,true,post};
         }
@@ -338,20 +381,9 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
             AfterParking={foot.p,Label.Left(32),foot.h,true};
         }
     }
-    Journal.reset();JournalIndex=0;JournalAlert=-1;JournalUntil=0.;
-    const TArray<TSharedPtr<FJsonValue>>* fieldNotes=nullptr;
-    if(Root->TryGetArrayField(TEXT("journal"),fieldNotes)&&fieldNotes){
-        const int size=FMath::Min(64,fieldNotes->Num());
-        for(int i=0;i<size;++i){
-            const auto& item=(*fieldNotes)[i];const TSharedPtr<FJsonObject>* row=nullptr;
-            if(!item||!item->TryGetObject(row)||!row||!row->IsValid())continue;
-            FString key;double first,visits;
-            if((*row)->TryGetStringField(TEXT("key"),key)&&key.Len()<=40&&!key.Contains(TEXT(" "))&&
-                (*row)->TryGetNumberField(TEXT("first"),first)&&(*row)->TryGetNumberField(TEXT("visits"),visits)){
-                Journal.restore(TCHAR_TO_UTF8(*key),first,visits);
-            }
-        }
-    }else Journal.seedLegacy(QuestStep>=3,pass.journeys);
+    JournalIndex=0;JournalAlert=-1;JournalUntil=0.;
+    nl::study_save::Read(*Root,QuestStep>=3,pass.journeys,Journal,WeatherLessons);
+    WeatherClass.close();
     Scene.Quality(Quality);ApplyLook();Life->reset();
     ToastTime=0.;Flight={};bCarry=true;bSandbox=false;bGameStarted=true;bPausedStory=false;LastSave=Seconds;
     Open(ENLPage::Play);
@@ -466,18 +498,23 @@ void ANingliuMode::Sandbox(){
 // The camera control belongs to the player, independent of story slots.
 // In particular, returning from free play cannot undo an adjustment.
 void ANingliuMode::ReadLookSetting(){
-    LookPercent=125;
+    // v1 stored a percentage of 0.00255 radians per mouse unit.
+    // The new neutral point is exactly the v1 maximum. A legacy value
+    // (including 300) must never be interpreted as another 3x multiplier.
+    LookPercent=100;
     const FString dir=bTest?VerificationSlots:FPaths::ProjectSavedDir()/TEXT("Config");
     if(dir.IsEmpty())return;
     FString text;
     if(!FFileHelper::LoadFileToString(text,*(dir/TEXT("NingliuLook.txt"))))return;
+    text.TrimStartAndEndInline();
+    if(!text.RemoveFromStart(TEXT("v2/"),ESearchCase::CaseSensitive))return;
     const int value=FCString::Atoi(*text);
-    if(value>=50&&value<=300&&value%25==0&&text.TrimStartAndEnd()==FString::FromInt(value))LookPercent=value;
+    if(value>=50&&value<=300&&value%5==0&&text==FString::FromInt(value))LookPercent=value;
 }
 void ANingliuMode::AdjustLook(int Delta){
-    LookPercent=Delta?FMath::Clamp(LookPercent+Delta,50,300):125;
+    LookPercent=Delta?FMath::Clamp(LookPercent+Delta,50,300):100;
     const FString dir=bTest?VerificationSlots:FPaths::ProjectSavedDir()/TEXT("Config");
-    if(!dir.IsEmpty()&&!SafeWrite(dir/TEXT("NingliuLook.txt"),FString::FromInt(LookPercent))){
+    if(!dir.IsEmpty()&&!SafeWrite(dir/TEXT("NingliuLook.txt"),TEXT("v2/")+FString::FromInt(LookPercent))){
         Note(TEXT("本次已调整，暂时无法保存视角设置。"),3.);return;
     }
     Scene.Sound(TEXT("message"),.08*SoundVolume);

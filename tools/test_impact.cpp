@@ -204,7 +204,9 @@ void randomSweeps(const City& c){
             // Isolate the impact from tyre grip and walking acceleration.
             if(id<0)r.walking=d*(dist*120.*std::exp(18.3/120.));
             else{auto& v=r.cars[id];v.air=true;v.vel=d*(dist*120.);}
-            r.tick(1./120.,{});
+            // The analytic one-sweep reference requires exactly 1/120 s in
+            // vehicle time. Multi-step cases above use real frame intervals.
+            r.tick((1./120.)/(id<0?1.:Run::travelScale),{});
             const V q=post-r.focus().p;
             const double space=(q-axis*clamp(q.dot(axis),-arm,arm)).len()-rad-.03;
             check(r.contact.kind==ImpactKind::Pole&&std::abs(r.impact/(dist*120.)-into)<.004&&

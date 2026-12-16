@@ -17,11 +17,14 @@ void ANingliuMode::SetTestShot(const FString& Shot){
     Scenario=Shot;Person=FNLStudent{};bHasSave=false;bGuide=true;
     bPausedStory=false;Zoom=1;RailPan=0;RailPitch=.044;Weather=0;WeatherMode=0;
     Start(false);
+#include "MingdeShots.inl"
+#include "LibraryShots.inl"
+#include "LessonShots.inl"
 #include "ActionShots.inl"
     if(Shot.StartsWith(TEXT("journal"))||Shot.StartsWith(TEXT("lookpause"))){
         SendTo({-1527.34,253.46},-.14,.055);ToastTime=0.;PassedGate=1;QuestStep=2;
         if(Shot.StartsWith(TEXT("lookpause"))){
-            Open(ENLPage::Pause);LookPercent=Shot.EndsWith(TEXT("fast"))?200:125;return;
+            Open(ENLPage::Pause);LookPercent=Shot.EndsWith(TEXT("fast"))?300:100;return;
         }
         const int n=Shot==TEXT("journalempty")?0:Shot==TEXT("journalall")?16:6;
         for(int i=0;i<n;++i)Journal.record(nl::Footprint(i),958.+i*4.,true);
@@ -39,7 +42,7 @@ void ANingliuMode::SetTestShot(const FString& Shot){
     if(Shot.StartsWith(TEXT("impact"))){ImpactShot(Shot);return;}
     // Each still starts from the real walkable ground or the same flight
     // controls used by the player. Eye angles follow the local street axes.
-    if(Shot.StartsWith(TEXT("valley"))||Shot.StartsWith(TEXT("central"))||Shot.StartsWith(TEXT("gym"))||Shot.StartsWith(TEXT("wc"))){
+    if(Shot.StartsWith(TEXT("feng"))||Shot.StartsWith(TEXT("track"))||Shot.StartsWith(TEXT("valley"))||Shot.StartsWith(TEXT("central"))||Shot.StartsWith(TEXT("gym"))||Shot.StartsWith(TEXT("wc"))){
         LocationShot(Shot);return;
     }
     if(Shot.StartsWith(TEXT("slip"))||Shot.StartsWith(TEXT("throw"))){
@@ -329,11 +332,21 @@ void ANingliuMode::SetTestShot(const FString& Shot){
         Inspect(false);
         ToastTime=0.;return;
     }
-    if(Shot==TEXT("guard")||Shot==TEXT("guardold")||Shot==TEXT("guardnine")||Shot==TEXT("guardback")||
+    if(Shot==TEXT("guardold")||Shot==TEXT("archbike")){
+        const auto out=nl::right(-.129).cw();
+        SendTo(nl::City::oldArch-out*9.5,out.yaw(),.055);
+        bFirst=true;ViewPitch=.092;ToastTime=0.;
+        if(Shot==TEXT("archbike")){
+            bFirst=false;ViewPitch=-.128;
+            Sim->cars[1].pose=Sim->player;Sim->driving=1;Bikes.previous=1;
+        }
+        return;
+    }
+    if(Shot==TEXT("guard")||Shot==TEXT("guardnine")||Shot==TEXT("guardback")||
        Shot==TEXT("fence")||Shot==TEXT("fencedusk")||Shot==TEXT("checkpoint")||Shot==TEXT("checkbike")||
        Shot==TEXT("permit")||Shot==TEXT("pushpass")||Shot==TEXT("rush")||Shot==TEXT("rushdone")||
        Shot==TEXT("noleave")||Shot==TEXT("challengemenu")||Shot==TEXT("handoff")){
-        const int id=Shot==TEXT("guardold")?nl::City::oldGatePost:Shot==TEXT("guardnine")?1:2;
+        const int id=Shot==TEXT("guardnine")?1:2;
         const auto& post=City.guards[id];
         const auto side=post.out.cw();
         if(Shot.StartsWith(TEXT("guard"))){
@@ -529,6 +542,61 @@ void ANingliuMode::LocationShot(const FString& Shot){
         else SendTo(p,ang,City.ground(p).h);
         bFirst=true;ViewPitch=pitch;ToastTime=0;
     };
+    if(Shot.StartsWith(TEXT("feng"))){
+        using namespace nl::feng;
+        const auto entrancePoint=entrance();
+        if(Shot==TEXT("fengwide"))look(world(32.,-164.),world(6.,-9.),-.43,66.);
+        else if(Shot==TEXT("fengair"))look(world(98.,-71.),world(7.,-19.),-.911,164.);
+        else if(Shot==TEXT("fengwall"))look(world(71.,-48.),world(65.8,-72.),.026);
+        else if(Shot==TEXT("fengstairs"))look(world(-10.,-114.),world(-5.,-99.),.178);
+        else if(Shot==TEXT("fengupper"))look(world(-4.,-100.),world(10.,-55.),-.071,deck+2.9);
+        else if(Shot==TEXT("fengmap")){
+            SendTo(entrancePoint.p,entrancePoint.ang,entrancePoint.h);
+            Pin={spawn().p,TEXT("风云赛场篮球场"),deck,true};Open(ENLPage::Map);
+            MapCenter=MapCursor=world(3.,-20.);MapSize=303.;
+        }else{
+            int id=Shot.Contains(TEXT("last"))?7:Shot.Contains(TEXT("first"))?0:2;
+            const bool north=!Shot.Contains(TEXT("south"));
+            const double facing=nl::turn((north?0.:nl::halfTurn)-angle(id));
+            SendTo(court(id,0.,north?6.:-6.),facing,deck);
+            Person.Gender=Shot.Contains(TEXT("girl"))?1:0;ApplyLook();
+            if(!Shot.Contains(TEXT("idle")))Court.review(Sim->player,ViewYaw,Person.Gender==1,FCString::Atoi(*Shot.Right(1)));
+            ViewPitch=0.;bViewSet=false;ToastTime=0.;
+        }
+        return;
+    }
+    if(Shot.StartsWith(TEXT("track"))){
+        using T=nl::TrackTrial;
+        auto pt=[](double u,double v){return T::world({u,v});};
+        if(Shot==TEXT("trackview"))look(pt(65.,133.),pt(-4.,-5.),-.503,74.5);
+        else if(Shot==TEXT("trackair"))look(pt(117.,-9.),pt(-3.,0.),-.919,157.);
+        else if(Shot==TEXT("trackdusk"))look(pt(41.,83.),pt(-24.,4.),-.254,24.);
+        else if(Shot==TEXT("trackgoal"))look(pt(7.,-38.),pt(-2.,-56.),-.078);
+        else if(Shot==TEXT("trackstand"))look(pt(-26.,9.),pt(-52.,1.),.024);
+        else if(Shot==TEXT("trackbleachers"))look(pt(-54.8,-19.7),pt(10.,-4.),-.109);
+        else if(Shot==TEXT("trackentry"))look(pt(69.,24.0),pt(51.,23.5),.045);
+        else if(Shot==TEXT("trackmap")){
+            SendTo(pt(67.,24.),0.,.14);
+            Pin={T::origin,TEXT("中苑主田径场"),.126,true};Open(ENLPage::Map);
+            MapCenter=MapCursor=T::origin;MapSize=427.;
+        }else{
+            const auto start=T::at(12.,40.);
+            SendTo(start.p,start.ang,start.h);
+            const double finish=Shot==TEXT("tracklap")?.562:Shot==TEXT("trackfinish")?.967:
+                Shot==TEXT("trackresult")?1.01:0.;
+            ToastTime=0.;
+            if(finish>0.){
+                Track.start(Sim->player);
+                for(int j=1;j<=int(3900.*finish);++j){
+                    Sim->player=T::at(12.+double(j)*T::length/3900.,40.);
+                    Track.tick(Sim->player,1./60.);
+                }
+                ViewYaw=Sim->player.ang;Sim->cadence=1.43;Sim->motion=finish>1.?0.:6.5;
+            }
+            ViewPitch=-.164;bViewSet=false;
+        }
+        return;
+    }
     if(Shot.StartsWith(TEXT("wc"))&&City.cuts.size()>=4){
         const auto& walk=City.cuts[2];const auto& road=City.cuts[3];
         const auto at=[&](const nl::Cut& c,double s,double side,double reach,double pitch,int vehicle=-1){

@@ -87,7 +87,7 @@ void lift(Geometry& g,const nl::TeachingPlan& p){
     g.art(68+138,x+1.65,y-.005,2.057,.864,.216,0);
 }
 void passage(Geometry& g,const nl::TeachingPlan& p,const nl::StudyRoom& r,double x,double width,bool rear){
-    const double y=r.side()*p.hall,sign=r.side(),top=p.building().rise-.172;
+    const double y=r.gallery(),sign=r.side(),top=p.building().rise-.172;
     const int direction=sign>0?2:0;const auto& t=g.theme;
     for(double s:{-1.,1.}){
         g.box(x+s*width*.5,y,0.,.09,.217,2.487,t.door);
@@ -130,7 +130,7 @@ void panels(Geometry& g,const nl::TeachingPlan& p,const nl::StudyRoom& r){
     const int s=r.side(),dir=s>0?2:0;
     passage(g,p,r,r.door,1.608,false);
     if(r.width()>13.55)passage(g,p,r,r.b-1.418,1.464,true);
-    const double y=s*(p.hall-.117);
+    const double y=r.gallery()-s*.117;
     if(r.width()>=9.){
         const double mid=r.a+r.width()*.565;
         const int index=(r.id+p.site+p.level)%3;
@@ -145,7 +145,7 @@ void panels(Geometry& g,const nl::TeachingPlan& p,const nl::StudyRoom& r){
             g.art(60+(p.level+r.id)%8,r.b-.098,r.center()+.657,1.773,.722,1.083,3);
             g.art(36+(p.site+r.id)%16,r.b-.098,r.center()-.657,1.773,.722,1.083,3);
         }
-        const double y1=s*(p.hall+.122);
+        const double y1=r.gallery()+s*.122;
         g.box(mid,y1,2.336,3.212,.095,.573,g.theme.base);
         g.box(mid,y1+.051*s,2.381,3.109,.017,.469,0xa4bfc5,Steel);
         for(int i=-1;i<=1;i++)g.box(mid+i*.79,y1+s*.072,2.36,.037,.038,.505,g.theme.door);
@@ -155,14 +155,16 @@ void panels(Geometry& g,const nl::TeachingPlan& p,const nl::StudyRoom& r){
 
 // A bay can face north/south or, for Wende, east. Full-height glazing at
 // entrances uses the same meter grid as the reachable threshold.
-void entrance(Geometry& g,const nl::TeachingPlan& p,bool outside){
+namespace mingdeMesh {UVRect uv(int i);}
+void entrance(Geometry& g,const nl::TeachingPlan& p,bool outside,bool north=false){
     const auto& b=p.building();const auto& t=g.theme;
     const double w=b.auditorium()?2.49:b.east?3.22:5.91;
     // Distance from TeachingSite::threshold to the glazing in terrain.bin,
     // or to the matching door centre for the two locally built portals.
     static constexpr double skins[nl::teachingCount]={1.491,.026,.026,.304,.456,.472};
-    const double x=b.axis,d=outside?(b.east?b.width:b.depth)*.5+skins[p.site]
-                                   :(b.east?p.innerW():p.innerD())+.073;
+    const double x=north?nl::mingde::doorX:b.axis;
+    const double d=north?(outside?-21.21+skins[p.site]:nl::mingde::court+.073):
+        outside?(b.east?b.width:b.depth)*.5+skins[p.site]:(b.east?p.innerW():p.innerD())+.073;
     const double h=std::min(3.17,b.rise-.494);
     const int direction=outside?(b.east?1:0):(b.east?3:2);
     auto rect=[&](double u,double v,double z,double width,double depth,double height,uint32 c,Finish mat=Matte){
@@ -202,7 +204,8 @@ void entrance(Geometry& g,const nl::TeachingPlan& p,bool outside){
         const bool close=p.site==4;
         const double width=close?1.70:1.93,height=width*.24,bottom=2.425-height*.5-.022;
         rect(x,.065,bottom,width+.044,.14,height+.044,Charcoal);
-        sign(UVRect{uv.l,uv.t,uv.r,midV-gap},x,.139,2.425,width,height,Panel);
+        if(p.mingde())sign(mingdeMesh::uv(north?0:1),x,.139,2.425,width,height,MingdeArt);
+        else sign(UVRect{uv.l,uv.t,uv.r,midV-gap},x,.139,2.425,width,height,Panel);
         rect(x,.112,bottom-.017,width*.85,.031,.018,0xffdf9e,Luminous);
 
         // At eye level the header is out of frame in first person. Apply
@@ -217,13 +220,14 @@ void entrance(Geometry& g,const nl::TeachingPlan& p,bool outside){
     rect(x,-.22,.009,w*.83,1.167,.017,t.accent);
     for(int j=-16;j<=16;++j)rect(x+w*.023*j,-.61,.025,.031,.187,.004,t.trim);
     rect(x,-.107,2.398,1.04,.111,.31,Charcoal,Steel);
-    sign(68+156,x,-.168,2.552,.991,.265,Panel);
+    if(north)sign(mingdeMesh::uv(7),x,-.168,2.552,.991,.265,MingdeArt);
+    else sign(68+156,x,-.168,2.552,.991,.265,Panel);
     sign(68+144+p.site,x,-.071,2.95,1.33,.323,Letter);
 }
-void facade(Geometry& g,const nl::TeachingPlan& p,int side,double a,double b,bool stair=false){
+void facade(Geometry& g,const nl::TeachingPlan& p,int side,double a,double b,bool stair=false,double plane=0.){
     const auto& t=g.theme;const auto& building=p.building();
     const int count=std::max(1,int(std::round((b-a)/(building.auditorium()?3.5:3.238))));
-    const double w=(b-a)/count,y=p.innerD()*side,h=building.rise;
+    const double w=(b-a)/count,y=plane==0.?p.innerD()*side:plane,h=building.rise;
     if(w<=0.)return;
     const int direction=side>0?2:0;
     const bool lecture=building.auditorium();
@@ -263,6 +267,7 @@ void facade(Geometry& g,const nl::TeachingPlan& p,int side,double a,double b,boo
         }
     }
 }
+#include "MingdeScene.inl"
 void lobby(Geometry& g,const nl::TeachingPlan& p){
     const auto& b=p.building();const auto& t=g.theme;
     const double h=b.rise-.17,w=p.innerW(),d=p.innerD();
@@ -295,7 +300,7 @@ void lobby(Geometry& g,const nl::TeachingPlan& p){
         g.art(68+138,w-.091,.0,.769,1.19,.298,3);
         planter(g,w-.357,-1.198,0.,.807);
     }
-    facade(g,p,-1,-w,w);
+    if(p.mingde())mingdeMesh::wing(g,p);else facade(g,p,-1,-w,w);
     facade(g,p,1,-w,p.stairEnd(),true);
     if(!p.level&&!b.east){
         facade(g,p,1,p.stairEnd(),b.axis-2.955);
@@ -337,7 +342,8 @@ void lobby(Geometry& g,const nl::TeachingPlan& p){
         g.box(x,0.,h-.754,.109,1.79,.439,t.accent);
         for(double side:{-1.,1.}){
             g.box(x,side*.688,h-.331,.022,.023,.349,Aluminium,Steel);
-            g.art(68+(side>0?138:b.east?156:158),x+side*.064,0.,h-.541,1.558,.389,side>0?1:3,Panel);
+            if(p.mingde()&&!j)g.art(mingdeMesh::uv(side>0?11:10),x+side*.064,0.,h-.541,1.558,.389,side>0?1:3,MingdeArt);
+            else g.art(68+(side>0?138:b.east?156:158),x+side*.064,0.,h-.541,1.558,.389,side>0?1:3,Panel);
         }
     }
 }
@@ -404,7 +410,7 @@ void architecture(Geometry& g,const nl::TeachingPlan& p){
         }
         if(r.kind==nl::RoomUse::Weather){
             // A small weather-instrument stand with three anemometer cups.
-            const double x=r.b-.403,y=p.innerD()*r.side()-r.side()*.405;
+            const double x=r.b-.403,y=r.outer()-r.side()*.405;
             shadow(g,x,y,0.,.75,.75);
             g.rod({x,y,0.},{x,y,.091},.245,SteelBlue,Steel,12,-1.,true);
             g.rod({x,y,.09},{x,y,1.891},.037,Aluminium,Steel);
@@ -432,6 +438,7 @@ void equipment(Geometry& g,const nl::TeachingPlan& p,TArray<Bulb>& bulbs){
         if(on)bulbs.Add({{x,y},z-.239,room>=0?1.:.72,room});
     };
     if(!p.building().auditorium()){
+        if(p.mingde())mingdeMesh::lighting(p,lamp);
         for(double x=-w+1.56;x<w-.315;x+=3.38)lamp(x,0.,h-.108,1.582,-1,true);
         if(!p.building().east)for(double y:{3.406,p.innerD()-1.488})lamp(p.building().axis,y,h-.12,1.591,-1,true);
     }

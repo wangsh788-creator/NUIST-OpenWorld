@@ -133,6 +133,7 @@ def make():
         for p in parts(plan):
             school=campus.covers(p.representative_point()) or ident in custom
             building(p,h,school,ident in custom)
+    if d.get("westStand"):building(Polygon(d["westStand"]),7.,True,True)
     for k,pts in d['fields']:
         for p in parts(Polygon(pts).buffer(0)):sport(p,k)
     parks=unary_union([Polygon(g).buffer(0) for g,h in d.get('steps',[])])

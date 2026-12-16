@@ -180,20 +180,53 @@ USoundWave* FNLScene::Wave(const FString& Name,bool bLoop){
     if(S)S->bLooping=bLoop;
     Waves.Add(Name,S);return S;
 }
-void FNLScene::Sound(const FString& Clip,double Level,double Rate){
-    if(bSilent||!Host||Level<.001)return;
-    if(auto* S=Wave(Clip,false))UGameplayStatics::PlaySound2D(Host,S,float(Level),float(Rate));
+void FNLScene::PreloadCues(){
+    if(bSilent)return;
+    for(const TCHAR* Cue:{TEXT("step"),TEXT("step_alt"),TEXT("grass"),TEXT("splash"),TEXT("swing"),TEXT("touch"),
+        TEXT("bounce"),TEXT("swish"),TEXT("scuff"),TEXT("guard"),TEXT("shutter"),TEXT("horn"),TEXT("latch"),
+        TEXT("stamp"),TEXT("message"),TEXT("timber"),TEXT("panel"),TEXT("masonry"),TEXT("bell"),TEXT("start"),
+        TEXT("next"),TEXT("arrive"),TEXT("xie"),TEXT("pass"),TEXT("return"),TEXT("door"),TEXT("close")})Wave(Cue,false);
+    for(const TCHAR* Cue:{TEXT("campus"),TEXT("train"),TEXT("car"),TEXT("bus"),TEXT("bike"),TEXT("music"),TEXT("rain")})Wave(Cue,true);
+}
+void FNLScene::SyncRail(bool aboard,bool running){
+    for(auto* C:{RailVoice,RailMotor})if(C&&C->IsPlaying()){
+        if(!aboard){C->Stop();continue;}
+        if((C->GetPlayState()==EAudioComponentPlayState::Paused)==running)C->SetPaused(!running);
+    }
+}
+double FNLScene::Sound(const FString& Clip,double Level,double Rate,double Offset){
+    if(bSilent||!Host||Level<.001||Rate<=0.)return 0.;
+    USoundWave* S=Wave(Clip,false);
+    if(!S)return 0.;
+    const bool voice=Clip==TEXT("next")||Clip==TEXT("arrive")||Clip==TEXT("xie")||Clip==TEXT("pass")||Clip==TEXT("return");
+    if(voice||Clip==TEXT("door")||Clip==TEXT("close")){
+        UAudioComponent*& C=voice?RailVoice:RailMotor;
+        if(!C)C=Pin(UGameplayStatics::SpawnSound2D(Host,S,float(Level),float(Rate),float(Offset),nullptr,false,false));
+        else{
+            C->Stop();C->SetSound(S);C->SetVolumeMultiplier(float(Level));C->SetPitchMultiplier(float(Rate));
+            C->SetPaused(false);C->Play(float(Offset));
+        }
+    }else UGameplayStatics::PlaySound2D(Host,S,float(Level),float(Rate));
+    return std::max(0.,(S->GetDuration()-Offset)/Rate);
 }
 void FNLScene::Loop(const FString& Clip,double Level,double Rate){
     if(bSilent||!Host)return;
     UAudioComponent*& C=Tracks.FindOrAdd(Clip);
-    if(!C&&Level>.001){
-        if(USoundWave* S=Wave(Clip,true))C=Pin(UGameplayStatics::SpawnSound2D(Host,S,float(Level),float(Rate),0,nullptr,false,false));
+    if(!C){
+        if(Level>.001)if(USoundWave* S=Wave(Clip,true))
+            C=Pin(UGameplayStatics::SpawnSound2D(Host,S,float(Level),float(Rate),0,nullptr,false,false));
+        return;
     }
-    if(!C)return;
-    C->SetVolumeMultiplier(float(Level));C->SetPitchMultiplier(float(Rate));C->SetPaused(Level<.001);
-    if(Level>.001&&!C->IsPlaying())C->Play();
+    const bool paused=C->GetPlayState()==EAudioComponentPlayState::Paused;
+    if(Level<=.001){if(!paused&&C->IsPlaying())C->SetPaused(true);return;}
+    if(std::abs(C->VolumeMultiplier-float(Level))>.0005f)C->SetVolumeMultiplier(float(Level));
+    if(std::abs(C->PitchMultiplier-float(Rate))>.001f)C->SetPitchMultiplier(float(Rate));
+    if(paused)C->SetPaused(false);
+    else if(!C->IsPlaying())C->Play();
 }
-void FNLScene::Mute(){for(auto& Track:Tracks)if(Track.Value)Track.Value->SetPaused(true);}
-void FNLScene::Clear(){for(auto& Track:Tracks)if(Track.Value)Track.Value->Stop();Tracks.Empty();Keep.Empty();}
+void FNLScene::Mute(){
+    SyncRail(false,false);
+    for(auto& Track:Tracks)if(Track.Value)Track.Value->SetPaused(true);
+}
+void FNLScene::Clear(){SyncRail(false,false);RailVoice=RailMotor=nullptr;Waves.Empty();for(auto& Track:Tracks)if(Track.Value)Track.Value->Stop();Tracks.Empty();Keep.Empty();}
 

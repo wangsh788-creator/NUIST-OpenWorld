@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "JourneyLearning.inl"
 #include "Dom/JsonObject.h"
 #include "Components/SceneComponent.h"
 #include "Containers/StringConv.h"
@@ -347,26 +348,23 @@ void ANingliuMode::ValidateGameplay(){
     }
     {
         Start(true);
-        const int id=nl::City::oldGatePost;
-        const auto& post=City.guards[id];
-        SendTo(post.center-post.out*3.34,post.out.yaw(),.055);
+        const auto out=nl::right(-.129).cw();
+        const auto arch=nl::City::oldArch;
+        SendTo(arch-out*5.,out.yaw(),.055);
         Sim->cars[1].pose=Sim->player;Sim->driving=1;Bikes.previous=1;
-        Inspect(false);Act(55);
-        expectResult(!Sim->forcing&&Page==ENLPage::Inspection,TEXT("no story force action"));
-        Act(54);
-        const auto approved=SaveText();
-        expectResult(LoadText(approved)&&Sim->escort==id&&Sim->escortSide==-1&&Bikes.pushing(*Sim)&&!Bikes.hasPermit(1),
-                     TEXT("registration survives a save without creating a permit"));
-        nl::Commands push;push.throttle=1.;
-        for(int n=0;n<244;++n)frame(1./60,push);
-        expectResult(Sim->escort<0&&post.depth(Sim->focus().p)>3.&&Sim->breaches==0,TEXT("restored registration consumed once"));
-        expectResult(LoadText(approved)&&Sim->escort==id,TEXT("restore prior stop"));
-        Interact();
-        expectResult(Sim->driving<0&&Sim->escort<0,TEXT("dismount cancels approval"));
-        Interact();
-        expectResult(Sim->driving==1&&Sim->escort<0&&!Bikes.hasPermit(1),TEXT("remount needs new approval"));
-        for(int n=0;n<72;++n)frame(1./60,push);
-        expectResult(Sim->guardStop==id,TEXT("next check after remount"));
+        Inspect(false);
+        expectResult(GuardHere()<0&&Page==ENLPage::Play&&City.guards.size()==18,
+                     TEXT("unattended historic arch, no inspection"));
+        nl::Commands ride;ride.throttle=1.;
+        for(int n=0;n<225&&(Sim->focus().p-arch).dot(out)<5.;++n)frame(1./60,ride);
+        expectResult(Sim->guardStop<0&&Sim->escort<0&&Sim->breaches==0&&
+                     (Sim->focus().p-arch).dot(out)>4.&&GuardHere()<0&&!Bikes.hasPermit(1),
+                     TEXT("unrestricted ride through historic arch without a permit"));
+        const auto& valley=City.guards[nl::City::valleyPost];
+        expectResult(nl::City::currentPost(17.)<0&&nl::City::currentPost(18.)==nl::City::valleyPost&&
+                     nl::City::savedPost(nl::City::valleyPost)==18&&valley.gate==16&&
+                     City.checkpoint({valley.center,.055,0.})==nl::City::valleyPost,
+                     TEXT("old inspections retired, independent perimeter preserved"));
     }
     for(int shared:{0,1}){
         Start(true);SendTo({-1171.5,464.6},-1.42);Sandbox();
@@ -409,9 +407,34 @@ void ANingliuMode::ValidateGameplay(){
            (vehicle!=1||Bikes.legal(*Sim)),TEXT("marked bay dismount and release"));
     }
 #include "SchoolValidation.inl"
+#include "MingdeValidation.inl"
+#include "LibraryValidation.inl"
+    nl::study_save::Verify(expectResult);
 #include "RiderValidation.inl"
 #include "ReturnValidation.inl"
 #include "ActionValidation.inl"
+    {
+        Start(true);EnableFreedom();
+        for(int field=0;field<nl::feng::count;++field)for(int side:{-1,1}){
+            const double facing=nl::turn((side>0?0.:nl::halfTurn)-nl::feng::angle(field));
+            SendTo(nl::feng::court(field,0.,side*6.),facing,nl::feng::deck);
+            ToggleCourt();
+            expectResult(Court.active()&&Court.courtId==field&&Court.aligned&&Court.end==side&&Court.playable(),
+                TEXT("outdoor basket recognises player height and heading"));
+            const auto aim=Court.world(Court.hoop(side));
+            expectResult((aim.p-nl::feng::court(field,0.,side*nl::feng::goalY)).len()<.001&&
+               std::abs(aim.h-nl::feng::goalH)<.001,TEXT("outdoor basket height and net position"));
+            for(int n=0;n<130;++n){
+                bCourtHeld=n>=10&&n<32;bCourtTap=n==10;
+                frame(1./30.);
+                if(n==20||n==65||n==90){DrawCourt();UpdateCamera(1./30.);}
+            }
+            expectResult(Court.ready()&&Court.made==1&&Court.points==2&&Court.attempts==1,
+                TEXT("outdoor shot score and rebound"));
+            ToggleCourt();
+        }
+        UE_LOG(LogTemp,Display,TEXT("N219 VERIFY Fengyun courts=8 rims=16"));
+    }
 #include "ImpactValidation.inl"
 #include "PhotoValidation.inl"
 #include "TravelValidation.inl"

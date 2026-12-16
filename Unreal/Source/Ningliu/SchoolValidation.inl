@@ -111,5 +111,5 @@
         expectResult(!School.active()&&Bikes.valid(Sim->driving)&&!bRide,TEXT("gate challenge from class"));
     }
     UE_LOG(LogTemp,Display,TEXT("N219 VERIFY classroom floors=%d rooms=%d seated=%d"),floors,roomsSeen,inClass);
-    expectResult(floors==33&&roomsSeen==234&&inClass==6,TEXT("all playable teaching wings"));
+    expectResult(floors==33&&roomsSeen==234+nl::mingde::northRooms*7&&inClass==6,TEXT("all playable teaching wings"));
 }

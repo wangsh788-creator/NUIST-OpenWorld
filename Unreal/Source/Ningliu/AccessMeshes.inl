@@ -306,6 +306,31 @@ void AccessOfficers(FNLScene& scene,const nl::City& city){
         AttachAccess(scene,red,r.Bones.FindRef(TEXT("upperArmL")),FTransform::Identity);
         r.Show(false);
     }
+    // Scene responders use their own pool so a call never empties a gate.
+    FAccessGeometry jacket;
+    jacket.Band(0,.006,.017,.068,.192,.131,.185,.126,black);
+    jacket.Box(0,.04,-.124,.068,.037,.018,brass);
+    jacket.Box(0,.231,-.115,.015,.362,.018,navy);
+    for(int s:{-1,1}){
+        jacket.Box(s*.152,.496,.009,.085,.038,.137,navy);
+        for(int j=0;j<2;++j)jacket.Box(s*.149,.516,-.03+.029*j,.064,.006,.01,reflective);
+        jacket.Box(s*.087,.342,-.111,.074,.037,.027,navy);
+        jacket.Box(s*.087,.347,-.126,.06,.008,.005,reflective);
+    }
+    jacket.Box(0,.444,-.123,.064,.082,.012,navy);
+    auto* blue=jacket.Finish(scene,solid);
+    for(int i=0;i<6;++i){
+        const bool police=i>=3;
+        auto& r=scene.Responders.Add_GetRef(scene.Rig(TEXT("male")));
+        scene.Outfit(r,0,0,0,5,false);
+        r.Color(TEXT("jacket"),scene.Color(police?0x598dbb:navy));
+        r.Color(TEXT("pants"),scene.Color(0x172b43));
+        r.Color(TEXT("shoes"),scene.Color(black));r.Color(TEXT("hair"),scene.Color(black));
+        AttachAccess(scene,hat,r.Bones.FindRef(TEXT("head")),FTransform::Identity);
+        AttachAccess(scene,police?blue:highVis,r.Bones.FindRef(TEXT("torso")),FTransform::Identity);
+        if(!police)AttachAccess(scene,red,r.Bones.FindRef(TEXT("upperArmL")),FTransform::Identity);
+        r.Show(false);
+    }
     // Paint the duty box on clear ground without adding collision geometry.
     pad.Box(0,.003,0,.938,.012,.943,0x566469);
     for(int s:{-1,1}){

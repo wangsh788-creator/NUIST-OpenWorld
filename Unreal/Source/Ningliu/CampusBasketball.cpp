@@ -166,8 +166,8 @@ void ANingliuMode::ToggleCourt(){
             Court.attempts,Court.made,Court.points,Court.best),3.1);
         return;
     }
-    if(!Sim||bRide||Flight.flying||Sim->driving>=0||School.active()||!nl::hall::floor(Sim->player)){
-        Note(TEXT("走到主馆的篮球场上，按 H 开始投篮。"),2.4);return;
+    if(!Sim||bRide||Flight.flying||Sim->driving>=0||School.active()||!nl::CourtPlay::available(Sim->player)){
+        Note(TEXT("在体育馆或风云赛场的篮球场上按 H 开始投篮。"),2.4);return;
     }
     if(!Sim->onFloor){Note(TEXT("落地后按 H 开始投篮。"),1.5);return;}
     bFirst=false;ViewPitch=0.;ViewIdle=0.;ToastTime=0.;
@@ -180,7 +180,7 @@ void ANingliuMode::CourtTick(double Dt,nl::Commands& cmd){
     if(!Sim||bRide||Flight.flying||Sim->driving>=0||School.active()||Sim->inWater){
         Court.stop();bViewSet=false;return;
     }
-    if(!nl::hall::floor(Sim->player)){ToggleCourt();return;}
+    if(!Court.within(Sim->player)){ToggleCourt();return;}
     bFirst=false;
     ViewPitch=nl::clamp(ViewPitch,-.47,.43);
     if(Court.ready()&&Court.aligned&&ViewIdle>.18&&Sim->motion>.17){
@@ -220,7 +220,7 @@ void ANingliuMode::DrawCourt(){
     player.TogglePart(TEXT("bag"),false);
     PoseShooter(player,Court,*Sim);
     const auto& ball=Court.ball;
-    auto center=ball.p.world();
+    auto center=Court.world(ball.p);
     // Movement is integrated after CourtTick. Draw the carry position in the
     // final avatar frame, avoiding a one-frame gap between palm and leather.
     if(Court.inHands()){
@@ -229,16 +229,16 @@ void ANingliuMode::DrawCourt(){
         center.h=Sim->player.h+Court.lift()+h.h;
     }
     const auto q=ball.rotation;
-    const auto skew=nl::right(-nl::hall::angle)*q.x+nl::front(-nl::hall::angle)*q.y;
+    const auto skew=nl::right(-Court.angle())*q.x+nl::front(-Court.angle())*q.y;
     // The map-to-engine conversion includes a reflection. The rotation
     // vector is axial, so reverse it when changing handedness.
     const FQuat spin(skew.z,-skew.x,-q.h,ball.scalar);
     const FQuat grip=FRotator(18.,FMath::RadiansToDegrees(Court.yaw)+29.,-33.).Quaternion();
     CourtBall->SetWorldLocationAndRotation(FNLScene::World(center),spin*grip);
     if(auto* shadow=CourtBall->GetChildComponent(0)){
-        const double over=center.h-FCourt::deck;
+        const double over=center.h-FCourt::deck-Court.offsetH();
         const double size=nl::clamp(.66+.28*over,.65,2.4);
-        const double z=nl::hall::relative(center.p).size2()<3.21?.101:.083;
+        const double z=Court.outdoors()?nl::feng::deck+.031:(nl::hall::relative(center.p).size2()<3.21?.101:.083);
         shadow->SetWorldLocation(FNLScene::World(center.p,z));
         shadow->SetWorldScale3D(FVector(size,size,1.));
     }
@@ -251,7 +251,7 @@ bool ANingliuMode::CourtCamera(double Dt){
     const bool flying=Court.phase==FStage::Flight;
     const double gathered=Court.set();
     const double distance=3.93-.85*gathered;
-    const auto ring=FCourt::hoop(Court.end).world();
+    const auto ring=Court.world(FCourt::hoop(Court.end));
     const auto shot=ring.p-at.p;
     const double travel=std::max(0.,shot.len()-1.93)*.87;
     // Move past the shooting shoulder on the way up, then return to playing
@@ -269,7 +269,7 @@ bool ANingliuMode::CourtCamera(double Dt){
     const double pitch=-.044+.079*gathered+ViewPitch*.26+(flying?.146*nl::ease(Court.age/.31):0.);
     const FVector base=FNLScene::World(f*7.-r*.61,std::tan(pitch)*7.).GetSafeNormal();
     const double watch=flying?nl::ease(Court.age/.51):follow;
-    auto ball=Court.ball.p.world();
+    auto ball=Court.world(Court.ball.p);
     const double mix=Court.award?.43:.74;
     const FVector focus=FMath::Lerp(FNLScene::World(ring),FNLScene::World(ball),mix);
     const FVector direct=(focus-desired).GetSafeNormal();

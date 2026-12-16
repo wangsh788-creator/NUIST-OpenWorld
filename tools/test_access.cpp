@@ -268,25 +268,23 @@ static void sightlines(const City& c,int id){
         check(std::abs(f.len()-1.)<1e-6&&c.cameraFraction({post.stand+dir*.48,1.35},{camera,1.53})>=.99,"clear camera");
     }
 }
-static void oldGate(const City& c,bool shared,bool force,double dt,int side){
-    const int n=City::oldGatePost;where=n;
-    const auto& gate=c.guards[n];
+static void oldGate(const City& c,bool shared,bool roam,double dt,int side){
+    where=17;
     Run r(c);BikeFleet bikes;bikes.init(r);
+    if(roam)r.enableRoam();
     const int id=shared?4:1;
     r.driving=id;
     auto& v=r.cars[id];
-    v.pose={gate.center+gate.out*(side*3.45),.055,(gate.out*-side).yaw()};
-    if(force){
-        check(!bikes.forceEntry(r,n,false)&&bikes.forceEntry(r,n,true),"internal sandbox force");
-    }else if(!shared){
-        check(bikes.registerWalk(r,n)&&bikes.pushing(r),"internal owner permission");
-    }else check(!bikes.registerWalk(r,n)&&!bikes.pushing(r),"internal shared pass");
-    for(double t=0;t<(force?2.58:4.32);t+=dt){
-        Commands cmd;cmd.throttle=force?0.:1.;
+    const V out=right(-.129).cw()*side;
+    v.pose={City::oldArch-out*5.,.055,out.yaw()};
+    for(double t=0;t<4.4;t+=dt){
+        check(c.checkpoint(v.pose)<0,"unattended arch");
+        Commands cmd;cmd.throttle=1.;
         bikes.before(r,cmd);r.tick(dt,cmd);bikes.tick(r,dt);
-        if(gate.depth(v.pose.p)*side< -3.05)break;
+        if((v.pose.p-City::oldArch).dot(out)>4.6)break;
     }
-    check(gate.depth(v.pose.p)*side< -3.&&r.escort<0&&!r.forcing&&r.breaches==int(force),"internal crossing");
+    check((v.pose.p-City::oldArch).dot(out)>4.5&&r.escort<0&&r.guardStop<0&&
+          !r.forcing&&r.breaches==0,"both directions pass without a prompt");
     check(bikes.hasPermit(id)==shared,"permit is intrinsic");
 }
 static void offsetTap(const City& c,int id,double dt,int lane,int dir){
@@ -365,7 +363,12 @@ int main(){
     std::ifstream in("Unreal/Content/Campus/assets/routes.dat",std::ios::binary);
     std::vector<uint8_t> data((std::istreambuf_iterator<char>(in)),{});
     City c;if(!c.load(data.data(),data.size()))return 2;
-    check(c.gates.size()==4&&c.guards.size()==19,"map counts");
+    check(c.gates.size()==4&&c.guards.size()==18,"map counts");
+    check(City::currentPost(17)<0&&City::currentPost(18)==City::valleyPost,"archive key migration");
+    for(int i=0;i<int(c.guards.size());++i){
+        check(City::currentPost(City::savedPost(i))==i,"saved external post");
+        check((City::oldArch-c.guards[i].stand).len()>32.&&!c.guards[i].internal(),"no officer at the arch");
+    }
     rails(c);underpasses(c);parking(c);fastExit(c);
     for(int i=0;i<int(c.guards.size());++i){
         gate(c,i);sightlines(c,i);

@@ -8,11 +8,36 @@ if(page==ENLPage::Play&&M->bHUD){
     using Phase=nl::Sparring::Phase;
     using Outcome=nl::Action::Result;
     const uint32 coral=0xff916c;
+    const auto* call=M->Response.last();
+    if(call&&!record.inside()&&(!roam||(!drill.active()&&call->age<call->duration+3.25))){
+        const uint32 color=call->police?Sky:Amber;
+        const FString who=call->police?TEXT("民警"):TEXT("保安");
+        const double y=roam?145.:49.;
+        rect(C-156,y,312,52,BlueBlack,.93);
+        rect(C-156,y,4,52,color);
+        word(who+(call->here()?TEXT("已到场"):TEXT("正在赶来")),C-136,y+25,19,Ivory,true);
+        const auto read=call->here()?FString::Printf(TEXT("%.1f 秒到场"),call->duration):
+            FString::Printf(TEXT("约 %.1f 秒"),call->remaining());
+        word(read,C+135,y+25,17,color,true,1.);
+        rect(C-152,y+49,308*nl::clamp(call->age/call->duration,0.,1.),3,color);
+        if(call->sameFloor(M->School)&&!M->bRide){
+            FVector2D point;
+            if(M->PC()&&M->PC()->ProjectWorldLocationToScreen(FNLScene::World(call->officer.p,call->officer.h+2.14),point,true)){
+                const double u=point.X/s,v=point.Y/s;
+                if(u>80.&&u<W-80.&&v>y+88.&&v<H-124.){
+                    diamond(u,v,6.,color);
+                    rect(u-41.,v-38.,82.,25.,BlueBlack,.85);
+                    word(who,u,v-25.,15,Ivory,true,.5);
+                }
+            }
+        }
+    }
     if(record.pending()){
         const uint32 accent=record.police?Sky:Amber;
         const FString where=record.police?TEXT("派出所   /   接待大厅"):TEXT("学院   /   辅导员办公室");
         const FString involved=M->RoleName(record.whom);
         if(!record.inside()){
+            if(call&&!call->here())return;
             const double k=nl::ease((record.elapsed-.72)/.52);
             rect(0,0,W,H,BlueBlack,.16+.84*k);
             word(TEXT("冲突已被制止"),C,H*.704,32,Ivory,true,.5,1.,true);

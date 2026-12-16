@@ -3,14 +3,16 @@ if(page==ENLPage::Directory||(page==ENLPage::Play&&M->bHUD&&M->School.active()))
     const auto& plan=M->School;
     const uint32 Accent=roam?Ice:Sun;
     const auto clockText=M->Clock();
+#include "LibraryHUD.inl"
     if(page==ENLPage::Directory){
         rect(0,0,W,H,BlueBlack,.88);
         const double L=C-593,T=Y-358;
         line(L,T+72,L+1186,T+72,Pale,1,.36);
         button(4,L+1035,T,151,53,TEXT("返回"),TEXT("Esc"));
         if(!plan.active()){
-            word(TEXT("教学楼导览"),L,T+24,38,Ivory,true);
-            word(TEXT("南京信息工程大学      /      六处开放教学空间"),L+249,T+29,17,Pale);
+            word(TEXT("室内导览"),L,T+24,38,Ivory,true);
+            button(roam?506:566,L+705,T,312,53,roam?TEXT("直接进入图书馆"):TEXT("标记图书馆入口"),TEXT("7"),true);
+            word(TEXT("南京信息工程大学      /      六处教学楼和图书馆"),L+249,T+29,17,Pale);
             const TCHAR* features[]={TEXT("多媒体教室"),TEXT("计算机房"),TEXT("气象实验室"),TEXT("阶梯教室"),TEXT("自习阅览室"),TEXT("研讨教室")};
             for(int j=0;j<nl::teachingCount;++j){
                 const auto& a=nl::teachingSite(j);
@@ -27,7 +29,7 @@ if(page==ENLPage::Directory||(page==ENLPage::Play&&M->bHUD&&M->School.active()))
                 word(M->SchoolName(j),x+22,y+81,31,Ivory,true);
                 word(features[j],x+22,y+124,18,Ivory);
                 auto floors=a.auditorium()?FString(TEXT("单层  ·  阶梯座席")):
-                    FString::Printf(TEXT("%d – %d 楼    /    %s"),int(a.displayLevel(0)),int(a.displayLevel(a.levels-1)),a.east?TEXT("东门"):TEXT("南门"));
+                    FString::Printf(TEXT("%d – %d 楼    /    %s"),int(a.displayLevel(0)),int(a.displayLevel(a.levels-1)),a.east?TEXT("东门"):j==nl::mingde::index?TEXT("南北楼 · 西连廊"):TEXT("南门"));
                 word(floors,x+22,y+156,16,Pale);
                 if(roam){
                     button(500+j,x+18,y+194,174,39,TEXT("直接进入"),FString::FromInt(j+1),sel);
@@ -35,7 +37,7 @@ if(page==ENLPage::Directory||(page==ENLPage::Play&&M->bHUD&&M->School.active()))
                 }else button(code,x+16,y+194,350,39,TEXT("标记入口"),FString::FromInt(j+1),sel);
             }
             line(L,T+650,L+1186,T+650,Pale,1,.31);
-            word(roam?TEXT("数字 1 – 6   直接进楼      /      也可标记入口，步行至门前按 F"):TEXT("数字 1 – 6   在校园地图标记入口      /      到门前按 F 进入"),L,T+687,19,Ivory);
+            word(roam?TEXT("数字 1 – 7   直接进楼      /      也可标记入口，步行至门前按 F"):TEXT("数字 1 – 7   在校园地图标记入口      /      到门前按 F 进入"),L,T+687,19,Ivory);
             word(TEXT("室内布局为游戏设计"),L+1186,T+687,16,Pale,false,1.);
             toast();return;
         }
@@ -44,6 +46,7 @@ if(page==ENLPage::Directory||(page==ENLPage::Play&&M->bHUD&&M->School.active()))
     const auto& b=plan.building();
     const int current=plan.here(),floor=plan.shownLevel();
     auto drawPlan=[&](double x,double y,double w,double h,bool large){
+#include "MingdeHUD.inl"
         const double sx=w/b.width,sy=h/b.depth;
         auto U=[&](double a){return x+w*.5+a*sx;};
         auto Vp=[&](double q){return y+h*.5+q*sy;};
@@ -127,7 +130,8 @@ if(page==ENLPage::Directory||(page==ENLPage::Play&&M->bHUD&&M->School.active()))
         line(L,T+625,L+1186,T+625,Pale,1,.33);
         word(roam?TEXT("点击房间可直达。靠近空座按 F，按 G 切换投影，按 L 控制灯光。"):
              b.auditorium()?TEXT("靠近空座按 F，按 G 切换投影，按 L 控制灯光。"):
-             canLift?TEXT("按对应数字键选楼层，也可以点击教室标记位置。"):TEXT("点击房间可标记位置。楼梯和电梯位于走廊西端，走近电梯按 F 选层。"),L,T+666,19,Ivory);
+             canLift?TEXT("按对应数字键选楼层，也可以点击教室标记位置。"):
+             plan.mingde()?TEXT("点击教室标记位置，沿标出的西连廊可到另一幢楼。"):TEXT("点击房间可标记位置。楼梯和电梯位于走廊西端，走近电梯按 F 选层。"),L,T+666,19,Ivory);
         word(TEXT("Y   关闭导览"),L+1186,T+666,17,Ice,true,1.);
         toast();return;
     }

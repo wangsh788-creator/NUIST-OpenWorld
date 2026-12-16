@@ -2,7 +2,7 @@
 from campus import *
 def arc(x,z,r,theta=0,n=48,t0=0,t1=2*pi,sx=1,sz=1):
     return [xz(x,z,theta,r*sx*cos(t0+i*(t1-t0)/n),r*sz*sin(t0+i*(t1-t0)/n)) for i in range(n+1)]
-def sports():
+def sports(replaced=()):
     fields=[]
     for i,(t,ns) in W.items():
         if t.get('leisure') not in ['pitch','track']:continue
@@ -11,6 +11,11 @@ def sports():
         # with the kerb. Move the complete court grid, including all posts.
         if i=='478389350':g=translate(g,.655,4.2)
         if not g.intersects(core) or g.area<80 or g.is_empty:continue
+        # Preserve the original planting mask and random sequence when a
+        # detailed venue replaces these surfaces after furniture generation.
+        if i in replaced:
+            fields.append(g)
+            continue
         x,z=centre(g);c=m.at(x,z,'paint');s=m.at(x,z);r=m.at(x,z,'rubber')
         corners=list(g.minimum_rotated_rectangle.exterior.coords)
         a,b=min(zip(corners,corners[1:]),key=lambda k:math.dist(*k))

@@ -25,10 +25,16 @@
     for(int j=0;j<93;++j)tickContact(j==0||j==18||j==43,false);
     expectResult(Action.longest==3&&!Action.responses.empty()&&Action.responses.front().fall()>.79&&!Record.count(),
         TEXT("three-hit animation and balance recovery in free mode"));
+    expectResult(Response.calls.size()==1&&!Response.last()->police&&Response.last()->age>1.1,
+        TEXT("three contacts on one site share one arrival clock"));
     rest(185);
     expectResult(Action.responses.empty()&&!Action.posing(),TEXT("free contacts can recover"));
+    rest(205);show();
+    expectResult(Response.last()&&Response.last()->here()&&Response.last()->duration<10.&&
+        Scene.Responders.Num()==6&&Scene.Responders[0].Root&&Scene.Responders[0].Root->IsVisible()&&
+        !Record.pending()&&ActionsAllowed(),TEXT("visible response within ten seconds, sandbox controls retained"));
     Sandbox();
-    expectResult(!bSandbox&&Record.count()==0,TEXT("sandbox contact leaves no record"));
+    expectResult(!bSandbox&&Response.calls.empty()&&Record.count()==0,TEXT("sandbox contact leaves no record"));
     show();
     // Actually write the notice to the test-only slot. Check the stopped
     // instant and both sides of signing. No player save path is involved.
@@ -39,7 +45,13 @@
     const double seen=Sim->skytime;
     const auto point=Sim->player.p;
     expectResult(Resume()&&Record.stage==Stage::Stopped,TEXT("resume after an incident"));
-    rest(82);show();UpdateCamera(.016);
+    for(int t=0;t<595&&Response.last()&&!Response.last()->here();++t)rest(1);
+    show();UpdateCamera(.016);
+    expectResult(Response.last()&&Response.last()->here()&&Response.last()->age<=10.&&
+        Response.last()->police==Record.police&&Record.stage==Stage::Stopped&&
+        Scene.Responders.Num()==6&&Scene.Responders[Record.police?3:0].Root->IsVisible()&&
+        (Response.last()->site.p-Response.last()->officer.p).len()<2.65,TEXT("on-site response precedes office transition"));
+    rest(117);show();UpdateCamera(.016);
     expectResult(Record.stage==Stage::Approach&&!Record.nearDesk()&&
         (Sim->player.p-point).len()<.001&&FMath::Abs(seen-Sim->skytime)<.001,TEXT("office pauses original scene"));
     MeetInput(true,.016);rest(140);
@@ -73,7 +85,13 @@
     for(int j=0;j<54&&!Record.pending();j++)tickContact(!j,true);
     expectResult(Record.police&&Record.visits==1&&Record.whom==nl::Role::Guard&&Record.stage==Stage::Stopped,
         TEXT("visible officer unobstructed by own world capsule"));
-    rest(82);show();UpdateCamera(.016);
+    for(int t=0;t<595&&Response.last()&&!Response.last()->here();++t)rest(1);
+    show();UpdateCamera(.016);
+    expectResult(Response.last()&&Response.last()->here()&&Response.last()->age<=10.&&
+        Response.last()->police==Record.police&&Record.stage==Stage::Stopped&&
+        Scene.Responders.Num()==6&&Scene.Responders[Record.police?3:0].Root->IsVisible()&&
+        (Response.last()->site.p-Response.last()->officer.p).len()<2.65,TEXT("on-site response precedes office transition"));
+    rest(117);show();UpdateCamera(.016);
     const double beforePolice=Sim->skytime;
     const auto sceneBefore=Sim->player;
     MeetInput(true,.016);rest(139);MeetInput(true,.016);rest(37);show();UpdateCamera(.016);

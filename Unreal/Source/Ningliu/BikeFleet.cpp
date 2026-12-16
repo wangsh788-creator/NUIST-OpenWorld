@@ -440,7 +440,7 @@ void BikeFleet::tick(Run& sim,double dt,bool away){
     if(valid(sim.driving)){
         int id=sim.driving;
         auto& v=sim.cars[id];auto& b=slots[id];
-        double amount=std::abs(v.speed)*dt;
+        const double amount=sim.lastDrive;
         b.ride+=amount;
         if(sim.unrestricted){
             b.battery=100.;

@@ -1,6 +1,6 @@
 # Local build helpers. Redirect heavy caches for this process only.
 param(
- [ValidateSet('env','build','materials','cook','package','run','smoke','editor')][string]$Task='build',
+ [ValidateSet('env','build','materials','cook','package','run','smoke','audio','editor')][string]$Task='build',
  [string]$EngineDir=$env:NINGLIU_UE_DIR, [string]$Extra="", [ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$Tag="dev",
  [switch]$SeparateArchive
 )
@@ -72,6 +72,7 @@ function Invoke-NingliuEditorTask {
  $stdout=Join-Path $logs "$Label-$Tag-console.log"
  $stderr=Join-Path $logs "$Label-$Tag-stderr.log"
  $argsText='"'+$AssetFile+'" '+$Arguments+' -unattended -NoSplash -NoCrashDialog -NoSound -NoLoadingScreen -NoLiveCoding -NoP4 -NoAnalytics -NoSendReports -stdout -FullStdOutLogOutput -abslog="'+$log+'" '+$Extra
+ if($Label -eq 'audio'){$argsText=$argsText.Replace(' -NoSound ',' -DeterministicAudio ')}
  $proc=Start-Process -FilePath $editor -ArgumentList $argsText -WorkingDirectory $root -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
  Write-Output "Launched $Label PID $($proc.Id)  $log"
  $proc.WaitForExit()
@@ -85,6 +86,7 @@ switch($Task){
    if($LASTEXITCODE -ne 0){throw "UBT failed ($LASTEXITCODE)"}
  }
  'materials'{Invoke-NingliuEditorTask $proj ('-run=pythonscript -script="'+$root+'\tools\ue_materials.py" -nullrhi') 'materials'}
+ 'audio'{Invoke-NingliuEditorTask $proj ('-game -RenderOffscreen -ResX=896 -ResY=504 -windowed -NingTest -NingAudioCheck -UseFixedTimeStep -FPS=30 -NoScreenMessages -ForceRes -NingDir="'+$work+'\audio-'+$Tag+'"') 'audio'}
  'smoke'{Invoke-NingliuEditorTask $proj '-game -RenderOffscreen -ResX=1440 -ResY=900 -windowed -NingTest -NoScreenMessages -ForceRes' 'smoke'}
  'run'{
    $app=Join-Path $ue 'Binaries\Win64\UnrealEditor.exe'

@@ -82,6 +82,9 @@ struct FNLScene {
     TMap<FString,UMaterialInstanceDynamic*> Materials;
     TMap<FString,USoundWave*> Waves;
     TMap<FString,UAudioComponent*> Tracks;
+    UAudioComponent *RailVoice=nullptr,*RailMotor=nullptr;
+    void PreloadCues();
+    void SyncRail(bool aboard,bool running);
     TArray<UInstancedStaticMeshComponent*> NearTrees;
     TArray<UInstancedStaticMeshComponent*> FarTrees;
     TArray<UStaticMeshComponent*> Shadows;
@@ -103,7 +106,7 @@ struct FNLScene {
     void BuildParking(const nl::Run& Sim);
     void AnimateAccess(const nl::Run& Sim,nl::Pose Focus,double Time,bool ShowGuards,int Inspection,int Timing);
     TArray<FNLFareLane> FareLanes;
-    TArray<FNLRig> Officers;
+    TArray<FNLRig> Officers,Responders;
     TArray<int> OfficerIds;
     void Sky();
     void Light(const nl::Pose& Focus,double Time,double Rain,double Seconds,bool bCar=false,bool bBeams=false,double Pitch=0);
@@ -111,7 +114,7 @@ struct FNLScene {
     FNLRig Rig(const FString& Name,bool bPaintable=true);
     void Outfit(FNLRig& Who,int Jacket,int Pants,int Hair,int Bag,bool Glasses);
     void Dress(FNLRig& Who,int Variant);
-    void Sound(const FString& Clip,double Level=1,double Rate=1);
+    double Sound(const FString& Clip,double Level=1,double Rate=1,double Offset=0);
     void Loop(const FString& Clip,double Level,double Rate=1);
     void Mute();
     USoundWave* Wave(const FString& Name,bool bLoop);

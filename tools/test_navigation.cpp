@@ -1,5 +1,7 @@
 // C++20, same simulator as the game. Run from repository root.
 #include "Pathfinder.h"
+#include "TrackTrial.h"
+#include "FengCourt.h"
 #include <chrono>
 #include <fstream>
 #include <iomanip>
@@ -75,6 +77,19 @@ int main(int argc,char** argv){
             for(V p:route)std::cout<<"  "<<p.x<<' '<<p.z<<'\n';
         }
     };
+    const Place fengSteps{"Fengyun entrance",feng::entrance().p,.055};
+    const Place pitch{"Fengyun pitch",feng::origin,feng::deck};
+    test(fengSteps,pitch,0);test(pitch,metro,0);
+    for(int i=0;i<feng::count;++i){
+        const Place court{"Fengyun basketball",feng::spawn(i).p,feng::deck};
+        test(fengSteps,court,0);test(court,fengSteps,0);test(court,pitch,0);
+    }
+    const Place oval{"Zhongyuan main oval",TrackTrial::origin,.126};
+    const Place eastDoor{"Oval east gate",TrackTrial::world({67.,24.}),.055};
+    test(eastDoor,oval,0);test(oval,eastDoor,0);test(metro,oval,0);test(oval,destinations[7],0);
+    if(Pathfinder::length(finder.path(eastDoor.point,oval.point,false))>73.){
+        ++errors;std::cerr<<"detour through the east gate\n";
+    }
     for(int mode:{0,1})for(const auto& dst:destinations)test(metro,dst,mode);
     for(int mode:{0,1,2,3}){
         test(east,destinations[3],mode);test(east,destinations[4],mode);

@@ -1,7 +1,7 @@
 #include "NingliuMode.h"
 
 void ANingliuMode::EnableFreedom(){
-    Bump.reset();Court.stop();bCourtTap=bCourtHeld=false;Action.stop();Gesture={};Record={};
+    Bump.reset();Court.stop();bCourtTap=bCourtHeld=false;Action.stop();Gesture={};Record={};Response.clear();Track={};
     bSandbox=true;Sim->enableRoam();Flight={};bCarry=true;
     const FNLGoal destination=Pin.ParkingPost>=0?AfterParking:TrackedBike<0?Pin:FNLGoal{};
     ClearPin();Pin=destination;bReturnLater=false;ScanId=-1;ScanEnd=0;Goal={};bAutoExit=false;
@@ -17,6 +17,7 @@ void ANingliuMode::ResetChallenge(){
 void ANingliuMode::FreeWarp(nl::Pose Target,int Vehicle,bool Air){
     if(!bSandbox||!Sim||Vehicle>=int(Sim->cars.size()))return;
     LeaveSchool(false);
+    if(Track.active())Track.tick({},0.,false,true,true);
     Bump.reset();Court.stop();Action.stop();Gesture={};
     const bool wasAir=Flight.flying;
     nl::Pose destination=Target;
@@ -107,7 +108,8 @@ void ANingliuMode::FreeAction(int Code){
         LeaveSchool(false);ParkDriving();Flight.reset();ResetChallenge();Sim->metro.board();
         bAutoExit=false;Train->begin();bRide=true;RailPan=0;RailPitch=.04;
         LookStart=Seconds;CameraStyle=0;StationPath=TrackedBike=-1;
-        Open(ENLPage::Play);Scene.Sound(TEXT("next"),.65*SoundVolume);return;
+        Open(ENLPage::Play);Scene.SyncRail(false,false);Train->announcement=0;
+        AnnouncementTime=Scene.Sound(TEXT("next"),.65*SoundVolume);return;
     }
     if(Code>=420&&Code<426){
         const double times[]={350.,486.,735.,1000.,1102.,1290.};

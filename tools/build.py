@@ -1,6 +1,6 @@
 """Compile the local playable map and all original meshes."""
 from campus import *
-import landscape
+import landscape, central_track, feng_field
 import media
 def models():
     for group in ('Vehicles','Avatar','Metro'):
@@ -15,7 +15,7 @@ def campus():
     water=waters()
     drive,walk=collect_roads()
     blocks=facades(r,drive)
-    field=landscape.sports()
+    field=landscape.sports(feng_field.REPLACED)
     hard,dr=bake_roads(drive,walk,field)
     paths=[Polygon(p).buffer(0) for p,h in D['steps'] if len(p)>2]
     paths.extend(Polygon(p).buffer(0) for p,h,b in D['obstacles'] if len(p)>2)
@@ -30,7 +30,7 @@ def campus():
     po('中国气象谷',-1876.5,457.7,'spot',1.47)
     po('体育馆南广场',-1316.9,93.48,'sport',-.149)
     po('东苑田径场',-1230,-4,'sport')
-    po('中苑操场',-2146,322,'sport')
+    feng_field.bake()
     po('西苑操场',-2864,560,'sport')
     po('樱花大道',-2326,473,'spot',1.38)
     po('西苑观测场',-2704,277,'spot')
@@ -40,6 +40,7 @@ def campus():
     po('行政楼花坛',-1381,297,'spot',-1.48)
     po('南门电动车位',-1365,390,'parking',-.13)
     po('校外取车点',-1348.1,430.2,'parking',-.1695)
+    central_track.bake()
     m.save(assets/'terrain.bin')
     assets.joinpath('campus.json').write_text(json.dumps(D,ensure_ascii=False,separators=(',',':')),encoding='utf8')
     print({k:len(v) for k,v in D.items() if isinstance(v,list)})

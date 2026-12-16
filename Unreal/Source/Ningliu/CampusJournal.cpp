@@ -79,7 +79,7 @@ void ANingliuMode::JournalAction(int Code){
         dest=g.at(0.,1.9);height=g.level;name=TEXT("S8 站厅");
     }else if(mark==F::GroupPhoto){dest={-1527.34,253.46};name=TEXT("室友合影");}
     else if(mark==F::ValleyWalk){dest={-1876.5,457.7};name=TEXT("中国气象谷");}
-    else if(mark==F::Library){dest={-2373.1,465.7};name=TEXT("图书馆");}
+    else if(mark==F::Library){const auto door=nl::library::outside();dest=door.p;height=door.h;name=TEXT("图书馆");}
     else if(mark==F::CourtShot||mark==F::CourtBasket){dest=nl::hall::world(0,-65.);name=TEXT("东苑体育馆");}
     else if(mark==F::WenchangWalk||mark==F::WenchangDrive){
         const bool drive=mark==F::WenchangDrive;

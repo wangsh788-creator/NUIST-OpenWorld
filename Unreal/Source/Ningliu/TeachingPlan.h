@@ -1,5 +1,6 @@
 #pragma once
 #include "CampusSim.h"
+#include "LibraryCard.h"
 
 namespace nl {
 // Local coordinates are metres east and south of the selected wing's centre.
@@ -20,6 +21,7 @@ struct TeachingSite {
     bool auditorium()const{return levels==1;}
 };
 inline constexpr int teachingCount=6;
+inline constexpr int librarySite=teachingCount,interiorCount=librarySite+1;
 const TeachingSite& teachingSite(int index);
 int schoolEntrance(Pose p,double reach=2.3);
 struct PlanBox {
@@ -40,6 +42,8 @@ struct StudyRoom {
     double depth()const{return s-n;}
     double width()const{return b-a;}
     int side()const{return center()>0.?1:-1;}
+    double gallery()const{return side()>0?n:s;}
+    double outer()const{return side()>0?s:n;}
     V lectern()const{return {a+1.57,center()+side()*(kind==RoomUse::Forum?2.93:depth()*.214)};}
     bool hasScreen()const{return kind!=RoomUse::Reading&&kind!=RoomUse::Lounge;}
     bool contains(V p)const{return p.x>=a&&p.x<=b&&p.z>=n&&p.z<=s;}
@@ -69,9 +73,13 @@ struct TeachingPlan {
     std::vector<StudyChair> chairs;
     // Each projector and lighting switch remembers the setting when revisited.
     static constexpr int capacity=16;
-    std::array<ClassroomState,teachingCount*8*capacity> states{};
+    std::array<ClassroomState,interiorCount*8*capacity> states{};
+    nl::library::Card card;
+    bool northMingde=false;
     static constexpr double hall=1.64,stairWidth=4.84,start=.86,radius=.253;
-    bool active()const{return site>=0&&site<teachingCount;}
+    bool active()const{return site>=0&&site<interiorCount;}
+    bool library()const{return site==librarySite;}
+    bool mingde()const{return site==1;}
     const TeachingSite& building()const{return teachingSite(site);}
     int shownLevel()const{return int(building().displayLevel(level));}
     double base()const{return building().base+level*building().rise;}
@@ -101,7 +109,7 @@ struct TeachingPlan {
     void enter(int index,int floor=0);
     void leave();
     void changeLevel(int floor,bool atLift=true);
-    void arrange();
+    void arrange(bool connected=true);
     void sync(Run& sim)const;
     void walk(Run& sim,double dt,const Commands& keys);
     double sight(V from,V to,double startY,double endY)const;
@@ -110,3 +118,5 @@ private:
     void furnish(int room);
 };
 }
+#include "LibraryPlan.inl"
+#include "MingdePlan.inl"
