@@ -303,6 +303,41 @@ bool TeachingPlan::canStand(V p)const{
     }
     return true;
 }
+// Compatibility for old frames where PlanBox::push moved a standing player
+// a few centimetres back into a wall, or just outside the library shell.
+// Require the exact furniture contact left by push(), the same floor/room
+// and a clear adjacent edge. Never relocate arbitrary or deeply buried data.
+bool TeachingPlan::restoreAisle(V& at)const{
+    if(canStand(at))return true;
+    if(!active()||seat>=0||between>=0||!std::isfinite(at.x+at.z))return false;
+    const int room=roomAt(at);
+    const double edge=innerW()-radius;
+    bool shallow=false;
+    for(const auto& wall:walls)if(wall.inside(at,radius-.001)){
+        if(wall.inside(at,radius-.052))return false;
+        shallow=true;
+    }
+    const bool rim=library()&&std::abs(at.x)>edge+.001&&std::abs(at.x)<edge+.006;
+    if(!shallow&&!rim)return false;
+    V found=at;
+    double best=1.; // squared metres
+    for(const auto& item:props){
+        const V d=at-item.center,limit=item.half+V{radius+.0001,radius+.0001};
+        const bool side=shallow&&std::abs(std::abs(d.z)-limit.z)<.00001&&std::abs(d.x)<limit.x;
+        const bool end=rim&&std::abs(std::abs(d.x)-limit.x)<.00001&&std::abs(d.z)<limit.z;
+        if(!side&&!end)continue;
+        for(double sign:{-1.,1.}){
+            V q=at;
+            if(side)q.x=item.center.x+sign*limit.x;
+            else {q.x=clamp(q.x,-edge,edge);q.z=item.center.z+sign*limit.z;}
+            for(const auto& wall:walls)wall.push(q,radius);
+            const double delta=(q-at).size2();
+            if(delta<best&&roomAt(q)==room&&canStand(q)){found=q;best=delta;}
+        }
+    }
+    if(best>=1.)return false;
+    at=found;return true;
+}
 double TeachingPlan::ground(V p)const{
     const auto& b=building();
     if(b.auditorium()){
@@ -328,18 +363,20 @@ void TeachingPlan::move(V delta){
         if(between<0&&q.x<stairEnd()&&q.z>start-.08&&
            ((q.x<divider()&&level==b.levels-1)||(q.x>=divider()&&level==0)))q.z=start-.08;
     }
-    if(mingde()&&!nl::mingde::within(q,radius-.001))return;
+    const int priorStair=between;
+    if(!b.auditorium()&&between<0&&q.z>start&&q.x<stairEnd()){
+        const int lower=level-(q.x>divider());
+        if(lower>=0&&lower+1<b.levels)between=lower;
+        else q.z=start-.08;
+    }
+    // A furniture correction can push back into the wall it just cleared.
+    // Every accepted substep must satisfy the same invariant as a saved pose.
+    if(!canStand(q)){between=priorStair;return;}
     pos=q;
-    if(!b.auditorium()){
-        if(between<0&&pos.z>start&&pos.x<stairEnd()){
-            const int lower=level-(pos.x>divider());
-            if(lower>=0&&lower+1<b.levels)between=lower;
-            else pos.z=start-.08;
-        }else if(between>=0&&pos.z<=start){
-            const int reached=between+(pos.x>divider());
-            between=-1;
-            if(reached!=level){level=reached;arrange();}
-        }
+    if(between>=0&&pos.z<=start){
+        const int reached=between+(pos.x>divider());
+        between=-1;
+        if(reached!=level){level=reached;arrange();}
     }
 }
 void TeachingPlan::sync(Run& sim)const{

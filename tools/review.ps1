@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
- [ValidateSet('Smoke','Full','Access','Posts','Academy','Library','Postures','Carry','Circulator','Feng','Mingde','Lessons','Response','Oval','Roam','Architecture','Passages','Activities','Impacts','Wayfinding','Journal','Film')][string]$Suite='Smoke',
+ [ValidateSet('Smoke','Full','Access','Posts','Academy','Library','Contacts','Postures','Carry','Circulator','Feng','Mingde','Lessons','Response','Oval','Roam','Architecture','Passages','Activities','Impacts','Wayfinding','Journal','Film')][string]$Suite='Smoke',
  [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Take=('qa-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff')),
  [string]$Directory='artifacts/Windows',
  [switch]$Inspect
@@ -62,6 +62,10 @@ if($Suite -eq 'Carry'){
 if($Suite -eq 'Postures'){
  $x=1600;$y=900
  $shots='pose06menu1,pose06menu2,pose06menu6,pose06phone,pose061,pose061girl-clean,pose062,pose062girl-clean,pose063-clean,pose064girl-clean,pose065-clean,pose066girl-clean,pose067-clean,pose061walk-clean,pose062walk-clean,pose062fpgirl-clean,pose061fp-clean,pose06school1-clean,pose06school2girl-clean,pose06school2fp-clean,pose06school6pic-clean,pose063pic,pose066picgirl-clean,pose06itempic-clean,pose06group3-clean,pose06group6girl-clean,pose06group6,pose062pic-clean,pose063piczoom-clean,pose06help,pose06helpmore,pose062walkfp-clean,pose06school2walkfp-clean,shutter,memories'
+}
+if($Suite -eq 'Contacts'){
+ $x=1600;$y=900
+ $shots='delay07,delay07out,delay07resume,group071,group072girl-zoom-clean,group073night-clean,group074,group074girl-vee-clean,group074girl-crouch-clean,group074court-still-clean,group074track-wave-clean,group074orbit-clean,group073locked,group074locked,group071night-vee-clean,meet07phone,meet070chat,meet071chat,meet072chatrain,meet071lock,meet070active,meet071cancel,meet072map,meet070here,meet071here,meet072here,meet070face,meet071face,meet072face,meet070outsecond,meet071out,meet072out,meet070done,meet071done,meet072donesecond,meet070gift,meet070giftsecond,meet071gift,meet071giftsecond,meet072gift,meet072giftsecond,meet070letter,meet071letter,meet072letter,shutter,memories,group074track-wave-snap'
 }
 if($Suite -eq 'Library'){
  $x=1600;$y=900
@@ -137,8 +141,9 @@ if($Suite -eq 'Film'){
  }
  if($captures.Count -ne $names.Length -or !$content.Contains("N219 REVIEW COMPLETE $($names.Length) captures")){throw 'Missing captures.'}
  if($content -notmatch 'N219 VERIFY DONE (\d+) checks 0 errors (\d+) simulation frames'){throw 'No verification summary.'}
- if([int]$Matches[1] -lt 2045 -or [int]$Matches[2] -lt 145442){throw 'Some tests have not run.'}
+ if([int]$Matches[1] -lt 2259 -or [int]$Matches[2] -lt 148764){throw 'Some tests have not run.'}
  Write-Output $Matches[0]
+ if($Suite -eq 'Contacts' -and (!$content.Contains('N219 VERIFY companions reopened separately from quest') -or !$content.Contains('N219 VERIFY roommate walk west east west 144 fps'))){throw 'Missing companion or court traversal tests.'}
  if(!$content.Contains('N219 VERIFY Fengyun courts=8 rims=16')){throw 'Missing outdoor basketball tests.'}
  if(!$content.Contains('N219 VERIFY physical contacts=20')){throw 'Missing contact tests.'}
  if(!$content.Contains('N219 VERIFY activities=2 records=2 isolated=1')){throw 'Missing activity checks.'}

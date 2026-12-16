@@ -1,11 +1,13 @@
 #include "NingliuMode.h"
 
 void ANingliuMode::EnableFreedom(){
+    ResetContactUI();
     if(Sim->posture.active()){
         if(!School.active())Sim->player=Sim->getSafeSavePose();
         Sim->posture.reset();Sim->walking={};Sim->motion=0.;
     }
     BagUI.reset();BusUI={};
+    BusRelief.reset();
     Bump.reset();Court.stop();bCourtTap=bCourtHeld=false;Action.stop();Gesture={};Record={};Response.clear();Track={};
     bSandbox=true;Sim->enableRoam();Flight={};bCarry=true;
     const FNLGoal destination=Pin.ParkingPost>=0?AfterParking:TrackedBike<0?Pin:FNLGoal{};
@@ -109,6 +111,8 @@ void ANingliuMode::FreeAction(int Code){
         return;
     }
     if(Code==414){
+        CancelBus();Sim->posture.reset();Bump.reset();Gesture={};bViewSet=false;
+        if(Track.active())Track.cancel();
         Action.stop();Court.stop();
         LeaveSchool(false);ParkDriving();Flight.reset();ResetChallenge();Sim->metro.board();
         bAutoExit=false;Train->begin();bRide=true;RailPan=0;RailPitch=.04;

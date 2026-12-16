@@ -110,6 +110,25 @@
         Act(500+place);BikeAction(40);Act(56);
         expectResult(!School.active()&&Bikes.valid(Sim->driving)&&!bRide,TEXT("gate challenge from class"));
     }
+    if(nl::busui::ready(Line))for(int roomSite=0;roomSite<nl::interiorCount;++roomSite){
+        Start(true);EnableFreedom();
+        const auto& stop=Line.stops[roomSite%6];
+        SendTo(stop.curb.p,stop.curb.ang,stop.curb.h);
+        Line.restore({stop.arrival+1.});Act(nl::busui::action);Line.requestExit();
+        expectResult(Line.state.aboard&&Line.state.requested,TEXT("board E1 before selecting an interior"));
+        Act(400);Act(500+roomSite);frame(.05);
+        expectResult(Page==ENLPage::Play&&School.site==roomSite&&!Line.state.aboard&&Line.state.waiting<0&&
+            !Line.state.requested&&!bRide&&(School.building().world(School.pos)-Sim->player.p).size2()<.0001,
+            TEXT("roaming classroom takes over E1 seat and controls"));
+        Act(400);Act(roomSite%2?452:453);
+        expectResult(!School.active()&&(roomSite%2?Action.drill.active():Court.active()),
+            TEXT("sport before a second indoor visit"));
+        Act(400);Act(500+roomSite);frame(.05);
+        expectResult(School.site==roomSite&&!Court.active()&&!Action.drill.active()&&School.canStand(School.pos),
+            TEXT("Q ends practice before entering a building"));
+        Act(511);
+        expectResult(!School.active()&&!Line.state.aboard&&Sim->driving<0,TEXT("leave the new interior normally"));
+    }
     UE_LOG(LogTemp,Display,TEXT("N219 VERIFY classroom floors=%d rooms=%d seated=%d"),floors,roomsSeen,inClass);
     expectResult(floors==33&&roomsSeen==234+nl::mingde::northRooms*7&&inClass==6,TEXT("all playable teaching wings"));
 }

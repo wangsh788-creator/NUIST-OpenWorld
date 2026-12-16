@@ -75,15 +75,16 @@ inline bool migrate(TeachingPlan& p,V local,V aisle,int chair){
     TeachingPlan old;
     old.site=p.site;old.level=p.level;old.between=p.between;old.arrange(false);
     if(chair>=0){
+        if(!old.restoreAisle(aisle))return false;
         old.pos=aisle;
-        if(!old.canStand(aisle)||!old.sit(chair)||(old.pos-local).size2()>.0001)return false;
+        if(!old.sit(chair)||(old.pos-local).size2()>.0001)return false;
         const auto& c=p.chairs[chair];
         if((c.p-local).size2()>.0001||!p.canStand(aisle)||p.roomAt(aisle)!=c.room){
             if(!p.aisleFor(chair,aisle))return false;
         }
         p.pos=aisle;return p.sit(chair);
     }
-    if(!old.canStand(local))return false;
+    if(!old.restoreAisle(local))return false;
     p.pos=local;
     if(p.canStand(local)&&old.roomAt(local)==p.here())return true;
     // A former clear aisle may now be a desk. Find a nearby clear position

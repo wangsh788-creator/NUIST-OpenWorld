@@ -1,5 +1,7 @@
 #include "NingliuMode.h"
 #include "JourneyLearning.inl"
+#include "JourneyContacts.inl"
+#include "VehicleLens.h"
 #include "JourneyBag.inl"
 #include "Dom/JsonObject.h"
 #include "Components/SceneComponent.h"
@@ -412,6 +414,7 @@ void ANingliuMode::ValidateGameplay(){
 #include "MingdeValidation.inl"
 #include "LibraryValidation.inl"
     nl::study_save::Verify(expectResult);
+    nl::contact_save::Verify(expectResult);nl::contact_save::VerifyWorld(*this,expectResult);
 #include "RiderValidation.inl"
 #include "ReturnValidation.inl"
 #include "ActionValidation.inl"
@@ -443,6 +446,7 @@ void ANingliuMode::ValidateGameplay(){
 #include "JournalValidation.inl"
 #include "TravelValidation06.inl"
 #include "PostureValidation.inl"
+#include "ContactValidation.inl"
     // Exercise the on-disk path with a unique QA directory only.
     VerificationSlots=TestDir/TEXT("TemporarySaves")/FGuid::NewGuid().ToString(EGuidFormats::Digits);
     bHasSave=false;
@@ -470,6 +474,29 @@ void ANingliuMode::ValidateGameplay(){
     StoryBackup.Empty();Sandbox();
     expectResult(!bSandbox&&!bRide&&std::abs(Sim->lift-vertical)<.0001&&(walk-Sim->walking).len()<.0001&&
             (snapshot.p-Sim->player.p).len()<.0001&&std::abs(snapshot.h-Sim->player.h)<.001,TEXT("resume during jump from disk"));
+    // Synthetic indoor frames in the same disposable -NingTest slots.
+    {
+        School.enter(0);
+        School.pos={-22.8021,-1.9656};School.smoothHeight=School.ground(School.pos);
+        School.sync(*Sim);
+        nl::Commands towardWall;towardWall.throttle=1.;towardWall.sprint=true;towardWall.view=1.283558424;
+        School.walk(*Sim,.08,towardWall);
+        expectResult(School.canStand(School.pos)&&LoadText(SaveText(),true),TEXT("wall contact can round trip"));
+        School.pos={-22.43335074,-1.9194};School.sync(*Sim);
+        const FString oldCorner=SaveText();
+        expectResult(!School.canStand(School.pos)&&LoadText(oldCorner)&&School.site==0&&
+            School.here()==0&&School.canStand(School.pos)&&LoadText(SaveText(),true),
+            TEXT("repair pre-fix furniture contact in the same classroom"));
+        School.pos={999.,999.};School.sync(*Sim);
+        const auto untouchedBackup=StoryBackup;
+        expectResult(!Save(false)&&!bSandbox,TEXT("invalid snapshot rejected by normal save"));
+        Sandbox();
+        expectResult(!bSandbox&&StoryBackup==untouchedBackup&&School.site==0&&School.pos.x==999.,
+            TEXT("F5 rejects unplayable snapshot before switching or replacing memory"));
+        expectResult(fileMatches(TEXT("Arrival.json"),retained)&&fileMatches(TEXT("LastGood.json"),retained)&&
+            fileMatches(TEXT("BeforeSandbox.json"),retained),TEXT("invalid snapshot preserves all three good slots"));
+        expectResult(LoadText(retained)&&!School.active()&&!bRide,TEXT("valid frame remains resumable"));
+    }
     Act(7);const FString beforeNew=SaveText();
     Act(0);Act(8);
     expectResult(bConfirmJourney&&Page==ENLPage::Profile&&PageChoice==52,TEXT("default protect previous journey"));

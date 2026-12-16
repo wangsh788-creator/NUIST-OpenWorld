@@ -104,6 +104,7 @@ struct TeachingPlan {
     bool aisleFor(int index,V& q)const;
     void stand();
     bool canStand(V p)const;
+    bool restoreAisle(V& at)const;
     bool postureFits(V p,double heading,int mode,bool changing=false)const;
     PostureAccess canPosture(int mode)const;
     bool requestPosture(Run& sim,int mode);

@@ -412,6 +412,18 @@ void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
                 BusEventResult(event);
             }
         }else Line.tick(delta,false,Sim.Get());
+        const auto relief=BusRelief.tick(Line,*Sim,delta);
+        if(relief.site>=0){
+            BusEventResult(relief.event);
+            if(Line.state.aboard){ViewYaw=Line.pose().ang;bViewSet=false;}
+            if(relief.skipped){
+                Note(Line.state.aboard?TEXT("预约站被占用，按 F 在本站下车或按 M 重选。"):
+                    TEXT("站点被占用，本次候车已取消。按 M 可查看其他站点。"),4.);
+            }else if(wasPassenger){
+                Note(FString(TEXT("前方受阻，已调度至  ·  "))+UTF8_TO_TCHAR(Line.stops[relief.site].name)+
+                    (Line.state.aboard?TEXT("  ·  F 下车"):TEXT("  ·  已下车")),3.5);
+            }
+        }
         if(Court.active())CourtTick(delta,cmd);
         const bool acting=ActionsAllowed()||(!Court.active()&&!Flight.flying&&!bRide&&Sim->driving<0&&Action.posing());
         if(acting){
@@ -483,7 +495,7 @@ void ANingliuMode::Tick(float DeltaSeconds){
     nl::Commands cmd;if(!bPhotoDelay)ReadInput(delta,cmd);
     if(!bTest)AdvanceGameplay(delta,cmd);
     JournalStep();
-    UpdateMission();RouteUpdate();
+    UpdateMission();ContactRoute();RouteUpdate();
     UpdateVisuals(delta);DrawCourt();UpdateCamera(delta);Interior.Tick(*this);UpdateAudio(delta);
     if(PC()&&PC()->GetViewTarget()!=Scene.Camera)PC()->SetViewTarget(Scene.Camera);
 }

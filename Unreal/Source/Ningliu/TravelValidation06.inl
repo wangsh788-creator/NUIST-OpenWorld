@@ -53,6 +53,14 @@
             expectResult(bSandbox&&!Line.state.aboard&&!Line.state.requested,TEXT("warp releases a passenger"));
             Sandbox();
             expectResult(!bSandbox&&Line.state.aboard&&Line.state.exitStop==dest,TEXT("story restores E1 seat after roam"));
+            const int fareBeforeRide=Sim->metro.balance;
+            Sandbox();if(i%2)Act(400);Act(414);frame(.05);
+            expectResult(bSandbox&&Page==ENLPage::Play&&bRide&&!Line.state.aboard&&
+                !Line.state.requested&&Line.state.waiting<0&&Sim->metro.inside()&&Sim->metro.site==-1,
+                TEXT("both free ride shortcuts transfer E1 rider exclusively to S8"));
+            Sandbox();
+            expectResult(!bSandbox&&!bRide&&Line.state.aboard&&Line.state.exitStop==dest&&
+                Sim->metro.balance==fareBeforeRide&&!Sim->metro.inside(),TEXT("F5 restores seat, fare and booking after S8"));
             const double budget=Line.eta(dest)+14.;
             for(int k=0;k<int(budget*24.)&&Line.state.aboard;++k)frame(1./24);
             expectResult(!Line.state.aboard&&Line.nearStop(Sim->player)==dest&&Sim->onFloor&&BagVisibleAllowed(),TEXT("arrive at reserved platform"));
@@ -60,6 +68,10 @@
             Act(nl::busui::action);
             const FString waiting=SaveText();
             expectResult(Line.state.waiting==dest&&LoadText(waiting)&&Line.state.waiting==dest,TEXT("queue restored at right platform"));
+            Sandbox();Act(400);Act(414);
+            expectResult(bRide&&Line.state.waiting<0&&!Line.state.aboard,TEXT("rail transfer cancels E1 queue immediately"));
+            Sandbox();
+            expectResult(!bSandbox&&!bRide&&Line.state.waiting==dest,TEXT("F5 restores queued passenger"));
             Act(nl::busui::skip);expectResult(Line.state.aboard&&Line.currentStop()==dest,TEXT("skip wait advances only E1"));
             Act(nl::busui::action);
             Line.restore({Line.stops[i].arrival+1.});Act(nl::busui::action);
@@ -78,5 +90,13 @@
             }
         }
     }
+    Start(true);EnableFreedom();
+    const nl::V poseStart{-1527.86,261.85};
+    SendTo(poseStart,-2.78,City.ground(poseStart).h);
+    Act(943);frame(.05);
+    expectResult(Sim->posture.active(),TEXT("low stance before roaming panel"));
+    Act(400);Act(414);
+    expectResult(bRide&&!Line.state.aboard&&!Sim->posture.active(),TEXT("rail transfer clears a low stance"));
+
     Start(true);
 }

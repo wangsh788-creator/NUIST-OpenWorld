@@ -2,6 +2,7 @@
 // Movement.cpp and BikeFleet.cpp. Run from the repository root.
 // Draw callbacks validate design coordinates. This does not emulate UE rendering.
 #include "CampusBusUI.h"
+#include "BusRecovery.h"
 #include "BikeFleet.h"
 #include <iostream>
 #include <fstream>
@@ -40,7 +41,7 @@ static FString UTF8_TO_TCHAR(const char* utf8){
     return value;
 }
 enum class ENLPage {Map,Play};
-enum class EKeys{L,One,Two,Three,Four,Five,Six,F,J,V,I,M,Tab,F1,F2,F5,F6,F9,P,Right,Left,Up,Down,Q,Z,Zero,B,T,LeftControl,Comma,Period,Other};
+enum class EKeys{L,One,Two,Three,Four,Five,Six,F,J,V,I,M,Tab,F1,F2,F5,F6,F9,P,Right,Left,Up,Down,Q,Z,Zero,B,T,LeftControl,Comma,Period,R,LeftShift,RightShift,Other};
 using FKey=EKeys;
 struct Flag {bool on=false;bool active()const{return on;}bool pending()const{return on;}};
 struct Runner {
@@ -58,6 +59,7 @@ struct ANingliuMode {
     Runner Sim;
     nl::BikeFleet Bikes;
     nl::CampusBus Line;
+    nl::BusRecovery BusRelief;
     ui::State BusUI;
     struct {void Sound(const wchar_t*,double,double=1.)const{}} Scene;
     struct {void reset(){}} Foot,Bump;
@@ -89,11 +91,12 @@ struct ANingliuMode {
     void BusAction(int);
     void CancelBus();
     void BusEventResult(nl::CampusBus::Event);
-    void input(FKey key){
+    void input(FKey key,FKey modifier=EKeys::Other){
         propagated=false;
         struct Device {void GetInputMouseDelta(float&,float&)const{}} device;
         auto* Controller=&device;
         const auto press=[&](FKey k){return key==k;};
+        const auto hold=[&](FKey k){return modifier==k;};
         const auto axis=[](FKey,FKey){return 0.;};
         constexpr bool back=false;
         constexpr double Dt=1./60.;
@@ -257,6 +260,20 @@ static void testKeys(ANingliuMode& m,Screen& screen){
     m.Sim->driving=-1;m.bRide=true;m.input(EKeys::F);check(!m.Line.state.aboard,"train keys preserved");
     m.bRide=false;m.School.on=true;m.input(EKeys::F);check(!m.Line.state.aboard,"indoor keys preserved");
     m.School.on=false;m.Flight.flying=true;m.input(EKeys::F);check(!m.Line.state.aboard,"flight keys preserved");
+    m.Flight.flying=false;m.input(EKeys::R);
+    check(m.propagated,"R remains available off the line");
+    m.Line.restore({9.,-1,true,true,1,0.});m.Sim->player=m.Line.seat();
+    m.input(EKeys::R);check(m.Line.state.aboard,"R ignored during short delay");
+    for(int i=0;i<25;++i)m.BusRelief.tick(m.Line,*m.Sim,.1);
+    screen.draw(1280.,720.);
+    for(auto key:{EKeys::LeftShift,EKeys::RightShift}){
+        m.input(EKeys::R,key);check(m.Line.state.aboard&&m.Line.state.requested,"Shift+R never releases");
+    }
+    m.Page=ENLPage::Map;m.input(EKeys::R);check(m.Line.state.aboard,"map R never releases");
+    m.Page=ENLPage::Play;m.Pin={{-1700,100},L"keep",0.,true};
+    m.input(EKeys::R);check(!m.Line.state.aboard&&m.Line.nearStop(m.Sim->player)==0&&
+        !m.propagated&&m.Pin.IsSet&&m.Pin.Label==L"keep","delayed rider returns once and keeps navigation");
+    m.CancelBus();
     m.Flight.flying=false;
     for(int i=0;i<ui::count;++i){
         const double t=m.Line.stops[i].arrival;

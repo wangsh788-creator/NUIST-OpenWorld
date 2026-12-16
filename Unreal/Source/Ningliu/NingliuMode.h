@@ -24,15 +24,18 @@
 #include "SoundClock.h"
 #include "BagSession.h"
 #include "PostureMenu.h"
+#include "ContactSession.h"
+#include "CampusPortrait.h"
 #include "CampusBusLook.h"
 #include "CampusBusUI.h"
+#include "BusRecovery.h"
 #include "NingliuMode.generated.h"
 
 class SEditableTextBox;
 class SWidget;
 class ANingliuMode;
 struct FNLHotspot { FVector2D Pos,Size;int Value=0; };
-enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory,Journal,Lesson,Bag,Postures };
+enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory,Journal,Lesson,Bag,Postures,Contacts };
 struct FNLStudent {
     FString Name=TEXT("林小满");
     int Gender=0,Jacket=0,Hair=0,Pants=0,Bag=0,College=0;
@@ -61,6 +64,10 @@ public:
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     FNLScene Scene;
     bool bPortrait=false;
+    nl::CompanionFrame PortraitFriends;
+    FString PortraitHint;
+    bool CanFrameFriends()const;
+    void SelectCompany(int Pick);
     double PortraitYaw=0.,PortraitPitch=-.11;
     bool CanPortrait()const;
     bool Portrait()const{return Page==ENLPage::Photo&&bPortrait&&CanPortrait();}
@@ -73,8 +80,22 @@ public:
     nl::PostureAccess PostureStatus(int Mode)const;
     bool LeavePosture();
     void PostureAction(int Code);
+    nl::CampusContacts Contacts;
+    nl::ContactSession ContactUI;
+    double ContactFarewell[3]={};
+    nl::ContactContext ContactContext()const;
+    nl::ContactSpot ContactHere()const;
+    nl::ContactSpot ContactActor(int Id,bool Group)const;
+    bool SideGuideAllowed()const;
+    void ResetContactUI();
+    void ContactAction(int Code);
+    void ContactMeet();
+    void ContactRoute();
+    void ContactSave();
+    void ContactEventNotice(int Who,nl::ContactEvent Event);
     bool BagVisibleAllowed()const;
     nl::CampusBus Line;
+    nl::BusRecovery BusRelief;
     nl::busui::State BusUI;
     FNLCampusBusLook BusLook;
     void BusAction(int Code);

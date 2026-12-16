@@ -18,7 +18,8 @@ if(hasLine&&(linePassenger||nl::busui::valid(loopContext.stop)||campusLine.state
         word(delayed?TEXT("临时让行"):loopEta(current),info.right()-19.,info.y+28.,17,lineTone,true,1.);
         word(docked?TEXT("本站"):TEXT("下一站"),info.x+19.,info.y+72.,17,Ice,true);
         word(loopName(current),info.x+92.,info.y+70.,27,Ivory,true,0,1.,false,306.);
-        const FString destination=lineState.requested?
+        const FString destination=M->BusRelief.offered(campusLine)?
+            FString::Printf(TEXT("R  回站台    ·    %d 秒后调度"),M->BusRelief.secondsLeft()):lineState.requested?
             FString(TEXT("预约下车   "))+loopName(booked):FString(TEXT("按 M 打开地图，选择下车站"));
         word(destination,info.x+19.,info.y+108.,15,lineState.requested?lineGold:Pale,true,0,1.,false,298.);
         if(lineState.requested&&!delayed&&booked!=current)

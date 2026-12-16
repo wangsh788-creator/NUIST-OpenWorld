@@ -17,6 +17,8 @@ void ANingliuMode::SetTestShot(const FString& Shot){
     Scenario=Shot;Person=FNLStudent{};bHasSave=false;bGuide=true;
     bPausedStory=false;Zoom=1;RailPan=0;RailPitch=.044;Weather=0;WeatherMode=0;
     Start(false);
+#include "CompanionShots.inl"
+#include "ContactShots.inl"
 #include "PostureShots.inl"
 #include "TravelShots06.inl"
 #include "MingdeShots.inl"
@@ -515,6 +517,22 @@ void ANingliuMode::AutomatedTest(){
         DeltaFrame=.0167;
     }
     ++TestFrame;
+    if(Scenario==TEXT("group074track-wave-snap")){
+        if(TestFrame==12){Capture();return;}
+        if(TestFrame<14||bPhotoDelay)return;
+        if(TestFrame==14||Page!=ENLPage::Album){
+            if(PhotoCount!=1||Page!=ENLPage::Play||PortraitFriends.choice||
+               Journal.entry(nl::Footprint::GroupPhoto).visits!=0){
+                UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD companions captured as main quest"));return;
+            }
+            Open(ENLPage::Phone);Act(19);
+            if(!PersonalPhoto||AlbumFiles.IsEmpty()||!AlbumFiles[0].EndsWith(TEXT("-friends.png"))){
+                UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD companions album reopen"));return;
+            }
+            UE_LOG(LogTemp,Display,TEXT("N219 VERIFY companions reopened separately from quest"));
+        }
+        if(TestFrame<22)return;
+    }
     if(Scenario==TEXT("shutter")){
         if(TestFrame==12){Capture();return;}
         if(TestFrame<14||bPhotoDelay)return;

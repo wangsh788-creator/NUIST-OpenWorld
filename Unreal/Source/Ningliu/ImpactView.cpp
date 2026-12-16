@@ -1,3 +1,4 @@
+#include "ImpactView.h"
 #include "NingliuMode.h"
 #include "ProceduralMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"

@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "VehicleLens.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/SceneComponent.h"
 #include "Camera/CameraActor.h"
@@ -150,11 +151,24 @@ void ANingliuMode::UpdateVisuals(double Dt){
     Carry.Update(Scene,avatar,carryItem,Bag.mode(),Sim->cadence,Sim->motion,WorldTime,Person.Bag<5,arms);
     if(!ride&&!menu&&!seated&&(bFirst||Page==ENLPage::Photo)&&!storyShot)focus=Sim->player;
     for(int j=0;j<3;j++){
-        nl::V p={-1528.41+j*1.045,253.49-.178*j};
-        double angle=storyShot?3.015:(focus.p-p).len()<13?(focus.p-p).yaw():2.86+.22*j;
-        auto& A=Roommates[j];A.Show(!menu&&!ObscuresLens({p,.075,angle}));
-        if(!menu){A.Pose({p,.075,angle});A.Walk(0,0,Seconds+.75*j);}
-        if(!menu&&!meeting&&!ride&&!indoor&&!storyShot)SampleContact(A,nl::Role::Friend,j,{p,.075,angle});
+        if(portrait&&PortraitFriends.choice){
+            auto& partner=Roommates[j];
+            partner.Show(PortraitFriends.includes(j));
+            if(PortraitFriends.includes(j)){
+                const auto where=PortraitFriends.guest[j];
+                partner.Pose(where);partner.Walk(0,0,Seconds+.41*j);
+                const int style=PortraitFriends.gesture(j);
+                partner.Posture(style,style?1.:0.,0.,0.,1.28+.19*j,WorldTime);
+            }
+            continue;
+        }
+        const auto spot=ContactActor(j,storyShot||CanMeetFriends());
+        const nl::V p={spot.x,spot.z};
+        double angle=storyShot?3.015:(focus.p-p).len()<13?(focus.p-p).yaw():spot.yaw!=0.?spot.yaw:2.86+.22*j;
+        auto& A=Roommates[j];A.Show(!menu&&!ObscuresLens({p,spot.h,angle}));
+        A.Posture(0,0.,0.,0.,0.,WorldTime);
+        if(!menu){A.Pose({p,spot.h,angle});A.Walk(0,0,Seconds+.75*j);}
+        if(!menu&&!meeting&&!ride&&!indoor&&!storyShot)SampleContact(A,nl::Role::Friend,j,{p,spot.h,angle});
         if(storyShot&&j==2){A.Bone(TEXT("upperArmL"),.16,-2.04);A.Bone(TEXT("foreArmL"),.63,-.55);}
     }
     bool night=Scene.Solar<.69||Weather>.54;
@@ -236,6 +250,8 @@ void ANingliuMode::Ambient(double Dt){
     for(const auto& A:Life->actors){
         double distance=(A.pose.p-Sim->focus().p).len();
         if(distance<11.&&ObscuresLens(A.pose))continue;
+        if(distance<5.5&&Portrait()&&PortraitFriends.choice&&std::abs(A.pose.h-Sim->player.h)<1.8&&
+           (A.kind==nl::LifeKind::Walker||A.kind==nl::LifeKind::Runner))continue;
         if(A.kind==nl::LifeKind::Walker||A.kind==nl::LifeKind::Runner||A.kind==nl::LifeKind::Rider){
             bool bike=A.kind==nl::LifeKind::Rider;
             if(distance>(Quality==0?46:Quality==1?72:100)||(!A.detailed&&distance>60))continue;
@@ -300,13 +316,15 @@ void ANingliuMode::UpdateCamera(double Dt){
         return;
     }
     if(Portrait()){
-        const auto origin=Sim->player;
+        auto origin=Sim->player;
+        const bool company=PortraitFriends.choice!=0;
+        if(company)origin.p+=PortraitFriends.offset;
         const auto& stance=Sim->posture;
         const double eye=stance.eye(Person.Gender?1.535:1.65,Person.Gender==1);
         const auto direction=nl::front(PortraitYaw);
-        const double length=School.active()?3.43:(BagVisibleAllowed()&&Bag.item()==4&&Bag.mode()==1?4.29:3.86);
-        const double center=BagVisibleAllowed()&&Bag.item()==4&&Bag.mode()==1?1.12:eye*.60;
-        const double zoomAim=std::min(1.6,eye*.951);
+        const double length=company?(PortraitFriends.choice==4?5.08:4.17):School.active()?3.43:(BagVisibleAllowed()&&Bag.item()==4&&Bag.mode()==1?4.29:3.86);
+        const double center=company?1.05:BagVisibleAllowed()&&Bag.item()==4&&Bag.mode()==1?1.12:eye*.60;
+        const double zoomAim=company?1.47:std::min(1.6,eye*.951);
         const double pushIn=nl::ease((58.-PhotoFov)/32.);
         double height=origin.h+nl::mix(center,zoomAim,pushIn);
         const auto base=origin.p-direction*(length*std::cos(PortraitPitch));
@@ -318,6 +336,7 @@ void ANingliuMode::UpdateCamera(double Dt){
             const nl::Pose pivot={origin.p,height,0.},desired={base,y,0.};
             f=City.cameraFraction(pivot,desired,.14);
             for(const auto& s:BusLook.Sites)f=s.viewArm(pivot,desired,f);
+            f=nl::trafficLens(pivot,desired,f,*Sim,Line);
         }
         const double close=nl::ease((2.94-f*length)/1.96);
         const double lift=(eye*.874-(height-origin.h))*close*(1.-pushIn);
@@ -476,12 +495,15 @@ void ANingliuMode::UpdateCamera(double Dt){
     double f=Flight.flying?1.:City.cameraFraction(pivot,desired,.1);
     if(!Flight.flying){
         for(const auto& shelter:BusLook.Sites)f=shelter.viewArm(pivot,desired,f);
+        f=nl::trafficLens(pivot,desired,f,*Sim,Line);
     }
     nl::V p=focus.p+(desired.p-focus.p)*f;
     double h=nl::mix(aimY,desired.h,f);
     FVector Eye=FNLScene::World(p,h);
     if(bViewSet&&passage<0&&f>.998&&FVector::DistSquared(Eye,SmoothEye)<350.*350.){
-        Eye=FMath::Lerp(SmoothEye,Eye,1.-std::exp(-Dt*(driving?15.8:25.5)));
+        const auto soft=FMath::Lerp(SmoothEye,Eye,1.-std::exp(-Dt*(driving?15.8:25.5)));
+        const nl::Pose probe{{soft.Y*.01,-soft.X*.01},soft.Z*.01,0.};
+        if(Flight.flying||nl::trafficLens(pivot,probe,1.,*Sim,Line)>.999)Eye=soft;
     }
     double speed=driving?std::abs(v->speed):Sim->motion;
     Set(Eye,FNLScene::World(aim,aimY),driving?74.+std::min(12.,speed*.35):69.5+std::min(4.,speed*.55),driving?v->roll*4:0.);

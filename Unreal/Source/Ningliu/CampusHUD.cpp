@@ -331,6 +331,7 @@ void ANingliuHUD::DrawHUD(){
                 segmentOnMap(at(M->Route[i-1]),at(M->Route[i]),j?Sun:BlueBlack,j?(full?3.9:2.6):(full?7.:5.),j?1.:.89);
             diamond(r.x,r.z,full?11:8,Sun);
         }
+#include "ContactMap.inl"
         if(inside(play,0)){
             auto p=marker(play,15.);double a=M->bRide?pose.ang:driving>=0?pose.ang:M->ViewYaw;
             auto f=nl::front(a),r=f.cw();
@@ -371,6 +372,7 @@ void ANingliuHUD::DrawHUD(){
 #include "LessonHUD.inl"
 #include "BagHUD.inl"
 #include "PostureHUD.inl"
+#include "ContactHUD.inl"
     if(page==ENLPage::Map){
         rect(0,0,W,H,BlueBlack);
         word(TEXT("校园地图"),48,49,34,Ivory,true);
@@ -419,9 +421,10 @@ void ANingliuHUD::DrawHUD(){
             pic(photo,C-w/2,Y-h/2+5,w,h);
         }
         const bool group=personal&&M->AlbumFiles[i].EndsWith(TEXT("-group.png"));
+        const bool friendsPhoto=personal&&M->AlbumFiles[i].EndsWith(TEXT("-friends.png"));
         if(!photo)word(TEXT("无法读取这张相片，按左右键继续浏览。"),C,Y,22,Pale,false,.5);
         word(personal?TEXT("我的照片"):TEXT("航拍手记"),56,49,29,Ivory,true);
-        word(personal?(group?TEXT("气象楼南广场     /     室友合影"):TEXT("南信大     /     旅途随拍")):FString::Printf(TEXT("南信大     /     校园实拍     ·     %02d   /   %02d"),jPhoto+1,M->AerialCount),236,52,17,Pale);
+        word(personal?(friendsPhoto?TEXT("南信大     /     好友同框"):group?TEXT("气象楼南广场     /     室友合影"):TEXT("南信大     /     旅途随拍")):FString::Printf(TEXT("南信大     /     校园实拍     ·     %02d   /   %02d"),jPhoto+1,M->AerialCount),236,52,17,Pale);
         button(38,W-207,24,154,50,TEXT("返回"),TEXT("Esc"));
         for(int j=0;j<2;j++){
             double u=j?W-68:68;bool a=zone(j?27:26,u-35,Y-100,70,200);
@@ -605,7 +608,7 @@ void ANingliuHUD::DrawHUD(){
             word(weather()+TEXT("    /    ")+M->AreaName(),W-42,y+22,17,Ice,true,1,1,false,234);
             word(M->Person.Name+TEXT("     ·     ")+M->CollegeName(),x,y+75,18,Pale);
             line(x,y+108,W-42,y+108,Pale,1,.34);
-            word(roam?TEXT("自由漫游"):TEXT("室友群   /   4 人"),x,y+150,24,Sun,true);
+            button(800,x,y+128,181,44,TEXT("室友邀约"),TEXT("N"),true);
             if(!M->bRide&&!M->Line.state.aboard&&!M->Flight.flying&&M->Sim->driving<0)
                 button(940,x+195,y+128,181,44,TEXT("日常动作"),TEXT("中键"));
             if(roam){
@@ -688,6 +691,15 @@ void ANingliuHUD::DrawHUD(){
                  TEXT("回车 / 左键 / 空格    重试          Esc    返回"),C,H-70,17,Ivory,true,.5,1.,false,686.);
         }else{
             const bool canPortrait=M->CanPortrait();
+            if(M->CanFrameFriends()){
+                const auto& session=M->PortraitFriends;
+                const TCHAR* look[]={TEXT("自然"),TEXT("站好"),TEXT("挥手"),TEXT("比耶")};
+                const bool alert=!M->PortraitHint.IsEmpty();
+                const FString together=session.choice?FString::Printf(TEXT("0  单人      1  阿砚      2  小岑      3  阿沐      4  全员      G  动作 · %s"),look[session.animation]):
+                    FString(TEXT("邀请入镜        1  阿砚         2  小岑         3  阿沐         4  全员"));
+                rect(C-349,H-137,698,44,BlueBlack,.81);
+                word(alert?M->PortraitHint:together,C,H-115,17,alert?Sun:0x98e1ce,true,.5,1.,false,661.);
+            }
             rect(C-349,H-91,698,47,BlueBlack,.85);
             const FString control=canPortrait?(M->Portrait()?TEXT("V   风景      鼠标   环绕      "):TEXT("V   人像      鼠标   取景      ")):TEXT("");
             word(control+TEXT("滚轮   变焦      回车 / 左键 / 空格   拍照      Esc   返回"),C,H-68,17,Ivory,true,.5,1.,false,661.);
@@ -810,6 +822,7 @@ void ANingliuHUD::DrawHUD(){
 #include "PassHUD.inl"
 #include "TrackHUD.inl"
 #include "PostureHint.inl"
+#include "ContactHint.inl"
     if(M->bGuide){
         FString hint=M->Hint();double width=nl::clamp(16.*hint.Len()+32.,163.,598.);
         double cx=M->bRide?C+95.:C;

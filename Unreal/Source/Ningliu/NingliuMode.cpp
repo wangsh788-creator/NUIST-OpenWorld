@@ -67,7 +67,10 @@ void ANingliuMode::BeginPlay(){
     for(auto& Actor:People)Actor.Show(false);
     for(int j=0;j<3;j++){
         Roommates[j]=Scene.Rig(j==1?TEXT("female"):TEXT("male"));
-        Scene.Dress(Roommates[j],j==0?2:j==1?3:6);
+        if(j==0)Scene.Outfit(Roommates[j],2,2,0,3,true);
+        if(j==1)Scene.Outfit(Roommates[j],3,3,1,4,false);
+        if(j==2)Scene.Outfit(Roommates[j],1,0,3,1,false);
+        Roommates[j].Color(TEXT("shoes"),FNLScene::Color(j==0?0xe1d5bb:j==1?0xf9efe0:0x333c48));
         Roommates[j].Pose({{-1528.48+1.02*j,253.6-.18*j},.079,.28+.15*j});
     }
     for(const auto& Vehicle:Sim->cars){
@@ -104,7 +107,7 @@ void ANingliuMode::Open(ENLPage NewPage){
     if(bInputName)EditName(false);
     if(NewPage!=ENLPage::Play){Court.cancel();bCourtTap=bCourtHeld=false;Gesture={};Action.confirm=0.;Action.arming=false;Action.buffer=false;}
     if(NewPage!=ENLPage::Lesson)WeatherClass.close();
-    if(NewPage!=ENLPage::Photo)bPortrait=false;
+    if(NewPage!=ENLPage::Photo){bPortrait=false;PortraitFriends.clear();PortraitHint.Reset();}
     Previous=Page;Page=NewPage;PhaseSeconds=0;
     if(Page!=ENLPage::Album||Previous!=ENLPage::Journal)bJournalAlbum=false;
     bConfirmJourney=false;ConfirmMessage.Reset();
@@ -144,7 +147,9 @@ void ANingliuMode::Start(bool bSkip){
     bPausedStory=false;bPhotoDelay=false;
     Zoom=1;MapSize=1775;RouteLength=0;
     Line.restore({});BusUI={};Bag={};BagUI.reset();
+    BusRelief.reset();
     WeatherLessons.reset();WeatherClass.close();
+    Contacts.reset();ResetContactUI();
     Journal.reset();JournalAlert=-1;JournalIndex=0;JournalUntil=0.;
     Goal={};ClearPin();bReturnLater=false;StoryBackup.Empty();Toast.Empty();PhotoFile.Empty();
     bRide=true;bGameStarted=true;bSandbox=false;bFast=false;bFirst=false;bHUD=true;bLights=false;

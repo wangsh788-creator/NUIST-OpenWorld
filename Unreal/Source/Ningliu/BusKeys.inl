@@ -17,6 +17,14 @@ if(nl::busui::ready(Line)){
         const int busCommand=nl::busui::playKey(Line,busContext,press(EKeys::F),press(EKeys::J),press(EKeys::V));
         if(busCommand){BusAction(busCommand);return;}
         if(Line.state.aboard){
+            if(press(EKeys::R)&&!hold(EKeys::LeftShift)&&!hold(EKeys::RightShift)&&BusRelief.offered(Line)){
+                const int curbId=BusRelief.release(Line,*Sim);
+                if(curbId>=0){
+                    BusEventResult(nl::CampusBus::Event::Alighted);
+                    Note(FString(TEXT("已回到站台  ·  "))+UTF8_TO_TCHAR(Line.stops[curbId].name),2.5);
+                }else Note(TEXT("站台暂时被占用，稍后将再次尝试调度。"),2.5);
+                Cmd={};return;
+            }
             if(press(EKeys::M)){Open(ENLPage::Map);BusAction(nl::busui::fit);return;}
             // Keep pause, help, journal, phone, saves, camera, sandbox switch
             // and global shortcuts. Do not also dispatch driving, combat or flight.

@@ -31,6 +31,8 @@ void ANingliuMode::EnterSchool(int id){
     const bool courtDoor=id==nl::mingde::index&&SchoolDoor()==id&&nl::mingde::entrance(Sim->player,2.3);
     const bool north=id==nl::librarySite&&SchoolDoor()==id&&nl::teachingSite(id).local(Sim->player.p).z<0.;
     if(bSandbox){
+        CancelBus();Bump.reset();Gesture={};Action.stop();Court.stop();bCourtTap=bCourtHeld=false;
+        if(Track.active())Track.cancel();
         ParkDriving();Flight.reset();ResetChallenge();
         bRide=false;Train->phase=nl::S8::Gone;Sim->metro.board(-1);
     }
@@ -257,7 +259,9 @@ void ANingliuMode::LessonAction(int Code){
         change=WeatherClass.choose(WeatherLessons,Code-701);
         if(change){
             Scene.Sound(WeatherClass.correct()?TEXT("stamp"):TEXT("step_alt"),.33*SoundVolume);
-            if(!bSandbox)Save(false);
+            const auto event=WeatherClass.index()==2?Contacts.study(WeatherClass.site(),ContactContext()):nl::ContactEvent::None;
+            if(nl::CampusContacts::changed(event)){ContactEventNotice(2,event);ContactSave();}
+            else if(!bSandbox)Save(false);
         }
     }else if(Code==704)change=WeatherClass.advance();
     else if(Code>=705&&Code<=707)change=WeatherClass.review(Code-705);

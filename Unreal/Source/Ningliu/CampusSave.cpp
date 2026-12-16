@@ -1,6 +1,7 @@
 #include "NingliuMode.h"
 #include "JourneyBag.inl"
 #include "JourneyLearning.inl"
+#include "JourneyContacts.inl"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -140,6 +141,7 @@ FString ANingliuMode::SaveText() const{
         Root->SetArrayField(TEXT("eastLoop"),MoveTemp(bus));
     }
     nl::study_save::Write(*Root,Journal,WeatherLessons);
+    nl::contact_save::Write(*Root,Contacts);
     FString Text;FJsonSerializer::Serialize(Root,TJsonWriterFactory<>::Create(&Text));return Text;
 }
 bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
@@ -228,8 +230,8 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
             if(!nl::mingde::migrate(inside,local,aisle,seat))return false;
         }else if(seat>=0){
             inside.pos=aisle;
-            if(!inside.canStand(inside.pos)||!inside.sit(seat)||(inside.pos-local).size2()>.0001)return false;
-        }else if(!inside.canStand(local))return false;
+            if(!inside.restoreAisle(inside.pos)||!inside.sit(seat)||(inside.pos-local).size2()>.0001)return false;
+        }else if(!inside.restoreAisle(inside.pos))return false;
         inside.facing=nl::turn(saved.ang);
         inside.smoothHeight=inside.ground(inside.pos);
         guide=int(nl::clamp(Num(TEXT("roomGoal"),-1.),-1.,double(inside.rooms.size()-1)));
@@ -392,8 +394,10 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     }
     JournalIndex=0;JournalAlert=-1;JournalUntil=0.;
     nl::study_save::Read(*Root,QuestStep>=3,pass.journeys,Journal,WeatherLessons);
+    nl::contact_save::Read(*Root,Contacts);ResetContactUI();
     nl::bag_save::Read(*Root,Bag);BagUI.reset();
     Line.restore({});BusUI={};
+    BusRelief.reset();
     const TArray<TSharedPtr<FJsonValue>>* bus=nullptr;
     if(Line.ready()&&Root->TryGetArrayField(TEXT("eastLoop"),bus)&&bus&&bus->Num()==6){
         double v[6]={};bool valid=true;
@@ -477,7 +481,14 @@ bool ANingliuMode::Save(bool bFeedback){
     const FString dir=SaveDirectory();
     if(dir.IsEmpty()||!bReady||!bGameStarted||!Sim)return false;
     if(bSandbox){if(bFeedback)Note(TEXT("自由漫游不会写入主线存档。"));return false;}
-    const bool ok=CommitJourney(dir,SaveText());
+    // Validate exactly what will reach both slots before replacing either one.
+    const FString candidate=SaveText();
+    if(!LoadText(candidate,true)){
+        LastSave=Seconds;
+        Note(TEXT("当前进度暂时无法保存，原存档已保留。请换个位置后按 F6 重试。"),4.);
+        return false;
+    }
+    const bool ok=CommitJourney(dir,candidate);
     bHasSave|=ok;LastSave=Seconds;
     if(bFeedback)Note(ok?TEXT("旅程已保存。"):TEXT("存档写入失败，请检查磁盘空间。"));
     return ok;
@@ -498,7 +509,12 @@ bool ANingliuMode::Resume(){
 void ANingliuMode::Sandbox(){
     if(!bGameStarted||!Sim)return;
     if(!bSandbox){
-        StoryBackup=SaveText();
+        FString candidate=SaveText();
+        if(!LoadText(candidate,true)){
+            Note(TEXT("无法备份当前进度，已留在主线。请换个位置后按 F5 重试。"),4.);
+            return;
+        }
+        StoryBackup=MoveTemp(candidate);
         const FString dir=SaveDirectory();
         bool saved=dir.IsEmpty();
         if(!dir.IsEmpty()){

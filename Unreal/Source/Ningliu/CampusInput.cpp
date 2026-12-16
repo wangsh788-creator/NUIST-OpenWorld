@@ -13,6 +13,7 @@ double WrapHour(double Minutes){return std::fmod(Minutes+1440.,1440.);}
 }
 #include "BusAction.inl"
 #include "JourneyPostures.inl"
+#include "ContactActions.inl"
 
 bool ANingliuMode::CanPortrait()const{
     return bGameStarted&&Sim&&!bPausedStory&&!bRide&&!Line.state.aboard&&Sim->driving<0&&!Flight.flying&&
@@ -20,9 +21,32 @@ bool ANingliuMode::CanPortrait()const{
         (!School.active()||(School.seat<0&&School.between<0));
 }
 void ANingliuMode::BeginPortrait(bool Enabled){
+    PortraitFriends.clear();PortraitHint.Reset();
     bPortrait=Enabled&&CanPortrait();
     if(bPortrait){PortraitYaw=nl::turn(Sim->player.ang+nl::halfTurn-.27);PortraitPitch=-.084;}
     bViewSet=false;
+}
+bool ANingliuMode::CanFrameFriends()const{
+    return Page==ENLPage::Photo&&!bPhotoDelay&&CanPortrait()&&!School.active()&&!Sim->metro.inside()&&
+           !Sim->metro.live()&&!Court.active()&&!Track.active()&&!Record.inside();
+}
+void ANingliuMode::SelectCompany(int pick){
+    if(!CanFrameFriends()||pick<0||pick>4)return;
+    const auto next=PortraitFriends.choice==pick?0:pick;
+    const auto result=PortraitFriends.arrange(next,*Sim,Contacts,bSandbox);
+    PortraitHint.Reset();
+    using Result07=nl::CompanionFrame::Result;
+    if(result==Result07::Locked){
+        PortraitHint=pick==4?TEXT("每位室友各完成一次邀约，就能拍四人照。"):
+            FString::Printf(TEXT("先和%s完成一次邀约，或在自由漫游里合拍。"),UTF8_TO_TCHAR(nl::CampusContacts::profile(pick-1).name));
+        return;
+    }
+    if(result!=Result07::Ok){
+        PortraitHint=TEXT("这里站不下，去开阔的平地再试。");return;
+    }
+    bPortrait=true;bViewSet=false;
+    PortraitYaw=nl::turn(Sim->player.ang+nl::halfTurn-.055);PortraitPitch=-.066;
+    PhotoFov=next==4?64.:59.;
 }
 bool ANingliuMode::BagVisibleAllowed()const{
     return bGameStarted&&Sim&&Sim->driving<0&&!bRide&&!Line.state.aboard&&!Sim->inWater&&
@@ -32,6 +56,7 @@ bool ANingliuMode::BagVisibleAllowed()const{
 }
 
 void ANingliuMode::Act(int Code){
+    if(Code>=800&&Code<=825){ContactAction(Code);return;}
     if(Code>=940&&Code<=954){PostureAction(Code);return;}
     if(nl::busui::code(Code)){BusAction(Code);return;}
     if(Code==900&&bGameStarted){
@@ -206,7 +231,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         return;
     }
 #include "BusKeys.inl"
-    if(bSandbox&&bGameStarted&&Page!=ENLPage::Photo&&Page!=ENLPage::Bag&&Page!=ENLPage::Postures&&press(EKeys::Q)){
+    if(bSandbox&&bGameStarted&&Page!=ENLPage::Photo&&Page!=ENLPage::Bag&&Page!=ENLPage::Postures&&Page!=ENLPage::Contacts&&press(EKeys::Q)){
         if(Page==ENLPage::Roam)Open(ENLPage::Play);else FreeAction(400);return;
     }
     if(Page!=ENLPage::Play&&Page!=ENLPage::Photo){
@@ -215,6 +240,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         Hover=-1;for(const auto& Zone:Clicks)if(Cursor.X>=Zone.Pos.X&&Cursor.Y>=Zone.Pos.Y&&Cursor.X<=Zone.Pos.X+Zone.Size.X&&Cursor.Y<=Zone.Pos.Y+Zone.Size.Y)Hover=Zone.Value;
         if(click&&Hover>=0){Act(Hover);return;}
 #include "PostureMenuKeys.inl"
+#include "ContactKeys.inl"
         if(Page==ENLPage::Bag){
             if(press(EKeys::F3)||back){Act(back?921:922);return;}
             if(confirm){Act(926);return;}
@@ -359,6 +385,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(press(EKeys::F1))Open(ENLPage::Help);
             if(press(EKeys::F5))Sandbox();
         }else if(Page==ENLPage::Phone){
+            if(press(EKeys::N)){ContactAction(800);return;}
             if(press(EKeys::Period)||press(EKeys::MiddleMouseButton)){PostureAction(940);return;}
             if(press(EKeys::I)){JournalAction(600);return;}
             if(press(EKeys::F6)){Act(11);return;}
@@ -391,6 +418,14 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         if(back||press(EKeys::P)||press(EKeys::RightMouseButton)){FinishPhoto(EPhotoFinish::Cancel);return;}
         if(press(EKeys::Y)&&CanSkipPhoto()){FinishPhoto(EPhotoFinish::SkipImage);return;}
         if(press(EKeys::V)&&CanPortrait()){BeginPortrait(!bPortrait);return;}
+        if(CanFrameFriends()){
+            const FKey frameKeys[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+            const FKey framePad[]={EKeys::NumPadZero,EKeys::NumPadOne,EKeys::NumPadTwo,EKeys::NumPadThree,EKeys::NumPadFour};
+            for(int i=0;i<5;++i)if(press(frameKeys[i])||press(framePad[i])){SelectCompany(i);return;}
+            if(press(EKeys::G)&&PortraitFriends.choice){
+                PortraitFriends.animation=(PortraitFriends.animation+1)%4;PortraitHint.Reset();return;
+            }
+        }
         PhotoFov=nl::clamp(PhotoFov-scroll*5.,24.,89.);
         if(confirm||click||press(EKeys::SpaceBar))Capture();
         return;
@@ -402,6 +437,10 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     if(press(EKeys::F1)){Open(ENLPage::Help);return;}
     if(press(EKeys::F5)){Sandbox();return;}
 #include "PosturePlayKeys.inl"
+    if(press(EKeys::N)&&!Court.active()&&!Track.active()&&!Action.drill.active()&&
+       !bRide&&!Line.state.aboard&&!Flight.flying&&!School.active()){
+        ContactMeet();return;
+    }
     if(press(EKeys::K)){BikeAction(40);return;}
     if(press(EKeys::C)){Act(57);return;}
     if(press(EKeys::J)&&StationPath>=0&&!bRide&&Sim->driving<0){
@@ -509,7 +548,7 @@ void ANingliuMode::Capture(){
         PhotoProblem=TEXT("无法创建相册，请检查存储空间和文件夹写入权限。");return;
     }
     const FString stem=Dir/(TEXT("NUIST-")+FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S-%s")));
-    const TCHAR* suffix=bPausedStory?TEXT("-group.png"):TEXT(".png");
+    const TCHAR* suffix=bPausedStory?TEXT("-group.png"):Portrait()&&PortraitFriends.choice?TEXT("-friends.png"):TEXT(".png");
     PhotoFile=stem+suffix;
     if(files.FileExists(*PhotoFile))PhotoFile=stem+TEXT("-")+FGuid::NewGuid().ToString(EGuidFormats::Digits)+suffix;
     // Only publish a verified image under the album's NUIST-*.png pattern.

@@ -16,6 +16,16 @@
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 找教室，K 找电动车。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
 
+## v0.7.0 · 一起去吧
+
+[下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.7.0/Ningliu219-v0.7.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.7.0)
+
+- 按 N 打开室友邀约。阿砚、小岑、阿沐各有两件想一起做的事，碰面、完成约定再回去交付，会留下带时间和天气的纪念物。集齐后可读回信。
+- 约定能同时保留三份。紫色 N 标记会带你到馆门和看台通道。进度随主线保存，自由漫游可独立体验。
+- 在开阔地面按 P，数字 1 至 3 邀请室友同框，4 拍四人照，G 切换同伴动作，0 回到单人。每人首次完成邀约后可合拍，自由漫游直接开放。照片单独标记为「好友同框」。
+- 修复 E1 在站间被停放车辆长时间挡住的问题。停稳后可按 R 回到可用站台，继续候车也会自动调度。
+- 修复进楼时残留的校车与球场状态，以及室内墙角读档问题。保存和 F5 切换前会先校验进度，兼容旧版部分卡在桌边、书架边的存档。
+
 ## v0.6.0 · 随身出行
 
 [下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.6.0/Ningliu219-v0.6.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.6.0)

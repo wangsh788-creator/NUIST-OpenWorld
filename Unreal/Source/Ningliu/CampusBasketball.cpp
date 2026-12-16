@@ -192,6 +192,10 @@ void ANingliuMode::CourtTick(double Dt,nl::Commands& cmd){
     const int shotsBefore=Court.attempts,madeBefore=Court.made;
     Court.step(Dt,Sim->player,ViewYaw,bCourtHeld,bCourtTap,Sim->motion);
     Journal.court(shotsBefore,madeBefore,Court.attempts,Court.made,CurrentTime(),JournalLive());
+    if(!Court.outdoors()&&(shotsBefore!=Court.attempts||madeBefore!=Court.made)){
+        const auto event=Contacts.courtStep(shotsBefore,madeBefore,Court.attempts,Court.made,ContactContext());
+        if(nl::CampusContacts::changed(event)){ContactEventNotice(1,event);ContactSave();}
+    }
     bCourtTap=false;
     cmd.jump=cmd.brake=false;
     cmd.view=ViewYaw;

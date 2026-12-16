@@ -40,7 +40,9 @@ if(School.library()){
     if(code==585||code==586){
         if(card.turnPage(code==585?-1:1)){
             Scene.Sound(TEXT("step_alt"),.067*SoundVolume);
-            if(!bSandbox)Save(false);
+            const auto event=card.page()==1?Contacts.read(card.title,ContactContext()):nl::ContactEvent::None;
+            if(nl::CampusContacts::changed(event)){ContactEventNotice(0,event);ContactSave();}
+            else if(!bSandbox)Save(false);
         }
         return;
     }

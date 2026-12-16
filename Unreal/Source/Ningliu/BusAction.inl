@@ -73,6 +73,7 @@ void ANingliuMode::BusAction(int Code){
 }
 void ANingliuMode::CancelBus(){
     Line.cancel();Line.state.aboard=false;BusUI.open=false;
+    BusRelief.reset();
 }
 void ANingliuMode::BusEventResult(nl::CampusBus::Event event){
     using BusEvent=nl::CampusBus::Event;
@@ -90,7 +91,8 @@ void ANingliuMode::BusEventResult(nl::CampusBus::Event event){
         Scene.Sound(TEXT("message"),.31*SoundVolume,.96);
         const auto destination=Sim->player;
         Sim->place(destination.p,destination.ang,destination.h);
-        ViewYaw=destination.ang;bViewSet=false;
+        // Face along the curb, keeping the bus to one side of the camera.
+        ViewYaw=nl::turn(destination.ang-nl::halfTurn*.5);ViewPitch=-.139;bViewSet=false;
         Note(TEXT("已到站，步行前往目的地。"),1.9);
     }else if(event==BusEvent::LeftQueue)Note(TEXT("已离开候车区"),1.6);
 }

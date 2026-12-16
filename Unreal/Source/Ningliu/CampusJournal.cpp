@@ -1,3 +1,4 @@
+#include "CampusJournal.h"
 #include "NingliuMode.h"
 #include "SportsHall.h"
 #include "Misc/Paths.h"
