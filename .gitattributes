@@ -1,0 +1,18 @@
+* text=auto
+*.cpp text eol=lf
+*.inl text eol=lf
+*.h text eol=lf
+*.md text eol=lf
+*.ps1 text eol=lf
+*.cmd text eol=crlf
+*.uasset binary
+*.dat binary
+*.bin binary
+*.wav binary
+*.jpg binary
+*.png binary
+*.ico binary
+*.osm text eol=lf linguist-generated
+Play/assets/** linguist-generated
+Play/src/vendor/** linguist-vendored
+Models/**/*.json linguist-generated

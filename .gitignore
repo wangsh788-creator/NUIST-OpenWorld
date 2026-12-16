@@ -1,0 +1,40 @@
+.work/
+node_modules/
+__pycache__/
+*.pyc
+*.local.*
+*.sln
+.vs/
+**/Saved/
+**/Binaries/
+**/Intermediate/
+**/DerivedDataCache/
+**/StagedBuilds/
+*.VC.db
+artifacts/
+# Only the authorised album copies below are public. Keep exports, private
+# player photos, profile files and all native output out of Git.
+LocalPhotos/
+!Play/art/LocalPhotos/
+Play/art/LocalPhotos/*
+!Play/art/LocalPhotos/[0-4][0-9].jpg
+*.lnk
+*.exe
+*.pdb
+*.log
+*.zip
+*.dmp
+*.local
+.env
+.env.*
+*.key
+*.pem
+.DS_Store
+Thumbs.db
+*.user
+
+# Offline captures can contain user photographs. Publish only curated previews.
+Review/Native-*/
+Review/*.mp4
+Unreal/Build/Windows/FileOpenOrder/*.log
+Models/Vehicles/*.log
