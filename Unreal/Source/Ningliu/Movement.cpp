@@ -3,6 +3,26 @@ namespace nl {
 #include "MetroAccess.inl"
 #include "Impact.inl"
 #include "PostureMovement.inl"
+bool Run::mayRepair()const{
+    if(!city||!city->damage||city->damage->sites.empty())return false;
+    if(driving<0){
+        auto clearFor=[&](int mode){
+            const double r=mode==2?.34:mode?.31:.287;
+            const double h=std::max(posture.height(),postureShape(mode).height);
+            return postureFootprint(mode,r,[&](double along,double across){
+                const Pose at{player.p+front(player.ang)*along+right(player.ang)*across,player.h,player.ang};
+                return !city->repairOverlap(at,r,0.,h);
+            },!posture.settled());
+        };
+        if(!clearFor(posture.mode())||(posture.goal()!=posture.mode()&&!clearFor(posture.goal())))return false;
+        if(posture.mobile()&&city->repairOverlap(getSafeSavePose(),.287,0.,1.73))return false;
+    }
+    for(const auto& v:cars){
+        const double r=v.halfWidth();
+        if(city->repairOverlap(v.pose,r,v.halfLength()-r,v.height()))return false;
+    }
+    return true;
+}
 bool Vehicle::overlaps(V& pt,double h,double r)const{
     if(h>=pose.h+height()||h+1.44<=pose.h+.09)return false;
     V ax=front(pose.ang),q=pt-pose.p;
@@ -91,6 +111,14 @@ bool Run::interact(int id){
         else pt+=f*(sign*(v.halfLength()+distance));
         double h=city->ground(pt,v.pose.h,.81).h;
         if(city->blocked(pt,h,.34,1.76)||city->fenceBetween(v.pose.p,pt,v.pose.h))continue;
+        if(city->damage&&!city->damage->sites.empty()&&!v.sunk){
+            // A broken facade can expose the floor above the vehicle. Keep
+            // the exit on this level and require the same sightline as entry.
+            if(h>v.pose.h+.48)continue;
+            const double half=v.type==Type::Scooter?0.:v.halfLength()-v.halfWidth();
+            const V door=v.pose.p+f*clamp((pt-v.pose.p).dot(f),-half,half);
+            if(city->cameraFraction({pt,h+1.05,0.},{door,v.pose.h+1.05,0.},0.)<1.)continue;
+        }
         bool busy=false;
         for(auto& car:cars)if(car.overlaps(pt,h,.29)){busy=true;break;}
         if(busy)continue;

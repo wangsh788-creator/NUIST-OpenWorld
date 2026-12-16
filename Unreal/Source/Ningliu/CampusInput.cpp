@@ -56,6 +56,7 @@ bool ANingliuMode::BagVisibleAllowed()const{
 }
 
 void ANingliuMode::Act(int Code){
+    if(Code>=1460&&Code<=1466){RepairAction(Code);return;}
     if(Code>=800&&Code<=825){ContactAction(Code);return;}
     if(Code>=940&&Code<=954){PostureAction(Code);return;}
     if(nl::busui::code(Code)){BusAction(Code);return;}
@@ -239,6 +240,16 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         if(Controller->GetMousePosition(px,py)){LastCursor=Cursor;Cursor=FVector2D(px,py);}
         Hover=-1;for(const auto& Zone:Clicks)if(Cursor.X>=Zone.Pos.X&&Cursor.Y>=Zone.Pos.Y&&Cursor.X<=Zone.Pos.X+Zone.Size.X&&Cursor.Y<=Zone.Pos.Y+Zone.Size.Y)Hover=Zone.Value;
         if(click&&Hover>=0){Act(Hover);return;}
+        if(Page==ENLPage::Repairs){
+            if(back)Act(1462);
+            else if(confirm||press(EKeys::End))Act(1461);
+            else if(prev||up||scroll>0)Act(1463);
+            else if(next||down||scroll<0)Act(1464);
+            else if(press(EKeys::M))Act(1465);
+            else if(press(EKeys::K))Act(1466);
+            else if(press(EKeys::F5))Sandbox();
+            return;
+        }
 #include "PostureMenuKeys.inl"
 #include "ContactKeys.inl"
         if(Page==ENLPage::Bag){
@@ -379,6 +390,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         }else if(Page==ENLPage::Pause){
             if(prev||press(EKeys::Hyphen)){AdjustLook(hold(EKeys::LeftShift)?-5:-25);return;}
             if(next||press(EKeys::Equals)){AdjustLook(hold(EKeys::LeftShift)?5:25);return;}
+            if(press(EKeys::End)){Act(1460);return;}
             if(press(EKeys::Home)){AdjustLook(0);return;}
             if(back||press(EKeys::P)||confirm)Open(ENLPage::Play);
             if(press(EKeys::M))Open(ENLPage::Map);
@@ -448,6 +460,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         Note(bAutoExit?TEXT("自动出站已开启。WASD 随时接手。"):TEXT("已停止自动出站。"),2.45);return;
     }
     if(press(EKeys::F6)){Save(true);return;}
+    if(press(EKeys::End)){RepairSite();return;}
     if(press(EKeys::F9)){if(!bSandbox)Resume();return;}
     if(press(EKeys::F2)){bHUD=!bHUD;return;}
     if(press(EKeys::P)){Act(10);return;}

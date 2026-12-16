@@ -125,6 +125,7 @@ const std::vector<Obstacle>& City::query(V p)const{
     auto it=grid.find(hashKey(gridInt(p.x),gridInt(p.z)));
     return it==grid.end()?empty:it->second;
 }
+#include "BreakGeometry.inl"
 bool City::load(const uint8_t* data,size_t size){
     if(size<8)return false;
     bool profiled=std::memcmp(data,"NL13",4)==0;
@@ -239,8 +240,8 @@ bool City::resolve(V& p,double h,double radius,double tall,double lastH)const{
     for(int pass=0;pass<3;pass++){
         V before=p;
         for(auto item:query(p)){
-            if(item.kind==1){
-                const auto& b=blocks[item.index];if(h+.048>=b.top||h+tall<=b.bottom||!b.outline.bounds.near(p,radius))continue;
+            if(item.kind==1)for(const auto& b:solidParts(item.index)){
+                if(h+.048>=b.top||h+tall<=b.bottom||!b.outline.bounds.near(p,radius))continue;
                 V q=b.outline.closest(p);V dr=p-q;
                 bool inside=b.outline.contains(p);
                 if(!inside&&dr.size2()>=radius*radius)continue;
@@ -261,11 +262,10 @@ bool City::resolve(V& p,double h,double radius,double tall,double lastH)const{
                     normal=normal.size2()>1e-12?normal.unit():V{1.,0.};
                 }
                 p=q+normal*(inside? -radius-.0001:radius+.0001);hit=true;
-            }else if(item.kind==8){
+            }else if(item.kind==8)for(const auto& rail:fenceParts(item.index)){
                 // The rail sits on the surface deck over the tunnels.
                 // Underground movement sees the existing tunnel ceiling.
                 if(h>=1.995||h< -1.85||h+tall< -1.29)continue;
-                const auto& rail=fences[item.index];
                 const V axis=rail.b-rail.a;
                 const V q=onLine(p,rail.a,rail.b);
                 const V v=p-q;
@@ -274,10 +274,18 @@ bool City::resolve(V& p,double h,double radius,double tall,double lastH)const{
                     p=q+(v.size2()>1e-12?v.unit():axis.cw().unit())*(r+.001);hit=true;
                 }
             }else if(item.kind==2){
+                if(damage&&damage->down(item.index))continue;
                 const auto& c=poles[item.index];if(h+.048>=c.top||h+tall<=c.bottom)continue;
                 V q=p-c.p;double r=c.r+radius;
                 if(q.size2()<r*r){p=c.p+(q.size2()>.0000001?q.unit():V{1,0})*(r+.0001);hit=true;}
             }
+        }
+        if(damage)for(int i:fallenNear(p)){
+            const auto& log=damage->sites[i];
+            if(h+.048>=log.base+log.height||h+tall<=log.base)continue;
+            const V q=onLine(p,log.point,log.end()),d=p-q;
+            const double r=radius+log.width*.5;
+            if(d.size2()<r*r){p=q+(d.size2()>1e-12?d.unit():log.across())*(r+.0001);hit=true;}
         }
         for(const auto& c:cuts){
             V v=p-c.center;if(v.size2()>6400.)continue;
@@ -332,8 +340,7 @@ Pose City::tunnelEye(Pose aim,Pose desired,int passage)const{
     return {aim.p+d*length,aim.h+clamp(desired.h-aim.h,low,high)*length,desired.ang};
 }
 bool City::covered(Pose p)const{
-    for(auto item:query(p.p))if(item.kind==1){
-        const auto& b=blocks[item.index];
+    for(auto item:query(p.p))if(item.kind==1)for(const auto& b:solidParts(item.index)){
         if(b.bottom>p.h+1.36&&b.bottom<p.h+38.&&b.outline.contains(p.p))return true;
     }
     for(const auto& c:cuts){
@@ -351,7 +358,10 @@ double City::cameraFraction(Pose start,Pose end,double minD)const{
     const int n=std::max(2,int(std::ceil(len/.165)));
     for(int j=1;j<=n;j++){
         double t=double(j)/n; V p=start.p+d*t;double h=mix(start.h,end.h,t);
-        bool hit=blocked(p,h-.047,.108,.095);
+        // Overlapping lintels can push in opposite directions. A ray is
+        // occluded even when those corrections have a zero net displacement.
+        V probe=p;
+        bool hit=resolve(probe,h-.047,.108,.095,h-.047);
         if(!hit)for(const auto& c:cuts){
             if((p-c.center).size2()>4800.)continue;
             const V q=c.local(p);
@@ -359,7 +369,8 @@ double City::cameraFraction(Pose start,Pose end,double minD)const{
             if(c.stairs()&&std::abs(q.x)>c.half-.16&&std::abs(q.x)<c.end()+.6&&
                std::abs(q.z)<=c.w+.41&&h>2.82&&h<3.54)hit=true;
         }
-        if(hit)return clamp(t-.16/len,minD/len,1.);
+        // Never interpolate past the last clear sample at a doorway lintel.
+        if(hit)return clamp(t-std::max(.16/len,1./n),minD/len,1.);
     }
     return 1;
 }

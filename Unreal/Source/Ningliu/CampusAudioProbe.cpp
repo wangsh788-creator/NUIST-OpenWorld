@@ -3,6 +3,7 @@
 #include "NingliuMode.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
 #include "HAL/PlatformMisc.h"
 
 void ANingliuMode::AudioProbe(){
@@ -11,7 +12,7 @@ void ANingliuMode::AudioProbe(){
     constexpr double dt=1./30.;
     if(t==1){
         bMusic=false;SoundVolume=.96;bSandbox=true;
-        UAudioMixerBlueprintLibrary::StartRecordingOutput(this,21.f);
+        UAudioMixerBlueprintLibrary::StartRecordingOutput(this,31.f);
     }
     if(t==15||t==567){
         Scene.Sound(TEXT("shutter"),.62);
@@ -58,9 +59,30 @@ void ANingliuMode::AudioProbe(){
         if(Court.sound.level>.001)UE_LOG(LogTemp,Display,TEXT("AUDIO SYNC %d bounce pitch %.5f"),t,Court.sound.pitch);
     }
     if(t==555)Court.stop();
-    if(t==591){
+    if(t>=608&&t<832){
+        constexpr int spacing=56;
+        const int which=(t-608)/spacing;
+        const int off=(t-608)%spacing;
+        if(off==0){
+            const TCHAR* drive[]={TEXT("breaktree"),TEXT("breakthin"),TEXT("breakwall"),TEXT("breakfence")};
+            const TCHAR* names[]={TEXT("timber"),TEXT("glass"),TEXT("masonry"),TEXT("metal")};
+            if(DriveImpact(drive[which])){
+                const auto& site=Damage.sites.back();
+                const auto samples=nl::breakaudio::render(nl::BreakCue(which),site.speed,uint32(site.index));
+                const TArrayView<const uint8> bytes(reinterpret_cast<const uint8*>(samples.data()),int32(2*samples.size()));
+                if(FFileHelper::SaveArrayToFile(bytes,*(TestDir/(FString(names[which])+TEXT(".pcm")))))
+                    UE_LOG(LogTemp,Display,TEXT("AUDIO SHATTER %d %s"),t,names[which]);
+            }
+        }else{
+            const float angle=BreakView.TreeTilt(0);
+            DamageStep(dt);
+            if(which==0&&off<=26&&angle<85.5f&&BreakView.TreeTilt(0)>=85.5f)
+                UE_LOG(LogTemp,Display,TEXT("AUDIO LAND %d"),t);
+        }
+    }
+    if(t==849){
         UAudioMixerBlueprintLibrary::StopRecordingOutputToAnyPath(this,EAudioRecordingExportType::WavFile,TEXT("mix"),TestDir);
         UE_LOG(LogTemp,Display,TEXT("AUDIO PROBE DONE %d frames"),t);
     }
-    if(t==625)FPlatformMisc::RequestExit(false);
+    if(t==881)FPlatformMisc::RequestExit(false);
 }

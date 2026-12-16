@@ -16,6 +16,17 @@
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 找教室，K 找电动车。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
 
+## v0.8.0 · 撞击与修复
+
+[下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.8.0/Ningliu219-v0.8.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.8.0)
+
+- 开轿车或校园小公交撞树，树会沿撞击方向倒下，倒木能挡路。轻擦、急撞和树冠落地有各自的声响。
+- 玻璃会碎，地面薄墙能撞穿，厚墙只塌掉受撞的一段。自由漫游还可冲开护栏。地面、楼板和隧道保留支撑。
+- 按 End 打开校园报修。A / D 换地点，M 定位。清空现场后按 End 全部修复。主线损坏会保存，每处事故登记花 3 分钟。
+- 修复了下车时可能误上屋顶的问题，补测了开车穿过缺口、倒车和修复后再次经过的情况。
+
+[看 16 秒实机碰撞与修复](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.8.0/Ningliu219-v0.8.0-Impacts.mp4)
+
 ## v0.7.0 · 一起去吧
 
 [下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.7.0/Ningliu219-v0.7.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.7.0)

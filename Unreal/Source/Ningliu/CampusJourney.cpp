@@ -316,7 +316,7 @@ void ANingliuMode::UpdateMission(){
     }
 }
 void ANingliuMode::UpdateAudio(double Dt){
-    if((bTest&&!bAudioCheck)||Scene.bSilent)return;
+    if((bTest&&!bAudioCheck&&!bBreakFilm)||Scene.bSilent)return;
     double v=SoundVolume;
     const bool music=Page==ENLPage::Home||Page==ENLPage::Profile||(!bGameStarted&&Page==ENLPage::Help);
     const bool running=Page==ENLPage::Play;
@@ -458,7 +458,7 @@ void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
                 Note(TEXT("这里是行人楼梯，请下车步行。车辆请走南侧的文畅隧道。"),3.7);
             else if(Sim->busBoundary&&(ToastTime<=0||!Toast.Contains(TEXT("校内"))))Note(TEXT("小公交仅在校内通行。按 F 下车可步行出校。"),4.);
         }
-        Bump.step(*this,delta);
+        DamageStep(delta);Bump.step(*this,delta);
         if(acting)AfterContact(delta);
         const bool stride=!bRide&&!Line.state.aboard&&!Flight.flying&&Sim->driving<0&&!School.active()&&!Bikes.toss.active()&&
             !Record.pending()&&!Action.drill.active()&&!Sim->inWater&&!Court.active();

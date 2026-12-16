@@ -52,14 +52,14 @@ UStaticMeshComponent* AttachAccess(FNLScene& scene,UStaticMesh* mesh,USceneCompo
     c->RegisterComponent();
     return c;
 }
-void RepeatAccess(FNLScene& scene,const FAccessGeometry& model,const TCHAR* kind,const TArray<FTransform>& transforms,int cutoff){
-    if(transforms.Num()==0)return;
+UInstancedStaticMeshComponent* RepeatAccess(FNLScene& scene,const FAccessGeometry& model,const TCHAR* kind,const TArray<FTransform>& transforms,int cutoff){
+    if(transforms.Num()==0)return nullptr;
     auto* mat=scene.Material(kind);
     auto* c=NewObject<UInstancedStaticMeshComponent>(scene.Host);
     SetupComponent(c,scene.Host->GetRootComponent());c->SetStaticMesh(model.Finish(scene,mat));c->SetMaterial(0,mat);
     c->SetCullDistances(int(cutoff*.91),cutoff);c->SetCastShadow(true);
     c->AddInstances(transforms,false,false,false);
-    c->RegisterComponent();
+    c->RegisterComponent();return c;
 }
 void AccessFence(FNLScene& scene,const nl::City& city){
     // Masonry plinth and granite cap, blue-green pickets, gate-side inlays.
@@ -114,11 +114,11 @@ void AccessFence(FNLScene& scene,const nl::City& city){
         if(f.start)ends.Emplace(rot,scene.World(f.a,0.));
         if(f.end)ends.Emplace(rot,scene.World(f.b,0.));
     }
-    RepeatAccess(scene,base,TEXT("slabs"),sections,66000);
-    RepeatAccess(scene,foundation,TEXT("slabs"),footings,52000);
-    RepeatAccess(scene,panel,TEXT("solid"),sections,39000);
-    RepeatAccess(scene,pier,TEXT("solid"),piers,54000);
-    RepeatAccess(scene,terminal,TEXT("solid"),ends,58000);
+    scene.Rails.Add(RepeatAccess(scene,base,TEXT("slabs"),sections,66000));
+    scene.Rails.Add(RepeatAccess(scene,foundation,TEXT("slabs"),footings,52000));
+    scene.Rails.Add(RepeatAccess(scene,panel,TEXT("solid"),sections,39000));
+    scene.Rails.Add(RepeatAccess(scene,pier,TEXT("solid"),piers,54000));
+    scene.Rails.Add(RepeatAccess(scene,terminal,TEXT("solid"),ends,58000));
 }
 
 void AccessTurnstiles(FNLScene& scene,const nl::City& city){

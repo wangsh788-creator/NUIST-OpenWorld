@@ -2,6 +2,7 @@
     Start(true);
     int tested=0;
     for(int id:{-1,0,1,2})for(int kind=1;kind<=5;++kind){
+        Start(true);
         const auto material=nl::ImpactKind(kind);
         if(!expectResult(BeginImpact(id,material),TEXT("start physical approach")))continue;
         nl::Commands keys;keys.view=ViewYaw;
@@ -12,17 +13,32 @@
         const auto contact=Bump.hit;
         const auto impactPoint=Sim->focus();
         const double radius=id<0?.287:Sim->cars[id].halfLength();
-        expectResult((impactPoint.p-contact.point).dot(contact.normal)>radius-.025,TEXT("stays on original side"));
+        const bool opened=(id==0||id==2)&&material!=nl::ImpactKind::Pole;
+        expectResult((contact.broken>=0)==opened,TEXT("high-energy impact eligibility"));
+        if(opened){
+            expectResult(BreakView.Modified(contact.broken)>0&&BreakView.Debris()>0,TEXT("visible damage in collision frame"));
+            if(material==nl::ImpactKind::Tree)
+                expectResult(BreakView.Modified(contact.broken)>=3,TEXT("both tree distances and trunk changed"));
+            else if(material!=nl::ImpactKind::Fence)
+                expectResult(BreakView.Area(contact.broken)>.10,TEXT("wall cut actual triangles"));
+        }else expectResult((impactPoint.p-contact.point).dot(contact.normal)>radius-.025,TEXT("solid contact stays on original side"));
         for(int i=0;i<5;++i)frame(1./60.);
         UpdateVisuals(1./60.);
         expectResult(Bump.compress()>.5&&Bump.Particles&&Bump.Particles->IsVisible(),TEXT("contact reaction at 83ms"));
-        for(int i=0;i<180;++i)frame(1./60.);
+        if(opened&&material==nl::ImpactKind::Fence){
+            for(int i=0;i<28;++i)frame(1./60.);
+            expectResult(!City.fenceBetween(contact.point+contact.normal,contact.point-contact.normal,.055)&&
+                (Sim->focus().p-contact.point).dot(contact.normal)<radius-.25,TEXT("broken fence accepts follow-through"));
+        }
+        for(int i=0;i<260;++i)frame(1./60.);
+        if(opened&&material==nl::ImpactKind::Tree)
+            expectResult(BreakView.TreeTilt(contact.broken)>84.&&BreakView.Debris()==0,TEXT("trunk down after leaves settle"));
         UpdateVisuals(1./60.);
         expectResult(!Bump.active()&&Bump.compress()==0.&&(!Bump.Particles||!Bump.Particles->IsVisible())&&
             !Record.count()&&!Sim->impact,TEXT("settled impact without penalty"));
         ++tested;
     }
-    BeginImpact(1,nl::ImpactKind::Tree);
+    Start(true);BeginImpact(1,nl::ImpactKind::Tree);
     for(int i=0;i<50&&!Bump.active();i++)frame(1./60.);
     ToggleFlight();frame(1./60.);
     expectResult(Flight.flying&&!Bump.active()&&Sim->contact.kind==nl::ImpactKind::None,TEXT("immediate flight clears reaction"));

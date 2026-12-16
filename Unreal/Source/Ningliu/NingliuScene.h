@@ -2,6 +2,8 @@
 #include "CoreMinimal.h"
 #include "UObject/StrongObjectPtr.h"
 #include "CampusSim.h"
+#include "BreakVisual.h"
+#include "BreakAudio.h"
 
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -65,6 +67,8 @@ struct FNLFacade {
 };
 struct FNLScene {
     TArray<FNLFacade> Facades;
+    TArray<FNLBreakSource> FractureSources;
+    TArray<UInstancedStaticMeshComponent*> Rails;
     void ShowInterior(int Site);
     int HiddenFacade=-1;
     AActor* Host=nullptr;
@@ -89,6 +93,9 @@ struct FNLScene {
     TMap<FString,USoundWave*> Waves;
     TMap<FString,UAudioComponent*> Tracks;
     UAudioComponent *RailVoice=nullptr,*RailMotor=nullptr;
+    TWeakObjectPtr<UAudioComponent> BreakVoices[2];
+    double BreakSound(nl::BreakCue Cue,double Speed,double Level=1.,uint32 Variant=0);
+    void StopBreakSounds();
     void PreloadCues();
     void SyncRail(bool aboard,bool running);
     TArray<UInstancedStaticMeshComponent*> NearTrees;

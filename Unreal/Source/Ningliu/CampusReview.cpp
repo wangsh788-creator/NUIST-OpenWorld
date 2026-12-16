@@ -11,12 +11,14 @@
 #include "HAL/PlatformMisc.h"
 
 #include "ImpactReview.inl"
+#include "BreakReview.inl"
 
 // Offscreen QA uses the same player, vehicle and train transitions. It never writes a story slot.
 void ANingliuMode::SetTestShot(const FString& Shot){
     Scenario=Shot;Person=FNLStudent{};bHasSave=false;bGuide=true;
     bPausedStory=false;Zoom=1;RailPan=0;RailPitch=.044;Weather=0;WeatherMode=0;
     Start(false);
+    if(Shot.StartsWith(TEXT("break"))){BreakShot(Shot);return;}
 #include "CompanionShots.inl"
 #include "ContactShots.inl"
 #include "PostureShots.inl"

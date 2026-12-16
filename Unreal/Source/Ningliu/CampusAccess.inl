@@ -189,8 +189,7 @@ bool City::fenceBetween(V a,V b,double h)const{
     // Used for short arm reach, dismounts and summoning, even if both
     // endpoints happen to be clear on opposite sides of a fence.
     const V d=b-a;
-    for(auto obj:query((a+b)*.5))if(obj.kind==8){
-        const auto& rail=fences[obj.index];
+    for(auto obj:query((a+b)*.5))if(obj.kind==8)for(const auto& rail:fenceParts(obj.index)){
         const V r=rail.b-rail.a;
         const double det=d.cw().dot(r);
         if(std::abs(det)<1e-8)continue;
@@ -202,8 +201,7 @@ bool City::fenceBetween(V a,V b,double h)const{
 }
 bool City::nearFence(V p,double radius,double h)const{
     if(h>=1.995||h< -1.85)return false;
-    for(auto obj:query(p))if(obj.kind==8){
-        const auto& rail=fences[obj.index];
+    for(auto obj:query(p))if(obj.kind==8)for(const auto& rail:fenceParts(obj.index)){
         if((p-onLine(p,rail.a,rail.b)).size2()<(radius+.156)*(radius+.156))return true;
     }
     return false;

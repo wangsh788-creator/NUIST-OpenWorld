@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
- [ValidateSet('Smoke','Full','Access','Posts','Academy','Library','Contacts','Postures','Carry','Circulator','Feng','Mingde','Lessons','Response','Oval','Roam','Architecture','Passages','Activities','Impacts','Wayfinding','Journal','Film')][string]$Suite='Smoke',
+ [ValidateSet('Smoke','Full','Access','Posts','Academy','Library','Contacts','Postures','Carry','Circulator','Feng','Mingde','Lessons','Response','Oval','Roam','Architecture','Passages','Activities','Impacts','Breaks','Wayfinding','Journal','Film')][string]$Suite='Smoke',
  [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Take=('qa-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff')),
  [string]$Directory='artifacts/Windows',
  [switch]$Inspect
@@ -99,6 +99,10 @@ if($Suite -eq 'Wayfinding'){
  $x=1600;$y=900
  $shots='waymap,waylongmap,waypark,waywalkmap,waypause,waylater,waypair,wayphoto,wayphotofail,study0doorfar,study0door,study0doorfirst,study1doorfar,study1door,study1doorfirst,study2doorfar,study2door,study2doorfirst,study3doorfar,study3door,study3doorfirst,study4doorfar,study4door,study4doorfirst,study5doorfar,study5door,study5doorfirst,findparking,parkedshared,parkedbike,slipwait,throwroute,shared,empty,unlock,scan,shutter,memories'
 }
+if($Suite -eq 'Breaks'){
+ $x=1600;$y=900
+ $shots='breaktreeearly-clean,breaktreeair-clean,breaktreeairflip-clean,breaktreebounce-clean,breaktree-clean,breaktree1-clean,breaktree2-clean,breaktree3-clean,breaktreeclear-clean,breaktreedriverearly,breakbustreedriver,breaktreepause,breaktreerepair,breakwallair-clean,breakwallairflip-clean,breakwall-clean,breakwallclose-clean,breakwallclear-clean,breakwallfirstdriver,breakwall1-clean,breakwall2-clean,breakwall3-clean,breakbuswall-clean,breakshopair-clean,breakshopdriver,breakshop1-clean,breakshop2-clean,breakshop3-clean,breakstorywallrepair,breakfenceair-clean,breakfencebounce-clean,breakfence-clean,breakfencerepair,breakthinair-clean,breakthinairflip-clean,breakthin-clean,breakthinclose-clean,breakthin1-clean,breakthinrainair-clean,breakthinnightair-clean,breakthinclear-clean,breakthinsummary,breakthinsummarypin,breakwallrepair,breakwallrepairtow,shutter,memories'
+}
 if($Suite -eq 'Impacts'){
  $x=1600;$y=900
  $shots='impacttree0,impacttree1,impacttree2,impacttree3,impacttreegirlother2,impacttreegirlslow1,impacttreelate2,impacttreefirst0,impactpoledusk1,impactpole2,impactpolecar1,impactwalktree1,impactwalkblock0,impactwalkwall2,impactcarblock0,impactcarwall1,impactwall0,impactwallgirl2,impactwallbus1,impacttreerain3,impactrail0,impactblockslide0,impactblockcarrainslide0,impactwalkblock1,impactwalkblock2,impactwalkblock3,impactwalkblockother0,impactblockbus1,impactblockcar2,impactblockgirl3,impacttree0-clean,impacttreegirlother2-clean,impactwalktree1-clean,impactwall0-clean,impactcarblock0-clean,impactblockslide0-clean,shutter,memories'
@@ -141,10 +145,11 @@ if($Suite -eq 'Film'){
  }
  if($captures.Count -ne $names.Length -or !$content.Contains("N219 REVIEW COMPLETE $($names.Length) captures")){throw 'Missing captures.'}
  if($content -notmatch 'N219 VERIFY DONE (\d+) checks 0 errors (\d+) simulation frames'){throw 'No verification summary.'}
- if([int]$Matches[1] -lt 2259 -or [int]$Matches[2] -lt 148764){throw 'Some tests have not run.'}
+ if([int]$Matches[1] -lt 2399 -or [int]$Matches[2] -lt 152234){throw 'Some tests have not run.'}
  Write-Output $Matches[0]
  if($Suite -eq 'Contacts' -and (!$content.Contains('N219 VERIFY companions reopened separately from quest') -or !$content.Contains('N219 VERIFY roommate walk west east west 144 fps'))){throw 'Missing companion or court traversal tests.'}
  if(!$content.Contains('N219 VERIFY Fengyun courts=8 rims=16')){throw 'Missing outdoor basketball tests.'}
+ if(!$content.Contains('N219 VERIFY breaks eight approaches, restore, repair, parked car and F5')){throw 'Missing damage and repair tests.'}
  if(!$content.Contains('N219 VERIFY physical contacts=20')){throw 'Missing contact tests.'}
  if(!$content.Contains('N219 VERIFY activities=2 records=2 isolated=1')){throw 'Missing activity checks.'}
  if(!$content.Contains('N219 VERIFY turn and bank 12 combinations')){throw 'Missing steering checks.'}

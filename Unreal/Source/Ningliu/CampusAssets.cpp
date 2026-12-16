@@ -98,6 +98,7 @@ UStaticMesh* MakeMesh(FNLScene& Scene,const FBuffer& B,UMaterialInterface* Surfa
     if(!S->BuildFromMeshDescriptions(Descriptions,Param))UE_LOG(LogTemp,Warning,TEXT("N219 static mesh build failed"));
     return S;
 }
+#include "FacadeChunks.inl"
 void Procedural(FNLScene& Scene,const FBuffer& B,UMaterialInterface* Surface,const FString& Kind,bool bChunk,bool terrain){
     UProceduralMeshComponent* Piece=NewObject<UProceduralMeshComponent>(Scene.Host);
     Piece->SetupAttachment(Scene.Host->GetRootComponent());
@@ -160,11 +161,17 @@ void Procedural(FNLScene& Scene,const FBuffer& B,UMaterialInterface* Surface,con
             }
         }
     }
+    if(terrain&&(Kind==TEXT("solid")||Kind==TEXT("metal")))DivideFacade(Scene,Section,Surface,Kind,bChunk);
     Piece->SetProcMeshSection(0,Section);
     Piece->SetCastShadow(Kind!=TEXT("paint")&&Kind!=TEXT("glass")&&Kind!=TEXT("distant")&&Kind!=TEXT("glow")&&Kind!=TEXT("water")&&Kind!=TEXT("signboard"));
     Piece->SetMaterial(0,Surface);
     if(bChunk)Piece->SetCullDistance(Kind==TEXT("paint")?50000.f:Kind==TEXT("signboard")?75000.f:235000.f);
     Piece->RegisterComponent();
+    static const TSet<FString> breakable={TEXT("solid"),TEXT("metal"),TEXT("window"),TEXT("glass"),
+        TEXT("glow"),TEXT("city"),TEXT("dorm"),TEXT("office"),TEXT("college"),TEXT("cement"),
+        TEXT("signboard"),TEXT("metrohall"),TEXT("metrotiles"),TEXT("slabs")};
+    if(terrain&&breakable.Contains(Kind)&&(Piece->GetNumSections()>1||Section.SectionLocalBox.Max.Z>24.))
+        Scene.FractureSources.Add({Piece,FName(*Kind)});
 }
 void SetupComponent(UPrimitiveComponent* C,USceneComponent* Parent){
     C->SetupAttachment(Parent);C->SetCollisionEnabled(ECollisionEnabled::NoCollision);C->SetCanEverAffectNavigation(false);

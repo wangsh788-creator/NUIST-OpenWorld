@@ -2,6 +2,7 @@
 #include "JourneyBag.inl"
 #include "JourneyLearning.inl"
 #include "JourneyContacts.inl"
+#include "JourneyBreaks.inl"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -45,6 +46,7 @@ FString ANingliuMode::SaveText() const{
     auto Root=MakeShared<FJsonObject>();
     auto Num=[&](const TCHAR* Key,double Value){Root->SetNumberField(Key,Value);};
     Num(TEXT("version"),3);Root->SetStringField(TEXT("name"),Person.Name);
+    if(!bSandbox&&!nl::break_save::Write(*Root,Damage))return {};
     if(!bSandbox&&Track.best>0.)Num(TEXT("ovalPB"),Track.best);
     if(!bSandbox&&Record.count()){
         Num(TEXT("conduct"),int(Record.stage));Num(TEXT("citations"),Record.school);
@@ -152,6 +154,12 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     const TSharedPtr<FJsonObject>* P=nullptr;const TArray<TSharedPtr<FJsonValue>>* Vehicles=nullptr;
     const double Version=Num(TEXT("version"));
     if((Version!=2&&Version!=3)||!Root->TryGetObjectField(TEXT("player"),P)||!P||!P->IsValid()||!Root->TryGetArrayField(TEXT("vehicles"),Vehicles)||!Vehicles)return false;
+    // Build defaults, parking tests and all later position checks against
+    // the candidate geometry. Any early return restores the live pointer.
+    nl::DamageField stagedDamage;
+    stagedDamage.allowWall=[this](const nl::BreakSite& site){return BreakView.Possible(site);};
+    if(!nl::break_save::Read(*Root,City,stagedDamage))return false;
+    nl::break_save::Binding previewDamage(City,stagedDamage);
     auto Restored=MakeUnique<nl::Run>(City);nl::BikeFleet Fleet;Fleet.init(*Restored);
     if(Vehicles->Num()!=(Version==2?10:int(Restored->cars.size())))return false;
     Restored->driving=Id(TEXT("driving"),Vehicles->Num()-1,-1);
@@ -259,6 +267,9 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     // All checks above build an isolated candidate. Never touch the live
     // character, UI or mode when inspecting a potential replacement backup.
     if(bValidateOnly)return true;
+    previewDamage.restore();
+    BreakView.Clear(*this);
+    Damage=MoveTemp(stagedDamage);City.damage=&Damage;RepairIndex=0;Scene.StopBreakSounds();
     Bump.reset();Record=report;Response.clear();Track={};
     Track.restoreBest(nl::clamp(Num(TEXT("ovalPB")),0.,999999.));
     Court.stop();Action.stop();Gesture={};bCourtTap=bCourtHeld=false;
@@ -419,6 +430,7 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     WeatherClass.close();
     Scene.Quality(Quality);ApplyLook();Life->reset();
     ToastTime=0.;Flight={};bCarry=true;bSandbox=false;bGameStarted=true;bPausedStory=false;LastSave=Seconds;
+    BreakView.Sync(*this,0.,true);
     Open(ENLPage::Play);
     if(movedBikes>0)Note(TEXT("原存档中停在校外的电动车已移回校内，按 K 查看位置。"),5.);
     else if(movedBus)Note(TEXT("原存档的小公交已返回校内停靠点。"),5.);

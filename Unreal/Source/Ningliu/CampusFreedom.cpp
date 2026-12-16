@@ -9,6 +9,7 @@ void ANingliuMode::EnableFreedom(){
     BagUI.reset();BusUI={};
     BusRelief.reset();
     Bump.reset();Court.stop();bCourtTap=bCourtHeld=false;Action.stop();Gesture={};Record={};Response.clear();Track={};
+    Damage.allowFence=true;RepairIndex=0;
     bSandbox=true;Sim->enableRoam();Flight={};bCarry=true;
     const FNLGoal destination=Pin.ParkingPost>=0?AfterParking:TrackedBike<0?Pin:FNLGoal{};
     ClearPin();Pin=destination;bReturnLater=false;ScanId=-1;ScanEnd=0;Goal={};bAutoExit=false;

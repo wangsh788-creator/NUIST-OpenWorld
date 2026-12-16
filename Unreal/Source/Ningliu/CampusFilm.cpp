@@ -6,6 +6,8 @@
 #include "Misc/Paths.h"
 #include "HAL/PlatformMisc.h"
 #include "UnrealClient.h"
+#include "AudioMixerBlueprintLibrary.h"
+#include "BreakFilm.inl"
 
 namespace {
 struct FFilmSetup { const TCHAR* Scene; double End; bool Clean; };
@@ -55,6 +57,7 @@ constexpr FFilmSetup Cuts[]={
 }
 void ANingliuMode::FilmTest(){
     if(!bTest||!bFilm)return;
+    if(bBreakFilm){BreakFilm();return;}
     if(TestIndex>=int(UE_ARRAY_COUNT(Cuts))){
         if(++TestFrame==8){
             UE_LOG(LogTemp,Display,TEXT("N219 FILM COMPLETE %d frames at %d fps"),FilmFrame,FilmRate);

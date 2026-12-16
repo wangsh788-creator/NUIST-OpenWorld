@@ -445,6 +445,8 @@ void ANingliuMode::ValidateGameplay(){
 #include "TravelValidation.inl"
 #include "JournalValidation.inl"
 #include "TravelValidation06.inl"
+#include "BreakArchiveValidation.inl"
+#include "BreakValidation.inl"
 #include "PostureValidation.inl"
 #include "ContactValidation.inl"
     // Exercise the on-disk path with a unique QA directory only.

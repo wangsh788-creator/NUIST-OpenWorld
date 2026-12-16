@@ -20,7 +20,9 @@
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundWave.h"
+#include "Sound/SoundWaveProcedural.h"
 #include "Components/AudioComponent.h"
+#include "BreakAudio.inl"
 
 void FNLScene::Sky(){
     UWorld* W=Host->GetWorld();
@@ -182,11 +184,43 @@ USoundWave* FNLScene::Wave(const FString& Name,bool bLoop){
 }
 void FNLScene::PreloadCues(){
     if(bSilent)return;
+    nl::breakaudio::prepare();
     for(const TCHAR* Cue:{TEXT("step"),TEXT("step_alt"),TEXT("grass"),TEXT("splash"),TEXT("swing"),TEXT("touch"),
         TEXT("bounce"),TEXT("swish"),TEXT("scuff"),TEXT("guard"),TEXT("shutter"),TEXT("horn"),TEXT("latch"),
         TEXT("stamp"),TEXT("message"),TEXT("timber"),TEXT("panel"),TEXT("masonry"),TEXT("bell"),TEXT("start"),
         TEXT("next"),TEXT("arrive"),TEXT("xie"),TEXT("pass"),TEXT("return"),TEXT("door"),TEXT("close")})Wave(Cue,false);
     for(const TCHAR* Cue:{TEXT("campus"),TEXT("train"),TEXT("car"),TEXT("bus"),TEXT("bike"),TEXT("music"),TEXT("rain")})Wave(Cue,true);
+}
+double FNLScene::BreakSound(nl::BreakCue Cue,double Speed,double Level,uint32 Variant){
+    if(bSilent||!Host||!std::isfinite(Level)||Level<.001)return 0.;
+    const auto Samples=nl::breakaudio::render(Cue,Speed,Variant);
+    if(Samples.empty())return 0.;
+    auto* Waveform=NewObject<USoundWaveProcedural>();
+    Waveform->NumChannels=1;
+    Waveform->SetSampleRate(nl::breakaudio::Rate);
+    Waveform->bLooping=false;
+    // The procedural FIFO can enter the mix on the preceding mini-block.
+    // Add five milliseconds here, outside the reference wave used in tests.
+    constexpr int32 head=nl::breakaudio::Rate/200;
+    const int16 silence[head]={};
+    Waveform->Duration=float(Samples.size()+head)/nl::breakaudio::Rate;
+    Waveform->QueueAudio(reinterpret_cast<const uint8*>(silence),sizeof(silence));
+    Waveform->QueueAudio(reinterpret_cast<const uint8*>(Samples.data()),int32(Samples.size()*sizeof(int16)));
+    auto* Voice=UGameplayStatics::SpawnSound2D(Host,Waveform,float(std::min(Level,1.)));
+    if(!Voice)return 0.;
+    // An exhausted procedural FIFO emits silence. Explicitly retire its
+    // auto-destroy component, retaining only one quieter overlapping tail.
+    Voice->StopDelayed(Waveform->Duration+.09f);
+    if(auto* Old=BreakVoices[1].Get())Old->Stop();
+    if(auto* Last=BreakVoices[0].Get())Last->SetVolumeMultiplier(.22f*Last->VolumeMultiplier);
+    BreakVoices[1]=BreakVoices[0];BreakVoices[0]=Voice;
+    return Waveform->Duration;
+}
+void FNLScene::StopBreakSounds(){
+    for(auto& Voice:BreakVoices){
+        if(auto* C=Voice.Get())C->Stop();
+        Voice.Reset();
+    }
 }
 void FNLScene::SyncRail(bool aboard,bool running){
     for(auto* C:{RailVoice,RailMotor})if(C&&C->IsPlaying()){
@@ -225,8 +259,9 @@ void FNLScene::Loop(const FString& Clip,double Level,double Rate){
     else if(!C->IsPlaying())C->Play();
 }
 void FNLScene::Mute(){
+    StopBreakSounds();
     SyncRail(false,false);
     for(auto& Track:Tracks)if(Track.Value)Track.Value->SetPaused(true);
 }
-void FNLScene::Clear(){SyncRail(false,false);RailVoice=RailMotor=nullptr;Waves.Empty();for(auto& Track:Tracks)if(Track.Value)Track.Value->Stop();Tracks.Empty();Keep.Empty();}
+void FNLScene::Clear(){StopBreakSounds();SyncRail(false,false);RailVoice=RailMotor=nullptr;Waves.Empty();for(auto& Track:Tracks)if(Track.Value)Track.Value->Stop();Tracks.Empty();Keep.Empty();}
 

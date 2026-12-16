@@ -6,7 +6,9 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <limits>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -99,6 +101,7 @@ struct TicketBank {
     static int nearest(double x){return std::abs(x)<1.78?0:x>0?1:-1;}
     static bool allowed(int lane,int dir){return lane==0||lane==dir;}
 };
+#include "BreakState.inl"
 class City {
     friend struct ImpactSweep; // Reuse the padded spatial grid for continuous collision tests.
     using Hash=std::unordered_map<uint64_t,std::vector<Obstacle>>;
@@ -107,7 +110,15 @@ class City {
     void buildTicketBanks();
     void add(V a,V b,double pad,int kind,int idx);
     const std::vector<Obstacle>& query(V p)const;
+    int breakImpact(const ImpactContact& event,const Vehicle& car,bool sandbox)const;
+    bool addBreak(BreakSite site,const BreakSite* saved)const;
+    std::span<const int> fallenNear(V p)const;
 public:
+    DamageField* damage=nullptr; // Non-owning. Bind the current session after load().
+    bool restoreBreak(const BreakSite& saved)const;
+    bool repairOverlap(Pose at,double radius,double half,double height)const;
+    std::span<const Solid> solidParts(int index)const;
+    std::span<const FenceSpan> fenceParts(int index)const;
     std::vector<Solid> blocks;
     std::vector<FenceSpan> fences;
     std::vector<Entrance> entrances;
@@ -228,11 +239,11 @@ struct Watch {
     static constexpr double start=.672,finish=.909;
     bool gap()const{return cycle>=start&&cycle<=finish;}
 };
-enum class ImpactKind {None,Tree,Pole,Wall,Building,Fence,Vehicle};
 struct ImpactContact {
     ImpactKind kind=ImpactKind::None;
     V point,normal; // Surface position and unit normal pointing back toward the mover.
     double height=0,speed=0,scrape=0; // World metres, incoming normal and tangent speeds (m/s).
+    int index=-1,broken=-1; // Original city ID and new DamageField entry, respectively.
 };
 struct Run {
     // Scale the driver's simulation only. HUD, saved velocity and speed limits
@@ -275,6 +286,7 @@ struct Run {
     std::vector<Vehicle> cars;
     explicit Run(const City& town);
     const Pose& focus()const{return driving<0?player:cars[driving].pose;}
+    bool mayRepair()const;
     // Distance to the vehicle capsule, or infinity if it cannot be reached on foot.
     double vehicleGap(int id,double reach=2.35)const;
     int closestCar(double reach=2.35)const;

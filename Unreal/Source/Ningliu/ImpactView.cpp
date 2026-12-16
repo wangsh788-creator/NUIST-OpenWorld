@@ -46,7 +46,7 @@ void FNLImpactView::step(ANingliuMode& game,double dt){
     floor=pose.h+.023;
     strength=nl::clamp((event.speed-.62)/(walker?5.71:bike?8.92:13.4),.065,1.);
     const double pitch=(walker?1.18:bike?1.028:.894)+.055*std::sin(game.WorldTime*21.)-.117*strength;
-    if(event.speed>=limit){
+    if(event.speed>=limit&&event.broken<0){
         const TCHAR* sample=hit.kind==Kind::Tree?TEXT("timber"):metal(hit.kind)?TEXT("panel"):TEXT("masonry");
         const double volume=(walker?.55:bike?.83:.96)*(.19+.8*strength)*game.SoundVolume;
         game.Scene.Sound(sample,volume,pitch);

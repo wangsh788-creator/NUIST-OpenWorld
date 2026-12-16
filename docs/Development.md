@@ -30,6 +30,7 @@
 | 动作与人像 | `PostureState.h`、`AvatarPose.inl`、`PostureMenu.h`、`PosturePlayKeys.inl` | `postures`、`pose`、`posture_hud`、`posture_input` |
 | 物品栏和外观 | `CampusBag.h`、`BagHUD.inl`、`CampusItemDesign.h`、`CampusCarry.inl` | `bag`、`bag_hud`、`itemart`、`carry` |
 | E1 乘车、站点、线路 | `CampusBus.h`、`CampusBusUI.h`、`BusAction.inl`、`BusMapHUD.inl` | `campusbus`、`busui`、`busdesign`、`bus_recovery` |
+| 倒树、玻璃、墙体和校园报修 | `BreakState.inl`、`BreakGeometry.inl`、`BreakCut.h`、`CampusDamage.cpp`、`BreakVisual.cpp`、`BreakAudio.h`、`BreakArchive.h` | `break`、`breakcut`、`break-audio`、`break-archive` |
 | 室友邀约、纪念物、好友合拍 | `CampusContacts.h`、`ContactSession.h`、`JourneyContacts.inl`、`CampusPortrait.h` | `contacts`、`contacts_map`、`contact_actions`、`contact_hud`、`companions` |
 | 行驶速度、脚步与提示音 | `Movement.cpp`、`SoundClock.h`、`CampusAudioProbe.cpp` | `speed`、`sync` |
 
@@ -109,6 +110,7 @@ $env:PYTHONUTF8 = '1'
 | `Library`、`Mingde`、`Lessons` | 图书馆、南北连廊、观察课 |
 | `Feng`、`Oval`、`Response` | 风云赛场、主田径场及冲突响应 |
 | `Postures`、`Carry`、`Circulator` | 俯卧、蹲行、日常动作、人像、物品外观与环线乘车 |
+| `Breaks` | 实景碰撞、碎片、树冠落地、穿过缺口、主线保存、报修与复原 |
 | `Contacts` | 邀约、东西看台步行交付、六件纪念物、好友合拍写入和重开 |
 | `Film` | 以 1920×1080、每秒 30 帧录制 150 秒，共 4,500 帧 |
 
@@ -127,7 +129,18 @@ python .\tools\check_audio.py timing
 .\tools\test-speed.cmd
 ```
 
-检查脚本对齐 48 kHz 混音和声音素材，核对快门、脚步、语音、暂停后续播、车门、入网及触地事件。结果只反映事件进入引擎混音的时间差。耳机连接、操作系统处理和显示延迟仍会影响实际体验。另两组测试分别验证不同帧率下的步态与投篮、实际行程与仪表的比例。
+检查脚本对齐 48 kHz 混音和声音素材，核对快门、脚步、语音、暂停后续播、车门、入网及触地事件。树木、玻璃、砌体和金属的参考信号由游戏现场合成，脚本还会核对树冠落地的第二次声响。结果只反映事件进入引擎混音的时间差。耳机连接、操作系统处理和显示延迟仍会影响实际体验。另两组测试分别验证不同帧率下的步态与投篮、实际行程与仪表的比例。
+
+### 录制撞击与修复
+
+每帧按 1/30 秒推进游戏，并同时记录引擎的离线混音。相机跟随接触位置，玻璃和墙体分别取自体育馆和校园外墙。完整运行后会检查落树、破口、连续碰撞和报修，输出 16 秒的 `Review/Impacts.mp4`。
+
+```powershell
+$take = 'impact-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+.\tools\ue.ps1 -Task build -Tag $take
+.\tools\ue.ps1 -Task breakfilm -Tag $take
+.\tools\film-encode.ps1 -Impact -Take $take
+```
 
 ### 录制 20 章实机演示
 

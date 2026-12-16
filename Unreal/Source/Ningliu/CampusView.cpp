@@ -279,6 +279,7 @@ void ANingliuMode::Ambient(double Dt){
 }
 void ANingliuMode::UpdateCamera(double Dt){
     auto* Camera=Scene.Camera;if(!Camera)return;
+    if(bTest&&bBreakFraming){Scene.View(BreakEye,BreakAim,66.);return;}
     auto Set=[&](FVector a,FVector b,double fov,double roll=0.){
         if(Page==ENLPage::Play&&Bump.vehicle==Sim->driving&&!Flight.flying&&!bRide&&!Record.pending())
             Bump.lens(a,b,fov,roll,bFirst);
@@ -503,7 +504,8 @@ void ANingliuMode::UpdateCamera(double Dt){
     if(bViewSet&&passage<0&&f>.998&&FVector::DistSquared(Eye,SmoothEye)<350.*350.){
         const auto soft=FMath::Lerp(SmoothEye,Eye,1.-std::exp(-Dt*(driving?15.8:25.5)));
         const nl::Pose probe{{soft.Y*.01,-soft.X*.01},soft.Z*.01,0.};
-        if(Flight.flying||nl::trafficLens(pivot,probe,1.,*Sim,Line)>.999)Eye=soft;
+        if(Flight.flying||(nl::trafficLens(pivot,probe,1.,*Sim,Line)>.999&&
+                           City.cameraFraction(pivot,probe,.1)>.999))Eye=soft;
     }
     double speed=driving?std::abs(v->speed):Sim->motion;
     Set(Eye,FNLScene::World(aim,aimY),driving?74.+std::min(12.,speed*.35):69.5+std::min(4.,speed*.55),driving?v->roll*4:0.);

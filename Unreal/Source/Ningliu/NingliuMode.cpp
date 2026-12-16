@@ -40,6 +40,8 @@ void ANingliuMode::BeginPlay(){
         bAudioCheck=FParse::Param(FCommandLine::Get(),TEXT("NingAudioCheck"))&&
             FParse::Param(FCommandLine::Get(),TEXT("DeterministicAudio"));
         bFilm=FParse::Param(FCommandLine::Get(),TEXT("NingFilm"));
+        bBreakFilm=bFilm&&FParse::Param(FCommandLine::Get(),TEXT("NingBreakFilm"))&&
+            FParse::Param(FCommandLine::Get(),TEXT("DeterministicAudio"));
         bFilmProof=FParse::Param(FCommandLine::Get(),TEXT("NingProof"));
         FString List;
         if(!FParse::Value(FCommandLine::Get(),TEXT("NingShots="),List,false))List=TEXT("title,student,cabin,doors,platform,exit,car,gate,weather,library,map,night");
@@ -56,7 +58,8 @@ void ANingliuMode::BeginPlay(){
         if(bTest)FPlatformMisc::RequestExit(false);
         return;
     }
-    if(!bTest||bAudioCheck)Scene.PreloadCues();
+    if(!bTest||bAudioCheck||bBreakFilm)Scene.PreloadCues();
+    BreakView.Bind(*this);
     Sim=MakeUnique<nl::Run>(City);Bikes.init(*Sim);Train=MakeUnique<nl::S8>(City);
     Scene.BuildParking(*Sim);Lessons.Init(Scene);
     Life=MakeUnique<nl::CampusLife>(City);
@@ -139,6 +142,8 @@ void ANingliuMode::ApplyLook(){
 void ANingliuMode::Start(bool bSkip){
     if(!Sim)return;
     if(bGameStarted&&!bSandbox&&Page!=ENLPage::Profile)Save(false);
+    if(!Damage.sites.empty())BreakView.Clear(*this);
+    Damage.clear();Damage.allowFence=false;RepairIndex=0;bBreakFraming=false;Scene.StopBreakSounds();
     Foot.reset();
     Sim=MakeUnique<nl::Run>(City);Bikes.init(*Sim);Train=MakeUnique<nl::S8>(City);Life->reset();
     Bump.reset();Action.stop();Gesture={};Record={};Response.clear();Track={};Court.stop();bCourtTap=bCourtHeld=false;Flight={};bCarry=true;School={};bElevator=bTightCamera=false;GuidedRoom=-1;

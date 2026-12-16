@@ -28,7 +28,7 @@ struct ImpactSweep {
     }
     // Closest points on two separate 2D segments include an endpoint of at
     // least one of the segments. A zero-length segment represents a post.
-    void cast(V a,V b,double pad,double low,double high,ImpactKind kind){
+    void cast(V a,V b,double pad,double low,double high,ImpactKind kind,int index=-1){
         if(!near(a,b,pad))return;
         const V edge=b-a;
         const double e2=edge.size2(),reach=radius+pad;
@@ -76,7 +76,7 @@ struct ImpactSweep {
             if(step<1e-8||i==17){
                 fraction=t;
                 const double h=base+(tall>2.?.84:arm.size2()<.01?.98:.52);
-                hit={kind,surface+n*pad,n,clamp(h,low,high)};
+                hit={kind,surface+n*pad,n,clamp(h,low,high),0.,0.,index};
                 return;
             }
             t=std::min(fraction,t+step);
@@ -88,36 +88,41 @@ struct ImpactSweep {
         // 2.91 m from centre to bumper. Cover longer exceptional steps too.
         const int pieces=std::max(1,int(std::ceil(travel.len()/1.4)));
         for(int i=0;i<pieces;++i)for(auto item:city.query(start+travel*((i+.5)/pieces))){
-            if(item.kind==1){
-                const auto& solid=city.blocks[item.index];
+            if(item.kind==1)for(const auto& solid:city.solidParts(item.index)){
                 const auto& ring=solid.outline;
                 if(base+.048>=solid.top||base+tall<=solid.bottom||
                     !near(ring.bounds.low,ring.bounds.high,0.))continue;
                 // The NL12/13 baker gives building footprints a buried base.
-                const auto kind=std::abs(solid.bottom+.1)<.00001?ImpactKind::Building:ImpactKind::Wall;
+                const auto kind=std::abs(city.blocks[item.index].bottom+.1)<.00001?ImpactKind::Building:ImpactKind::Wall;
                 if(ring.contains(start))overlap=true;
                 V a=ring.pts.back();
                 for(V b:ring.pts){
-                    cast(a,b,0.,solid.bottom,solid.top,kind);
+                    cast(a,b,0.,solid.bottom,solid.top,kind,item.index);
                     a=b;
                 }
             }else if(item.kind==2){
+                if(city.damage&&city.damage->down(item.index))continue;
                 const auto& pole=city.poles[item.index];
                 if(base+.048>=pole.top||base+tall<=pole.bottom)continue;
                 // tools/navigation.py writes a fixed 3.65 m trunk cylinder.
                 const bool tree=std::abs(pole.top-3.65)<.00001&&pole.bottom==0.;
-                cast(pole.p,pole.p,pole.r,pole.bottom,pole.top,tree?ImpactKind::Tree:ImpactKind::Pole);
+                cast(pole.p,pole.p,pole.r,pole.bottom,pole.top,tree?ImpactKind::Tree:ImpactKind::Pole,item.index);
             }else if(item.kind==8&&base<1.995&&base>=-1.85&&base+tall>=-1.29){
-                const auto& rail=city.fences[item.index];
-                cast(rail.a,rail.b,.156,-1.29,1.995,ImpactKind::Fence);
+                for(const auto& rail:city.fenceParts(item.index))
+                    cast(rail.a,rail.b,.156,-1.29,1.995,ImpactKind::Fence,item.index);
             }
+        }
+        if(city.damage)for(int i=0;i<pieces;++i)for(int j:city.fallenNear(start+travel*((i+.5)/pieces))){
+            const auto& log=city.damage->sites[j];
+            if(base+.048>=log.base+log.height||base+tall<=log.base)continue;
+            cast(log.point,log.end(),log.width*.5,log.base,log.base+log.height,ImpactKind::Tree,log.index);
         }
         for(int i=0;i<int(sim.cars.size());++i){
             const auto& v=sim.cars[i];
             if(i==sim.driving||v.sunk||base>=v.pose.h+v.height()||
                 base+tall<=v.pose.h+.09||!near(v.pose.p,v.pose.p,v.halfLength()))continue;
             const V u=front(v.pose.ang)*(v.halfLength()-v.halfWidth());
-            cast(v.pose.p-u,v.pose.p+u,v.halfWidth(),v.pose.h,v.pose.h+v.height(),ImpactKind::Vehicle);
+            cast(v.pose.p-u,v.pose.p+u,v.halfWidth(),v.pose.h,v.pose.h+v.height(),ImpactKind::Vehicle,i);
         }
     }
     static void respond(Run& sim,ImpactContact event,V& velocity,Vehicle* car,V centre){
@@ -128,6 +133,7 @@ struct ImpactSweep {
         if(speed>sim.impact){
             event.speed=sim.impact=speed;
             event.scrape=tangent.len();
+            if(car&&sim.city->damage)event.broken=sim.city->breakImpact(event,*car,sim.unrestricted);
             sim.contact=event;
         }
         // Friction is limited by normal impulse. A grazing scrape keeps its
@@ -141,6 +147,13 @@ struct ImpactSweep {
             const bool bus=car->type==Type::Shuttle,bike=car->type==Type::Scooter;
             const double restitution=tree?.085:rail?.15:.115;
             recoil=clamp((speed-1.55)*restitution*(bus?.65:1.),0.,bus?1.7:bike?1.45:3.);
+            if(event.broken>=0&&!tree&&sim.city->damage){
+                const auto& site=sim.city->damage->sites[event.broken];
+                // A yielded panel takes energy out of the impact. Let the
+                // remaining motion sweep the opening and any obstacle beyond.
+                const double retained=rail?.58:site.through?.39:.13;
+                recoil=-std::min(rail?12.:site.through?9.:2.5,speed*retained);
+            }
             // Signed moment of the normal impulse about the vehicle centre.
             // A symmetrical head-on hit has no torque, a corner glances away.
             const double lever=(event.point-centre).cw().dot(n)/car->halfLength();

@@ -373,6 +373,7 @@ void ANingliuHUD::DrawHUD(){
 #include "BagHUD.inl"
 #include "PostureHUD.inl"
 #include "ContactHUD.inl"
+#include "RepairHUD.inl"
     if(page==ENLPage::Map){
         rect(0,0,W,H,BlueBlack);
         word(TEXT("校园地图"),48,49,34,Ivory,true);
@@ -453,7 +454,7 @@ void ANingliuHUD::DrawHUD(){
         const TCHAR* controls[3][9][2]={
             {{TEXT("WASD"),TEXT("走动或控制载具")},{TEXT("鼠标"),TEXT("环顾四周")},{TEXT("Shift"),TEXT("奔跑")},{TEXT("空格"),TEXT("跳跃、蹬水或手刹")},{TEXT("F"),TEXT("上车、下车或互动")},{TEXT("V"),TEXT("第一 / 第三人称")},{TEXT("滚轮"),TEXT("镜头远近")},{TEXT("H  /  L"),TEXT("鸣笛 / 车灯")},{TEXT("R"),TEXT("复位或返回地铁口")}},
             {{TEXT("空格"),TEXT("快进至车站")},{TEXT("F  /  G"),TEXT("下地铁 / 继续乘坐")},{TEXT("R"),TEXT("在站台换向")},{TEXT("M"),TEXT("校园地图和标记")},{TEXT("Tab  /  I"),TEXT("手机 / 校园手记")},{TEXT("P"),TEXT("相机，点左键拍照")},{TEXT("F2"),TEXT("显示或隐藏界面")},{TEXT("F6  /  F9"),TEXT("存档 / 读取")},{TEXT("Esc"),TEXT("暂停，左右调灵敏度")}},
-            {{TEXT("F5"),TEXT("切换模式，保留旅程")},{TEXT("1"),TEXT("驾驶轿车")},{TEXT("2"),TEXT("驾驶校园小公交")},{TEXT("3  /  5"),TEXT("自有车 / 共享车")},{TEXT("4"),TEXT("再次搭乘 S8")},{TEXT("Q"),TEXT("漫游面板与室内导览")},{TEXT("Z"),TEXT("飞行 / 落地")},{TEXT("B  /  0"),TEXT("换天气 / 暂停时间")},{TEXT("Enter"),TEXT("在地图中传送")}}
+            {{TEXT("F5"),TEXT("切换模式，保留旅程")},{TEXT("1  /  2"),TEXT("轿车 / 校园小公交")},{TEXT("End"),TEXT("查看和修复损坏")},{TEXT("3  /  5"),TEXT("自有车 / 共享车")},{TEXT("4"),TEXT("再次搭乘 S8")},{TEXT("Q"),TEXT("漫游面板与室内导览")},{TEXT("Z"),TEXT("飞行 / 落地")},{TEXT("B  /  0"),TEXT("换天气 / 暂停时间")},{TEXT("Enter"),TEXT("在地图中传送")}}
         };
         const TCHAR* extraGroups[]={TEXT("日常动作"),TEXT("随身物品"),TEXT("E1 东苑环线")};
         const TCHAR* extra[3][9][2]={
@@ -654,6 +655,8 @@ void ANingliuHUD::DrawHUD(){
             button(12,x,y+250,181,49,roam?TEXT("返回旅程"):TEXT("自由漫游"),TEXT("F5"));
             button(roam?400:11,x+195,y+250,181,49,roam?TEXT("漫游选项"):TEXT("存档"));
             word(TEXT("画面、声音与视角"),x,y+347,21,Ice,true);
+            if(!M->Damage.sites.empty())button(1460,x+195,y+321,181,47,
+                 FString::Printf(TEXT("报修  ·  %d 处"),int(M->Damage.sites.size())),TEXT("End"));
             button(16,x,y+381,181,48,TEXT("画质   ")+FString(QualityLabel(M->Quality)));
             button(20,x+195,y+381,181,48,TEXT("全屏"),TEXT("F11"));
             button(17,x,y+441,181,48,FString::Printf(TEXT("音量   %.0f%%"),100*M->SoundVolume));
