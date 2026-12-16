@@ -1,0 +1,346 @@
+#include "CampusSim.h"
+namespace nl {
+#include "MetroAccess.inl"
+bool Vehicle::overlaps(V& pt,double h,double r)const{
+    if(h>=pose.h+height()||h+1.44<=pose.h+.09)return false;
+    V ax=front(pose.ang),q=pt-pose.p;
+    double u=q.dot(ax);
+    V nearest=pose.p+ax*clamp(u,-halfLength()+halfWidth(),halfLength()-halfWidth());
+    V dr=pt-nearest;double rr=r+halfWidth();
+    if(dr.size2()>=rr*rr)return false;
+    pt=nearest+(dr.size2()>.00000001?dr.unit():ax.cw())*(rr+.004);return true;
+}
+Run::Run(const City& town):city(&town){
+    auto spawn=[&](Type type,double x,double z,double a){
+        Vehicle v;v.type=type;v.pose={{x,z},town.ground({x,z}).h,a};v.home=v.pose;cars.push_back(v);
+    };
+    spawn(Type::Sedan,-1180.6,479.28,-1.4011);
+    spawn(Type::Scooter,-1341.8,390.45,-.13);
+    // Keep the original vehicle indices so old saves still select their car.
+    spawn(Type::Shuttle,-1402.12,385.79,-1.696);
+    spawn(Type::Sedan,-1541.7,323.93,-.145);
+    spawn(Type::Scooter,-1539.5,265.38,-.148);
+    spawn(Type::Sedan,-2370.2,471.32,1.36);
+    spawn(Type::Scooter,-2364.2,436.28,1.41);
+    spawn(Type::Shuttle,-1860.5,219.78,-1.695);
+    spawn(Type::Sedan,-2840.2,637.4,-2.12);
+    spawn(Type::Sedan,-817.8,-943.8,-1.35);
+}
+bool Run::normalizeShuttles(){
+    bool movedDriver=false;
+    for(size_t i=0;i<cars.size();++i){
+        auto& bus=cars[i];
+        if(bus.type!=Type::Shuttle)continue;
+        auto legal=[&](const Pose& q){return city->busFits(q.p,q.ang,q.h);};
+        const bool move=!legal(bus.pose),home=!legal(bus.home);
+        if(!move&&!home)continue;
+        const Run initial(*city);
+        const auto& parked=initial.cars[i<initial.cars.size()&&initial.cars[i].type==Type::Shuttle?i:2];
+        if(home)bus.home=parked.home;
+        if(move){
+            const Pose base=bus.home;
+            bus=parked;bus.home=bus.pose=base;
+            if(driving==int(i)){movedDriver=true;inWater=false;enteredWater=false;}
+        }
+    }
+    return movedDriver;
+}
+int Run::closestCar(double reach)const{
+    int hit=-1;double closest=reach;
+    for(int i=0;i<(int)cars.size();i++){
+        const auto& v=cars[i];
+        if(v.sunk||std::abs(player.h-v.pose.h)>1.59||city->fenceBetween(player.p,v.pose.p,player.h))continue;
+        V dir=front(v.pose.ang),q=player.p-v.pose.p;
+        double len=v.halfLength()-v.halfWidth();
+        double gap=(q-dir*clamp(q.dot(dir),-len,len)).len()-v.halfWidth();
+        if(gap<closest){closest=gap;hit=i;}
+    }
+    return hit;
+}
+bool Run::interact(){
+    if(driving<0){
+        int n=closestCar();if(n<0)return false;
+        const auto& t=cars[n];
+        if(t.type==Type::Scooter&&(!city->inCampusAt(player.p,player.h)||!city->scooterFits(t.pose.p,t.pose.ang,t.pose.h)))return false;
+        driving=n;walking={};motion=0;lift=0;inWater=false;return true;
+    }
+    Vehicle& v=cars[driving];if(std::abs(v.speed)>4.2)return false;
+    V r=right(v.pose.ang),f=front(v.pose.ang);
+    for(double distance:{.73,1.42,2.3})for(int j=0;j<8;j++){
+        double sign=j%2==0?-1.:1.;
+        V pt=v.pose.p;
+        if(j<6)pt+=r*(sign*(v.halfWidth()+distance))+f*(j<2?.28:(j<4?-.82:.83)*v.halfLength());
+        else pt+=f*(sign*(v.halfLength()+distance));
+        double h=city->ground(pt,v.pose.h,.81).h;
+        if(city->blocked(pt,h,.34,1.76)||city->fenceBetween(v.pose.p,pt,v.pose.h))continue;
+        bool busy=false;
+        for(auto& car:cars)if(car.overlaps(pt,h,.29)){busy=true;break;}
+        if(busy)continue;
+        v.vel={};v.speed=0;v.braking=true;
+        driving=-1;place(pt,v.pose.ang,h);return true;
+    }
+    return false;
+}
+void Run::place(V pt,double angle,double h){
+    driving=-1;clearEscort();
+    player={pt,h,angle};
+    Floor floor=city->ground(pt,h,.92);
+    player.h=std::max(floor.h,h);if(player.h-floor.h<.25)player.h=floor.h;
+    onFloor=player.h<floor.h+.15;inWater=floor.wet&&player.h<-.52;
+    walking={};motion=lift=0;
+}
+void Run::restoreVehicle(){
+    if(driving<0)return;
+    clearEscort();
+    if(cars[driving].type==Type::Shuttle)normalizeShuttles();
+    auto& v=cars[driving];
+    if(v.type==Type::Scooter&&!city->scooterFits(v.home.p,v.home.ang,v.home.h)&&
+       city->scooterFits(v.pose.p,v.pose.ang,v.pose.h))v.home=v.pose;
+    v.pose=v.home;v.vel={};v.speed=v.steer=v.vert=v.roll=v.pitch=v.steerYaw=v.slide=0;
+    v.sunk=false;v.air=false;inWater=false;
+}
+void Run::tick(double dt,const Commands& input,double rain){
+    dt=clamp(dt,0,.25);impact=0;enteredWater=false;busBoundary=bikeBoundary=metro.blocked=false;guardStop=-1;
+    Commands cmd=input;
+    int count=std::max(1,int(std::ceil(dt*120)));
+    double slice=dt/count;
+    for(int s=0;s<count;s++){
+        if(driving>=0)drive(slice,cmd,rain);
+        else walk(slice,cmd);
+        cmd.jump=false;
+        skytime=std::fmod(skytime+clockRate*slice,1440.);
+    }
+}
+void Run::walk(double dt,const Commands& input){
+    metro.tick(*city,player,dt);
+    V desired=front(input.view)*input.throttle+right(input.view)*input.steer;
+    double amount=clamp(desired.len(),0,1);
+    double pace=inWater?2.27:input.sprint?6.62:3.21;
+    V goal=desired.unit()*(amount*pace);
+    double damp=1.-std::exp(-(onFloor?18.3:5.)*dt);
+    walking+=(goal-walking)*damp;
+    if(desired.size2()>.001){
+        player.ang=turn(player.ang+turn(desired.yaw()-player.ang)*(1-std::exp(-16.4*dt)));
+    }
+    // A kick should move the swimmer forward without clearing the water
+    // state. One impulse per stroke, even under repeated key presses.
+    if(input.jump&&onFloor){
+        if(inWater){
+            lift=2.12;
+            if(amount>.01)walking+=desired.unit()*.94;
+        }else lift=5.5;
+        onFloor=false;
+    }
+    Pose prev=player;
+    player.p+=walking*dt;
+    // A few centimetres of sideways drift should not wedge the passenger on
+    // the reader. While the light changes, take a short step toward that lane.
+    // The player remains in control: never pull forward or counter a sidestep.
+    if(onFloor&&(metro.phase==MetroPass::Checking||metro.phase==MetroPass::Opening)&&
+       metro.bank>=0&&metro.bank<int(city->gates.size())){
+        const auto& g=city->gates[metro.bank];
+        const V sideways=g.out.cw();
+        const double x=g.across(player.p)-g.laneCenter(metro.lane);
+        if(std::abs(x)<g.halfWidth(metro.lane)+.07&&std::abs(desired.dot(sideways))<.13&&
+           desired.dot(g.out)*metro.dir>-.1){
+            player.p-=sideways*clamp(x,-.89*dt,.89*dt);
+        }
+    }
+    for(auto& v:cars)if(!v.sunk)v.overlaps(player.p,player.h,.283);
+    city->resolve(player.p,player.h,.287,1.73,prev.h);
+    // Keep an impulse from another body from pushing a walker across a rail.
+    if((player.p-prev.p).size2()>.068&&city->fenceBetween(prev.p,player.p,prev.h))player.p=prev.p;
+    metro.constrain(*city,prev,player);
+    Floor floor=city->ground(player.p,player.h,.43);
+    bool leavingWater=inWater&&!floor.wet;
+    if(floor.h>player.h+.475&&!leavingWater&&!floor.wet){
+        player.p=prev.p;walking={};floor=city->ground(player.p,player.h,.44);
+    }
+    if(leavingWater){player.h=floor.h;lift=0;onFloor=true;}
+    if(onFloor&&floor.h>=player.h-.44)player.h=floor.h;
+    else{
+        lift-=dt*(inWater?9.:13.8);player.h+=lift*dt;
+        onFloor=player.h<=floor.h+.0001;
+        if(onFloor){player.h=floor.h;lift=0;}
+    }
+    bool nowWet=floor.wet&&(inWater||player.h<-.52);
+    enteredWater|=nowWet&&!inWater;inWater=nowWet;
+    double d=(player.p-prev.p).len();
+    if(d<.21){
+        metres+=d;cadence=turn(cadence+tau*d/(inWater?2.35:input.sprint?3.28:2.04));
+        motion=mix(motion,d/std::max(.000001,dt),1.-std::exp(-15*dt));
+    }
+}
+void Run::drive(double dt,const Commands& input,double rain){
+    Vehicle& v=cars[driving];const bool bike=v.type==Type::Scooter,bus=v.type==Type::Shuttle;
+    Pose before=v.pose;
+    const bool wasAir=v.air;const double previousVert=v.vert;
+    Floor old=city->ground(before.p,before.h);
+    V forward=front(before.ang),lateral=forward.cw();
+    double longitudinal=v.vel.dot(forward),side=v.vel.dot(lateral);
+    const double speedAbs=std::abs(longitudinal);
+    double maxSpeed=bike?12.4:bus?22.:39.;
+    double traction=1.-clamp(rain,0,1)*.29;
+    if(old.road<0&&!old.platform)traction*=.84;
+    double target=input.steer*(bike?.635:bus?.61:.595)/(1.+speedAbs*(bike?.06:.048));
+    v.steer=approach(v.steer,target,dt*(bike?2.69:1.94));
+    double force=input.throttle;
+    v.braking=input.brake||longitudinal*force<-.08;
+    if(!v.air){
+        double power=bike?3.94:bus?3.27:7.52;
+        if(longitudinal*force<-.05)power=bus?6.2:10.35;
+        else if(force<0)power*=.62;
+        double roll=(old.road<0&&!old.platform?.91:.254)+speedAbs*speedAbs*(bike?.018:bus?.0052:.0030);
+        if(v.sunk)force=0;
+        if(input.brake)force=0;
+        longitudinal+=force*power*dt*traction;
+        longitudinal-=std::sin(v.pitch)*dt*6.8;
+        longitudinal=approach(longitudinal,0,dt*(roll+(input.brake?8.5:0)+(old.wet?4.35+speedAbs*1.4:0)));
+        if(v.sunk)longitudinal=approach(longitudinal,0,dt*5.);
+        longitudinal=clamp(longitudinal,-maxSpeed*.39,maxSpeed);
+        double rate=std::tan(v.steer)*longitudinal/v.axle();
+        const double limit=(bike?7.95:bus?6.9:10.5)*traction/std::max(1.,speedAbs);
+        rate=clamp(rate,-limit,limit);
+        if(input.brake&&!bike)rate*=1.54;
+        v.steerYaw=mix(v.steerYaw,rate,1.-std::exp(-dt*9.28));
+        v.pose.ang=turn(before.ang+v.steerYaw*dt);
+        side*=std::exp(-dt*traction*(input.brake?1.85:bike?15.:11.5));
+        v.vel=forward*longitudinal+lateral*side;
+    }
+    const bool handoff=bike&&driving==returnBike&&returnPost>=0&&returnPost<int(city->guards.size());
+    const bool pushing=bike&&input.walkRecovery&&(driving==1||handoff||escort>=0);
+    const double cap=pushing?(forcing?5.2:1.85):input.speedLimit;
+    if(cap>0.&&v.vel.size2()>cap*cap)v.vel=v.vel*(cap/v.vel.len());
+    v.pose.p+=v.vel*dt;
+    forward=front(v.pose.ang);
+    double extent=v.halfLength()-v.halfWidth();
+    V predicted=v.pose.p;
+    for(double k:{1.,-1.,.5,-.5,0.}){
+        V probe=v.pose.p+forward*(extent*k);
+        V q=probe;
+        city->resolve(q,v.pose.h,v.halfWidth(),v.height(),before.h);
+        for(int i=0;i<(int)cars.size();i++)if(i!=driving&&!cars[i].sunk)cars[i].overlaps(q,v.pose.h,v.halfWidth());
+        v.pose.p+=q-probe;
+    }
+    V push=v.pose.p-predicted;
+    if(push.size2()>.00000001){
+        V n=push.unit();double into=v.vel.dot(n);
+        if(into<0){
+            impact=std::max(impact,-into);
+            v.vel-=n*(into*1.07);v.vel=v.vel*(1.-clamp(-into*.008,0,.27));
+            v.steerYaw*=.67;
+        }
+    }
+    double heightBefore=before.h;
+    Floor floor=city->ground(v.pose.p,heightBefore,.48);
+    if(floor.h>heightBefore+.5&&!old.wet){
+        v.pose.p=before.p;v.vel=v.vel*-.069;floor=old;
+    }
+    double fw=city->ground(v.pose.p+forward*(.5*v.axle()),heightBefore,bus?.95:.85).h;
+    double bw=city->ground(v.pose.p-forward*(.5*v.axle()),heightBefore,bus?.95:.85).h;
+    double tilt=clamp(std::atan2(fw-bw,v.axle()),-.64,.64);
+    double y=floor.h;
+    if(!floor.wet&&std::abs(fw-floor.h)<.68&&std::abs(bw-floor.h)<.68)y=std::max(y,(fw+bw)*.5);
+    if(!v.air&&heightBefore-y<.082&&y-heightBefore<.5){
+        v.pose.h=y;v.vert=clamp((y-heightBefore)/std::max(dt,.00001),-8,8);
+    }else{
+        v.vert-=dt*12.44;v.pose.h+=v.vert*dt;
+        v.air=v.pose.h>y;
+        if(!v.air){v.pose.h=y;v.vert=0;}
+    }
+    // Check after collision resolution and grade selection, at each physics
+    // substep. Stopping here preserves the last valid pose and allows reverse.
+    // Police the aperture, not the entire road: traffic parallel to the
+    // fence and movement away from a stop always remain possible.
+    if(bike&&(pushing||(before.h>-.85&&before.h<1.4))){
+        const int post=city->checkpoint(v.pose,4.5);
+        const bool mine=driving==1;
+        const bool signedIn=pushing&&escort==post&&post>=0;
+        if(handoff){
+            const auto& g=city->guards[returnPost];
+            if(g.depth(v.pose.p)>6.8||std::abs(g.across(v.pose.p))>g.width-.12)guardStop=-2;
+        }
+        if(post>=0){
+            const auto& g=city->guards[post];
+            const double a=g.depth(before.p),b=g.depth(v.pose.p);
+            const bool approach=std::abs(b)<g.stopLine&&(std::abs(b)<std::abs(a)-.00000001||a*b<=0.);
+            const bool through=g.internal()?mine:(!pushing?b>a&&a<0.:b<a&&a>0.);
+            if(approach&&through&&!signedIn)guardStop=post;
+        }
+        // A recovered bike may cross the outside perimeter only at the
+        // particular staffed opening that issued this walk-through.
+        if(pushing){
+            const bool wasInside=city->inCampusAt(before.p,before.h);
+            const bool nowInside=city->inCampusAt(v.pose.p,v.pose.h);
+            if((wasInside&&!nowInside)||(!wasInside&&nowInside&&
+                (!signedIn||city->guards[post].internal()||escortSide!=1)))
+                guardStop=post>=0?post:-2;
+        }
+    }
+    const bool hitsCampus=(bus&&!city->busFits(v.pose.p,v.pose.ang,v.pose.h))||
+        (bike&&!pushing&&!city->scooterFits(v.pose.p,v.pose.ang,v.pose.h));
+    if(guardStop!=-1||hitsCampus||((v.pose.p-before.p).size2()>.23&&city->fenceBetween(before.p,v.pose.p,before.h))){
+        v.pose=before;v.air=wasAir;v.vert=previousVert;
+        v.vel={};v.speed=v.steerYaw=v.slide=0.;v.braking=true;
+        busBoundary|=hitsCampus&&bus;bikeBoundary|=bike&&(hitsCampus||guardStop!=-1);return;
+    }
+    v.sunk=floor.wet&&v.pose.h<-.79;
+    enteredWater|=v.sunk&&!inWater;inWater=v.sunk;
+    v.pitch=mix(v.pitch,v.air?clamp(v.vert*.045,-.47,.32):tilt,1.-std::exp(-dt*15.7));
+    v.roll=mix(v.roll,clamp((bike?-.052:.0065)*v.steerYaw*longitudinal,bike?-.47:-.067,bike?.47:.067),1.-std::exp(-dt*8.7));
+    v.speed=v.vel.dot(forward);v.slide=v.vel.dot(forward.cw());
+    v.spin=turn(v.spin+v.speed*dt/v.radius());
+    driven+=std::min(.55,(v.pose.p-before.p).len());
+}
+void S8::begin(bool instant,int stop,int dir){
+    direction=dir;target=stop;if(city->stations.size()<2){phase=Gone;return;}
+    phase=Approaching;end=city->stations[target].dist;start=end-255.*direction;
+    door=0;speed=19;duration=24;time=instant?duration-.05:0;
+    position=instant?end:start;announcement=target?3:dir>0?1:5;
+}
+void S8::leave(){
+    // The prompt is already active during the last fraction of the opening
+    // stroke. Honour a key press then, including at low frame rates.
+    if(phase==DoorsOpening&&canExit()){door=1;phase=Waiting;}
+    if(phase!=Waiting)return;
+    time=0;phase=Closing;announcement=7;
+}
+void S8::tick(double dt,bool rider){
+    announcement=0;if(phase==Gone)return;
+    time+=dt;
+    if(phase==Approaching){
+        double u=clamp(time/duration,0,1);
+        // Constant initial velocity followed by a smooth brake to zero.
+        const double m=1.61;
+        position=mix(start,end,m*u+(3-2*m)*u*u+(m-2)*u*u*u);
+        speed=std::abs((end-start)/duration)*(m+2*(3-2*m)*u+3*(m-2)*u*u);
+        if(time-dt<duration-4.85&&time>=duration-4.85)announcement=target==0?2:4;
+        if(time>=duration){phase=DoorsOpening;position=end;speed=0;time=0;announcement=6;}
+    }else if(phase==DoorsOpening){
+        door=ease((time-.25)/1.20);
+        if(time>=1.55){door=1;phase=Waiting;time=0;}
+    }else if(phase==Waiting){
+        if(!rider&&time>5.6)leave();
+    }else if(phase==Closing){
+        door=1.-ease((time-.84)/1.20);
+        if(time>2.51){
+            door=0;time=0;phase=Departing;start=position;speed=0;announcement=target==0?3:5;
+        }
+    }else if(phase==Departing){
+        if(rider&&((direction==1&&target==0)||(direction==-1&&target==1))){
+            int dest=1-target;double d=city->stations[dest].dist-start;
+            double T=std::abs(d)/20.+16, u=clamp(time,0,T);
+            double dist=u<16?.5*1.25*u*u:u>T-16?std::abs(d)-.625*(T-u)*(T-u):20*(u-8);
+            speed=std::min(20.,1.25*std::min(u,T-u));position=start+direction*dist;
+            if(u>=T-15){
+                target=dest;end=city->stations[dest].dist;phase=Approaching;
+                start=position;time=0;duration=15;
+            }
+        }else{
+            speed=std::min(21.,time*1.42);position+=speed*dt*direction;
+            if(time>21.)phase=Gone;
+        }
+    }
+}
+} // namespace nl
+

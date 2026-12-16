@@ -1,0 +1,174 @@
+#include "NingliuScene.h"
+#include "Engine/World.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/SkyLight.h"
+#include "Engine/PointLight.h"
+#include "Engine/SpotLight.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "ProceduralMeshComponent.h"
+#include "Engine/Texture2D.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "HAL/IConsoleManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundWave.h"
+#include "Components/AudioComponent.h"
+
+void FNLScene::Sky(){
+    UWorld* W=Host->GetWorld();
+    Camera=W->SpawnActor<ACameraActor>();auto* V=Camera->GetCameraComponent();
+    V->SetConstraintAspectRatio(false);V->SetFieldOfView(77.f);
+    FPostProcessSettings& P=V->PostProcessSettings;
+    P.bOverride_AutoExposureMethod=1;P.AutoExposureMethod=AEM_Manual;
+    P.bOverride_AutoExposureApplyPhysicalCameraExposure=1;P.AutoExposureApplyPhysicalCameraExposure=false;
+    P.bOverride_AutoExposureBias=1;P.AutoExposureBias=-.14f;
+    P.bOverride_BloomIntensity=1;P.BloomIntensity=.235f;
+    P.bOverride_VignetteIntensity=1;P.VignetteIntensity=.29f;
+    P.bOverride_AmbientOcclusionIntensity=1;P.AmbientOcclusionIntensity=1.05f;
+    P.bOverride_AmbientOcclusionRadius=1;P.AmbientOcclusionRadius=120.f;
+    P.bOverride_AmbientOcclusionRadiusInWS=1;P.AmbientOcclusionRadiusInWS=true;
+    P.bOverride_MotionBlurAmount=1;P.MotionBlurAmount=0;
+    P.bOverride_ColorSaturation=1;P.ColorSaturation=FVector4(1.,1.,1.,1.047);
+    P.bOverride_ColorContrast=1;P.ColorContrast=FVector4(1.,1.,1.,1.035);
+    P.bOverride_LensFlareIntensity=1;P.LensFlareIntensity=.008f;
+    V->PostProcessBlendWeight=1;
+    Dome=NewObject<UProceduralMeshComponent>(Host);
+    Dome->SetupAttachment(Host->GetRootComponent());Dome->SetCastShadow(false);
+    Dome->SetCollisionEnabled(ECollisionEnabled::NoCollision);Dome->SetCanEverAffectNavigation(false);
+    FProcMeshSection S;constexpr int Cols=80,Rows=40;
+    for(int j=0;j<=Rows;j++)for(int i=0;i<=Cols;i++){
+        double u=double(i)/Cols,v=double(j)/Rows;
+        double az=nl::tau*(u-.5)+.45,lat=nl::halfTurn*(.5-v);
+        FVector Dir(std::cos(lat)*std::cos(az),std::cos(lat)*std::sin(az),std::sin(lat));
+        FProcMeshVertex A;A.Position=Dir*924000;A.Normal=-Dir;A.UV0=FVector2D(u,v);A.Color=FColor::White;
+        A.Tangent=FProcMeshTangent(FVector(-std::sin(az),std::cos(az),0.),false);
+        S.SectionLocalBox+=A.Position;S.ProcVertexBuffer.Add(A);
+        if(j&&i){
+            uint32 a=uint32(j*(Cols+1)+i);
+            S.ProcIndexBuffer.Append({a-Cols-2,a-1,a,a-Cols-2,a,a-Cols-1});
+        }
+    }
+    SkyMat=Material(TEXT("sky"));Dome->SetProcMeshSection(0,S);Dome->SetMaterial(0,SkyMat);
+    Dome->SetRelativeLocation(World(nl::V{-1750,340},9));Dome->RegisterComponent();
+    Sun=W->SpawnActor<ADirectionalLight>();auto* D=CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
+    D->SetMobility(EComponentMobility::Movable);D->SetCastShadows(true);D->SetAtmosphereSunLight(false);
+    D->SetDynamicShadowDistanceMovableLight(14400);D->SetDynamicShadowCascades(3);
+    D->SetCascadeDistributionExponent(2.39f);D->SetLightSourceAngle(1.55f);
+    SkyLight=W->SpawnActor<ASkyLight>();auto* L=SkyLight->GetLightComponent();
+    L->SetMobility(EComponentMobility::Movable);SkyLight->SetActorLocation(World(nl::V{-1984,429},200));
+    L->SkyDistanceThreshold=478000;L->SetLowerHemisphereColor(FLinearColor(.18f,.205f,.225f,1));
+    L->SetIntensity(1.04f);L->SetCastShadows(false);L->RecaptureSky();
+    Fog=W->SpawnActor<AExponentialHeightFog>();auto* G=Fog->GetComponent();
+    Fog->SetActorLocation(FVector(0,0,-39));G->SetFogHeightFalloff(.125f);
+    G->SetFogMaxOpacity(.945f);G->SetStartDistance(935);G->SetDirectionalInscatteringExponent(12.5f);
+    for(int j=0;j<8;j++){
+        auto* A=W->SpawnActor<APointLight>();auto* Q=CastChecked<UPointLightComponent>(A->GetLightComponent());
+        Q->SetMobility(EComponentMobility::Movable);Q->SetCastShadows(false);Q->SetAttenuationRadius(1580);
+        Q->SetLightColor(FLinearColor(1,.736f,.451f));Q->SetIntensity(0);NearLights.Add(A);
+    }
+    for(int i=0;i<2;i++){
+        auto* A=W->SpawnActor<ASpotLight>();auto* Q=CastChecked<USpotLightComponent>(A->GetLightComponent());
+        Q->SetMobility(EComponentMobility::Movable);Q->SetCastShadows(false);Q->SetAttenuationRadius(4600);
+        Q->SetOuterConeAngle(28);Q->SetInnerConeAngle(11);Q->SetLightColor(FLinearColor(1,.96f,.85f));Q->SetIntensity(0);Headlamps.Add(A);
+    }
+}
+void FNLScene::Light(const nl::Pose& Focus,double Time,double Rain,double Seconds,bool bCar,bool bBeams,double Pitch){
+    if(std::abs(Time-LastLighting)>.075||std::abs(LastRain-Rain)>.009){
+        LastLighting=Time;LastRain=Rain;
+        const double Hour=Time/60.;
+        const double elevation=std::sin((Hour-5.78)*nl::halfTurn/12.65);
+        Solar=nl::ease((elevation+.1)*3.52);
+        const double dusk=nl::ease((.68-elevation)*1.99);
+        const double warm=dusk*Solar*(1-Rain);
+        const double az=(Hour-12.)*14.6-1;
+        const double degrees=std::max(8.,elevation*68.);
+        Sun->SetActorRotation(FRotator(-degrees,az,0));
+        auto* D=Sun->GetLightComponent();
+        D->SetLightColor(FLinearColor::LerpUsingHSV(FLinearColor(.47f,.621f,1),FLinearColor(1.f,.94f-.38f*warm,.86f-.60f*warm),Solar));
+        D->SetIntensity(float(.285+Solar*(3.935+1.41*std::max(0.,elevation))*(1-Rain*.79)));
+        auto* L=SkyLight->GetLightComponent();
+        L->SetIntensity(float(.43+Solar*(.79+Rain*.32)));L->SetLightColor(FLinearColor(.53+.47*Solar,.67+.31*Solar,1));
+        FLinearColor Tint(1.-.16*Rain,1.-.12*Rain,1.-.05*Rain);
+        Tint*=FLinearColor::LerpUsingHSV(FLinearColor(.088f,.16f,.31f),FLinearColor::White,Solar);
+        SkyMat->SetVectorParameterValue(TEXT("Tint"),Tint);
+        SkyMat->SetScalarParameterValue(TEXT("Dusk"),dusk);
+        SkyMat->SetScalarParameterValue(TEXT("Brightness"),float((1.82-.76*Rain)*(.144+.86*Solar)));
+        auto* G=Fog->GetComponent();
+        G->SetFogDensity(float(.0101+.024*Rain+.005*(1.-Solar)));
+        G->SetFogInscatteringColor(FLinearColor(.018+.51*Solar+.25*warm,.031+.62*Solar-.04*warm,.067+.69*Solar-.25*warm));
+        G->SetDirectionalInscatteringColor(FLinearColor(.43f,.3f,.19f)*float(Solar*(1.-Rain)));
+        if(Glow)Glow->SetScalarParameterValue(TEXT("Emit"),float(.36+4.8*(1.-Solar)+Rain*.57));
+        for(auto K:{TEXT("asphalt"),TEXT("paving"),TEXT("cement"),TEXT("slabs"),TEXT("tarmac")})if(auto** M=Materials.Find(K)){
+            (*M)->SetScalarParameterValue(TEXT("Roughness"),.82f-.66f*Rain);
+            float g=float(1.-.32*Rain);(*M)->SetVectorParameterValue(TEXT("Tint"),FLinearColor(g,g,g));
+        }
+        if(auto** M=Materials.Find(TEXT("signboard")))(*M)->SetScalarParameterValue(TEXT("Emit"),float(.22+.6*(1-Solar)));
+        Camera->GetCameraComponent()->PostProcessSettings.AutoExposureBias=float(-.16+.58*(1.-Solar)+.27*Rain);
+    }
+    FVector focusPt=World(Focus);
+    if(Seconds-LastLampRefresh>.38||(focusPt-LastFocus).SizeSquared()>1620000){
+        LastFocus=focusPt;LastLampRefresh=Seconds;
+        TArray<TPair<float,FVector>,TInlineAllocator<64>> Nearby;
+        if(Solar<.92||Rain>.675)for(FVector p:LampPoints){
+            double d=(p-focusPt).SizeSquared();if(d<7250.*7250.)Nearby.Emplace(float(d),p);
+        }
+        Nearby.Sort([](const auto& Left,const auto& Right){return Left.Key<Right.Key;});
+        for(int j=0;j<NearLights.Num();j++){
+            if(Nearby.IsValidIndex(j))NearLights[j]->SetActorLocation(Nearby[j].Value);
+            NearLights[j]->GetLightComponent()->SetIntensity(Nearby.IsValidIndex(j)?float(7150.*(1.-Solar+.3*Rain)):0.f);
+        }
+    }
+    for(int j=0;j<Headlamps.Num();j++){
+        const bool bOn=bCar&&(Solar<.63||bBeams||Rain>.5||Focus.h<-.23);
+        auto* Lamp=Headlamps[j];
+        if(bOn)Lamp->SetActorLocationAndRotation(World(Focus.p+nl::front(Focus.ang)*2.23+nl::right(Focus.ang)*(j==0?-.65:.65),Focus.h+.81),
+            FRotator(FMath::RadiansToDegrees(Pitch)-5.8,FMath::RadiansToDegrees(Focus.ang)+(j==0?-4.:4.),0));
+        Lamp->GetLightComponent()->SetIntensity(bOn?5280:0);
+    }
+}
+void FNLScene::View(FVector Eye,FVector Aim,double Fov,double Roll){
+    if(!Camera)return;
+    FRotator R=(Aim-Eye).Rotation();R.Roll=Roll;
+    Camera->SetActorLocationAndRotation(Eye,R);Camera->GetCameraComponent()->SetFieldOfView(float(Fov));
+    Dome->SetWorldLocation(Eye);
+}
+void FNLScene::Quality(int Index){
+    auto Set=[](const TCHAR* Key,int Value){if(auto* V=IConsoleManager::Get().FindConsoleVariable(Key))V->Set(Value,ECVF_SetByGameSetting);};
+    Set(TEXT("r.ScreenPercentage"),Index==0?70:Index==1?86:100);
+    Set(TEXT("r.ShadowQuality"),Index==0?2:Index==1?3:4);
+    Set(TEXT("r.MaxAnisotropy"),Index==0?4:8);
+    Set(TEXT("r.SSR.Quality"),Index==0?0:2);
+    if(Sun){auto* D=CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());D->SetDynamicShadowDistanceMovableLight(Index==0?6300:Index==1?11200:15900);D->SetDynamicShadowCascades(Index==0?2:3);}
+    for(auto* M:FarTrees)M->SetCullDistances(Index==0?50000:94000,Index==0?57000:Index==1?112000:156000);
+}
+USoundWave* FNLScene::Wave(const FString& Name,bool bLoop){
+    if(auto** Found=Waves.Find(Name))return *Found;
+    FString Path=FString::Printf(TEXT("/Game/Runtime/Audio/%s.%s"),*Name,*Name);
+    USoundWave* S=Pin(LoadObject<USoundWave>(nullptr,*Path));
+    if(S)S->bLooping=bLoop;
+    Waves.Add(Name,S);return S;
+}
+void FNLScene::Sound(const FString& Clip,double Level,double Rate){
+    if(bSilent||!Host||Level<.001)return;
+    if(auto* S=Wave(Clip,false))UGameplayStatics::PlaySound2D(Host,S,float(Level),float(Rate));
+}
+void FNLScene::Loop(const FString& Clip,double Level,double Rate){
+    if(bSilent||!Host)return;
+    UAudioComponent*& C=Tracks.FindOrAdd(Clip);
+    if(!C&&Level>.001){
+        if(USoundWave* S=Wave(Clip,true))C=Pin(UGameplayStatics::SpawnSound2D(Host,S,float(Level),float(Rate),0,nullptr,false,false));
+    }
+    if(!C)return;
+    C->SetVolumeMultiplier(float(Level));C->SetPitchMultiplier(float(Rate));C->SetPaused(Level<.001);
+    if(Level>.001&&!C->IsPlaying())C->Play();
+}
+void FNLScene::Mute(){for(auto& Track:Tracks)if(Track.Value)Track.Value->SetPaused(true);}
+void FNLScene::Clear(){for(auto& Track:Tracks)if(Track.Value)Track.Value->Stop();Tracks.Empty();Keep.Empty();}
+

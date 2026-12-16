@@ -1,0 +1,24 @@
+宁六路 219 号  ·  本地素材与署名
+
+游戏中的基础地理数据来自 © OpenStreetMap contributors。
+道路、建筑轮廓、轨道和水系经过提取、简化，并结合本地参考调整。
+https://www.openstreetmap.org/copyright
+Open Database License 1.0
+https://opendatacommons.org/licenses/odbl/1-0/
+
+部分天空环境、混凝土、路面、砖墙、草地、树皮和叶片材质来自 Poly Haven，采用 CC0。
+https://polyhaven.com/license
+数据名包括 asphalt_02、aerial_asphalt_01、pavement_02、pavement_03、
+concrete_wall_007、concrete_floor_02、bark_willow_02、leafy_grass、
+aerial_grass_rock、red_brick、island_tree_02、tree_small_02、shrub_01、
+kloofendal_48d_partly_cloudy_puresky、kloppenheim_06_puresky、pizzo_pernice_puresky。
+
+校园地标、角色、机车与室内构件来自本工程的模型脚本。
+实拍照片为本机提供的私人参考，封面及相册收录本地航拍副本。
+游戏中的角色、对话、情节和电动车管理机制属于游戏设定。
+配乐和环境音由本地程序合成，地铁播报使用本机中文语音。
+作者已公开游戏代码及选定的校园影像。代码许可见 LICENSE，摄影授权见 docs/Aerials.md。
+
+游戏包含 Unreal® Engine。引擎和第三方组件各自适用原有许可，仅随本游戏以集成形式分发。引擎按现状提供。在适用法律允许的范围内，Epic Games, Inc.、其关联方及许可方不作任何明示或默示保证，也不对与引擎有关的损失承担责任。第三方声明见游戏包内的 NOTICES.txt。
+
+Unreal® Engine, Copyright 1998–2026, Epic Games, Inc. All rights reserved. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere. The engine is provided as is, solely as an inseparable part of this game. To the extent permitted by applicable law, Epic Games, Inc., its affiliates and its licensors expressly disclaim all representations, warranties, conditions and liabilities in connection with the engine, including any implied warranties of merchantability, fitness for a particular purpose, title and non-infringement.
