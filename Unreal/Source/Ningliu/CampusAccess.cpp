@@ -7,7 +7,7 @@ FString ANingliuMode::TripStation(int Id)const{
     return Id==2?TEXT("高新开发区"):TEXT("未进站");
 }
 bool ANingliuMode::NeedsExit(){
-    if(!Sim->metro.inside()&&!bRide)return false;
+    if(bSandbox||(!Sim->metro.inside()&&!bRide))return false;
     Note(bRide?TEXT("到站下车后，请先刷码出站。"):TEXT("本次行程还没结束，请在站厅按 F 刷码出站。"),3.4);
     return true;
 }
@@ -16,7 +16,7 @@ bool ANingliuMode::TapFare(){
     auto& pass=Sim->metro;
     const auto result=pass.tap(City,Sim->player);
     if(result==Pass::Away){
-        if(pass.inside()&&!IsAtStation()){
+        if(!bSandbox&&pass.inside()&&!IsAtStation()){
             Note(TEXT("走近站厅闸机，再按 F 刷乘车码。"),2.6);
             return true;
         }
@@ -24,6 +24,7 @@ bool ANingliuMode::TapFare(){
     }
     if(result==Pass::Accepted){
         ToastTime=0.;
+        if(bSandbox)Note(TEXT("乘车码已识别  ·  漫游免票，可直接通行。"),2.);
         Scene.Sound(TEXT("message"),.29*SoundVolume,1.32);
     }else if(result==Pass::Insufficient){
         Act(57);Note(TEXT("余额不足，按 R 模拟充值后，再按 F 刷码。"),4.);
@@ -55,7 +56,7 @@ void ANingliuMode::ResetOnFoot(){
         const auto& path=City.paths[id];
         const int j=StationPath>=0?FMath::Clamp(OnRoute-1,0,8):7;
         put(path[j],(path[j+1].p-path[j].p).yaw());
-        Note(TEXT("已回到付费区，请刷码出站或前往站台。"));return;
+        Note(TEXT("已回到站厅，可从这里前往站台或出站。"));return;
     }
     if(StationPath>=0&&StationPath<4&&OnRoute>0&&OnRoute<int(City.paths[StationPath].size())){
         if(OnRoute<=9){
@@ -68,7 +69,7 @@ void ANingliuMode::ResetOnFoot(){
     }else {SendTo({-1171.44,464.81},-1.41);Note(TEXT("回到信息工程大学站 2 号口。"));}
 }
 int ANingliuMode::GuardHere()const{
-    if(!Sim||bRide||Sim->inWater||(Sim->driving>=0&&!Bikes.valid(Sim->driving)))return -1;
+    if(!Sim||bRide||Flight.flying||Sim->inWater||(Sim->driving>=0&&!Bikes.valid(Sim->driving)))return -1;
     return City.checkpoint(Sim->focus());
 }
 FString ANingliuMode::GateName(int Index)const{
@@ -77,6 +78,7 @@ FString ANingliuMode::GateName(int Index)const{
     case 0:return TEXT("东苑南门");
     case 1:return TEXT("九柱校门");
     case 15:return TEXT("中苑老校门");
+    case 16:return TEXT("中国气象谷北口");
     default:return FString::Printf(TEXT("校园侧门  %02d"),City.guards[Index].gate-1);
     }
 }
@@ -84,8 +86,9 @@ void ANingliuMode::Inspect(bool Confirm){
     const int post=GuardHere();
     if(!Confirm){
         if(post<0||Sim->forcing)return;
+        if(Sim->slipping)return;
         if(Sim->escort>=0){Note(TEXT("本次查验已完成，请直接推行通过。"));return;}
-        if(Sim->driving>=0&&std::abs(Sim->cars[Sim->driving].speed)>1.25){
+        if(!bSandbox&&Sim->driving>=0&&std::abs(Sim->cars[Sim->driving].speed)>1.25){
             Note(TEXT("请在门岗前刹停，再按 E 查验。"),2.35);return;
         }
         ToastTime=0.;Open(ENLPage::Inspection);
@@ -105,6 +108,11 @@ void ANingliuMode::UpdateAccess(){
     using Pass=nl::MetroPass;
     auto& pass=Sim->metro;
     const int event=pass.event;pass.event=Pass::None;
+    if(bSandbox){
+        if(event==Pass::Ready)Scene.Sound(TEXT("latch"),.24*SoundVolume,1.39);
+        if(event==Pass::Entered&&!bAutoExit)StationPath=-1;
+        return;
+    }
     if(event==Pass::Ready){
         Scene.Sound(TEXT("latch"),.24*SoundVolume,1.39);
     }else if(event==Pass::Entered){
@@ -139,7 +147,8 @@ void ANingliuMode::UpdateAccess(){
     }
     if(Sim->bikeBoundary&&ToastTime<=0.){
         const int post=GuardHere();
-        if(post<0)Note(TEXT("电动车只能在校内骑行，按 F 停车步行。"),2.8);
+        if(Bikes.returning(*Sim))Note(post<0?TEXT("靠近围墙按住 G，把车抛进校内。"):bSandbox?TEXT("保安转身时按左 Shift + X。按 X 可直接闯卡。"):TEXT("推到门岗前，等保安转身时按 X。"),2.35);
+        else if(post<0)Note(TEXT("电动车只能在校内骑行，按 F 停车步行。"),2.8);
         else if(Bikes.hasPermit(Sim->driving)&&Bikes.canRegister(*Sim,post))Note(TEXT("保安  ·  共享车请在门岗按 E 核验还校。"),3.4);
         else if(Bikes.canRegister(*Sim,post))Note(TEXT("保安  ·  这辆车没有通行证，按 E 登记后推行。"),3.4);
         else if(!Bikes.hasPermit(Sim->driving))Note(TEXT("保安  ·  自有车没有通行证，请在校内停车，步行出校。"),3.5);
@@ -171,15 +180,14 @@ void ANingliuMode::RushGate(){
         Open(ENLPage::Play);ViewYaw=Sim->focus().ang;ViewIdle=3.;
         Scene.Sound(TEXT("horn"),.32*SoundVolume,1.23);
         Note(TEXT("保安  ·  同学，停车！请先接受查验！"),2.45);
-    }else if(!City.guards[post].internal()&&City.inCampusAt(Sim->focus().p,Sim->focus().h)){
-        Note(TEXT("电动车不能闯出校园。停好车后可以步行出校。"),3.2);
-    }else Note(TEXT("请先将车头对准门内。"),2.6);
+    }else Note(TEXT("车头朝向门洞后按 X 冲刺，也可以直接骑过。"),2.6);
 }
 void ANingliuMode::GateChallenge(){
-    if(!bSandbox||NeedsExit()||Sim->driving>=0)return;
-    if(Bikes.onQuest()){
-        Note(TEXT("请先完成取车还车。推车到门岗时也可以按 X 闯卡。"),4.);return;
-    }
+    if(!bSandbox)return;
+    if(School.active())LeaveSchool();
+    const auto source=bRide?Train->car():Sim->focus();
+    if(bRide||Sim->driving>=0||Flight.flying||Sim->metro.inside())FreeWarp(source,-1);
+    ResetChallenge();
     const int here=GuardHere();
     const auto p=Sim->player.p;
     std::vector<int> indices;
@@ -195,9 +203,41 @@ void ANingliuMode::GateChallenge(){
         ViewYaw=Sim->player.ang;ViewPitch=-.13;ViewIdle=2.;bFirst=false;bViewSet=false;
         Life->reset();Train->phase=nl::S8::Gone;
         BikeResult(Bikes.interact(*Sim,id));
-        if(id==nl::BikeFleet::own)Note(GateName(index)+TEXT("  ·  E 正常查验    X 强行入校    F 放弃"),5.);
+        Note(GateName(index)+TEXT("  ·  W 直接骑行    E 查验    X 闯卡"),4.);
         return;
     }
     Note(TEXT("门外的交接点暂时被占用，稍后再试。"));
+}
+
+
+void ANingliuMode::SlipGate(){
+    switch(Bikes.trySlip(*Sim)){
+    case nl::BikeFleet::Slip::Moving:
+        ToastTime=0.;ViewYaw=Sim->focus().ang;ViewIdle=1.6;
+        Scene.Sound(TEXT("latch"),.22*SoundVolume,1.51);
+        break;
+    case nl::BikeFleet::Slip::Caught:BikeNotice();break;
+    case nl::BikeFleet::Slip::Align:Note(TEXT("推到通道中间，车头朝校内。"),1.9);break;
+    default:Note(TEXT("靠近外门后，观察保安。"),2.25);break;
+    }
+}
+void ANingliuMode::FenceRoute(){
+    if(Bikes.routeToFence(*Sim)){
+        RouteMode=-1;
+        Note(Bikes.wallRoute?TEXT("沿橙线推到围墙边，按住 G 蓄力。"):bSandbox?TEXT("改走校门。保安转身时按左 Shift + X，或按 X 闯卡。"):TEXT("改走校门。等保安转身时按 X。"),2.7);
+    }else Note(TEXT("附近没有合适的围墙，换个方向试试。"),2.5);
+}
+void ANingliuMode::LiftBike(bool Release){
+    if(Release){
+        if(Bikes.releaseToss(*Sim))Scene.Sound(TEXT("grass"),SoundVolume*.55,1.7);
+        else BikeNotice();
+        return;
+    }
+    if(Bikes.beginToss(*Sim)){
+        bFirst=false;bViewSet=false;ToastTime=0.;
+        ViewYaw=Bikes.toss.feet.ang;ViewPitch=-.2;ViewIdle=0.;
+        Scene.Sound(TEXT("latch"),SoundVolume*.25,.79);
+    }else if(Bikes.returning(*Sim)&&!Bikes.wallRoute)FenceRoute();
+    else Note(TEXT("在围墙边停稳，找一处两边都有空地的位置。"),2.3);
 }
 

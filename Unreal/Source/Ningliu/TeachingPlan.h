@@ -1,0 +1,112 @@
+#pragma once
+#include "CampusSim.h"
+
+namespace nl {
+// Local coordinates are metres east and south of the selected wing's centre.
+// The transform is shared by the collision plan, room signs, cameras and mesh.
+struct TeachingSite {
+    const char* name;
+    V center;
+    double yaw,width,depth,base,rise;
+    int levels;
+    double axis,apron;
+    bool east;
+    V world(V p)const{return center+right(yaw)*p.x-front(yaw)*p.z;}
+    V local(V p)const{return {(p-center).dot(right(yaw)),-(p-center).dot(front(yaw))};}
+    V threshold(double offset=0.)const{return east?V{width*.5+offset,axis}:V{axis,depth*.5+offset};}
+    double inward()const{return turn(yaw-(east?tau*.25:0.));}
+    Pose outside(double extra=0.)const{return {world(threshold(apron+extra)),base,inward()};}
+    double displayLevel(int f)const{return f+(east?2:1);}
+    bool auditorium()const{return levels==1;}
+};
+inline constexpr int teachingCount=6;
+const TeachingSite& teachingSite(int index);
+int schoolEntrance(Pose p,double reach=2.3);
+struct PlanBox {
+    V center,half;
+    double height;
+    bool inside(V p,double pad=0.)const{
+        return std::abs(p.x-center.x)<half.x+pad&&std::abs(p.z-center.z)<half.z+pad;
+    }
+    void push(V& point,double radius)const;
+};
+enum class RoomUse:int {Classroom,Computer,Weather,Seminar,Reading,Forum,Lounge};
+struct StudyRoom {
+    double a,b,n,s;
+    int id;
+    RoomUse kind;
+    double door;
+    double center()const{return (n+s)*.5;}
+    double depth()const{return s-n;}
+    double width()const{return b-a;}
+    int side()const{return center()>0.?1:-1;}
+    V lectern()const{return {a+1.57,center()+side()*(kind==RoomUse::Forum?2.93:depth()*.214)};}
+    bool hasScreen()const{return kind!=RoomUse::Reading&&kind!=RoomUse::Lounge;}
+    bool contains(V p)const{return p.x>=a&&p.x<=b&&p.z>=n&&p.z<=s;}
+    bool laboratory()const{return kind==RoomUse::Computer||kind==RoomUse::Weather;}
+};
+struct StudyDesk {
+    V middle;
+    double width;
+    int room,row,group,places;
+    double top;
+};
+struct StudyChair {
+    V p;
+    int room,desk,slot,person;
+};
+struct ClassroomState {
+    int slide=-1; // -1 is a retracted projector screen.
+    bool dim=false;
+};
+struct TeachingPlan {
+    int site=-1,level=0,between=-1,seat=-1;
+    V pos{},beforeSeat{};
+    double speed=0.,smoothHeight=0.,facing=0.;
+    std::vector<StudyRoom> rooms;
+    std::vector<PlanBox> walls,props;
+    std::vector<StudyDesk> desks;
+    std::vector<StudyChair> chairs;
+    // Each projector and lighting switch remembers the setting when revisited.
+    static constexpr int capacity=16;
+    std::array<ClassroomState,teachingCount*8*capacity> states{};
+    static constexpr double hall=1.64,stairWidth=4.84,start=.86,radius=.253;
+    bool active()const{return site>=0&&site<teachingCount;}
+    const TeachingSite& building()const{return teachingSite(site);}
+    int shownLevel()const{return int(building().displayLevel(level));}
+    double base()const{return building().base+level*building().rise;}
+    double innerW()const{return building().width*.5-.22;}
+    double innerD()const{return building().depth*.5-.22;}
+    double divider()const{return -innerW()+stairWidth*.5;}
+    double stairEnd()const{return -innerW()+stairWidth;}
+    double landing()const{return std::min(4.92,innerD()-1.80);}
+    V lift()const{return {divider(),-hall};}
+    V stepFoot(int direction)const{return {divider()-(direction>0?1.08:-1.08),start-.43};}
+    static double tier(const StudyRoom& room,double x);
+    double ground(V p)const;
+    int roomAt(V p)const;
+    int here()const{return roomAt(pos);}
+    int closestSeat(double reach=1.39)const;
+    bool byDoor()const;
+    bool byLift()const;
+    bool byDesk()const;
+    double seatedBearing(const StudyChair& chair)const;
+    bool sit(int index);
+    bool changeSeat(int step);
+    bool aisleFor(int index,V& q)const;
+    void stand();
+    bool canStand(V p)const;
+    ClassroomState& state(int room){return states[(site*8+level)*capacity+room];}
+    const ClassroomState& state(int room)const{return states[(site*8+level)*capacity+room];}
+    void enter(int index,int floor=0);
+    void leave();
+    void changeLevel(int floor,bool atLift=true);
+    void arrange();
+    void sync(Run& sim)const;
+    void walk(Run& sim,double dt,const Commands& keys);
+    double sight(V from,V to,double startY,double endY)const;
+private:
+    void move(V delta);
+    void furnish(int room);
+};
+}

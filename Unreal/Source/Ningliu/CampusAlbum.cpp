@@ -4,8 +4,8 @@
 #include "Engine/Texture2D.h"
 #include "ImageUtils.h"
 
-// Only the selected game screenshot is referenced by the GC. The aerial
-// collection uses the ordinary art texture cache. Never look in user photo folders.
+// Keep just the current photo. Scrolling through all 49 aerials must not pin
+// several hundred megabytes of texture data until the application exits.
 FString ANingliuMode::PhotoDirectory()const{
     return FPaths::ConvertRelativePathToFull((bTest?TestDir:FPaths::ProjectSavedDir())/TEXT("Photos"));
 }
@@ -19,8 +19,13 @@ void ANingliuMode::RefreshAlbum(){
 void ANingliuMode::SelectPhoto(int Which){
     if(Page!=ENLPage::Album)return;
     AlbumIndex=((Which%AlbumTotal())+AlbumTotal())%AlbumTotal();
-    PersonalPhoto=nullptr;
-    if(!AlbumFiles.IsValidIndex(AlbumIndex))return;
+    PersonalPhoto=AerialPhoto=nullptr;
+    if(!AlbumFiles.IsValidIndex(AlbumIndex)){
+        const int n=AlbumIndex-AlbumFiles.Num();
+        const FString file=Scene.Directory/TEXT("art")/TEXT("LocalPhotos")/FString::Printf(TEXT("%02d.jpg"),n);
+        AerialPhoto=FImageUtils::ImportFileAsTexture2D(file);
+        return;
+    }
     const FString path=PhotoDirectory()/FPaths::GetCleanFilename(AlbumFiles[AlbumIndex]);
     if(IFileManager::Get().FileSize(*path)>0)PersonalPhoto=FImageUtils::ImportFileAsTexture2D(path);
 }

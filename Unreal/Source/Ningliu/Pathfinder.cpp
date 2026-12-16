@@ -111,6 +111,12 @@ struct Pathfinder::Network {
             const auto floor=city.ground(p,previous,.43);
             if(floor.wet||std::abs(floor.h-previous)>.425)return 0;
             if(floor.platform&&floor.h>.18)modes&=Foot;
+            if(floor.tunnel>=0){
+                const auto& cut=city.cuts[floor.tunnel];
+                if(cut.stairs())modes&=Foot;
+                if(cut.bent())modes&=~Foot;
+                if(!modes)return 0;
+            }
             // A little extra width covers the space between consecutive tests.
             // Once a larger footprint clears, a smaller one is already clear.
             bool open=false;
@@ -156,10 +162,10 @@ struct Pathfinder::Network {
         for(const auto& cut:city.cuts){
             const V d=point-cut.center;
             if(d.size2()>6400.)continue;
-            const V axis=right(cut.angle);
-            const double u=d.dot(axis);
-            if(std::abs(direction.dot(axis))>.74&&std::abs(d.dot(axis.cw()))<cut.w&&
-               std::abs(u)<cut.half+cut.slope)return cut.level(u);
+            V axis;
+            const V q=cut.local(point,&axis);
+            if(std::abs(direction.dot(axis))>.74&&std::abs(q.z)<cut.w&&
+               std::abs(q.x)<cut.end())return cut.level(q.x);
         }
         return .055;
     }

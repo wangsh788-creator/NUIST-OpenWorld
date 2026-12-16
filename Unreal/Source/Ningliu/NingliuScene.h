@@ -34,6 +34,7 @@ struct FNLRig {
     TMap<FString,UMaterialInstanceDynamic*> Tints;
     FString Asset;
     int32 Variant=-1;
+    bool bArmsOnly=false;
     void Show(bool bVisible);
     void Bone(const FString& Group,double Pitch,double Roll=0,double Yaw=0);
     void Offset(const FString& Group,const FVector& Delta);
@@ -41,7 +42,8 @@ struct FNLRig {
     void Color(const FString& Paint,const FLinearColor& Tint);
     void Swim(const nl::Pose& At,double Step,double Speed,double Time);
     void Walk(double Step,double Speed,double Time,bool bSwim=false,bool bSeat=false,bool bJump=false);
-    void Wheels(double Roll,double Steering,bool bBrake,bool bLights);
+    void Reach(int Side,FVector Target,FVector Pole);
+    void Wheels(double Spin,double Steering,bool bBrake,bool bLights);
     void Doors(double Open,bool bCab=false);
     void TogglePart(const FString& Part,bool bVisible);
 };
@@ -51,7 +53,14 @@ struct FNLFareLane {
     double Width=0,Openness=-1;
     uint32 LastColor=0;
 };
+struct FNLFacade {
+    UProceduralMeshComponent* Part=nullptr;
+    int32 Site=-1,Section=-1;
+};
 struct FNLScene {
+    TArray<FNLFacade> Facades;
+    void ShowInterior(int Site);
+    int HiddenFacade=-1;
     AActor* Host=nullptr;
     ACameraActor* Camera=nullptr;
     ADirectionalLight* Sun=nullptr;
@@ -63,7 +72,8 @@ struct FNLScene {
     UMaterialInstanceDynamic* SkyMat=nullptr;
     UMaterialInstanceDynamic* HazeMat=nullptr;
     UMaterialInstanceDynamic* Glow=nullptr;
-    TArray<APointLight*> NearLights;
+    TArray<APointLight*> NearLights,HallLights;
+    TArray<float> HallFlux;
     TArray<ASpotLight*> Headlamps;
     TArray<FVector> LampPoints;
     TArray<TStrongObjectPtr<UObject>> Keep;
@@ -91,9 +101,10 @@ struct FNLScene {
     bool Pack(const FString& Name,bool bFixed);
     void BuildAccess(const nl::City& City);
     void BuildParking(const nl::Run& Sim);
-    void AnimateAccess(const nl::Run& Sim,nl::Pose Focus,double Time,bool ShowGuards,int Inspection);
+    void AnimateAccess(const nl::Run& Sim,nl::Pose Focus,double Time,bool ShowGuards,int Inspection,int Timing);
     TArray<FNLFareLane> FareLanes;
     TArray<FNLRig> Officers;
+    TArray<int> OfficerIds;
     void Sky();
     void Light(const nl::Pose& Focus,double Time,double Rain,double Seconds,bool bCar=false,bool bBeams=false,double Pitch=0);
     void View(FVector Eye,FVector Aim,double Fov,double Roll=0);

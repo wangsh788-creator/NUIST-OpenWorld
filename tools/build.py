@@ -1,0 +1,56 @@
+"""Compile the local playable map and all original meshes."""
+from campus import *
+import landscape
+import media
+def models():
+    for group in ('Vehicles','Avatar','Metro'):
+        for path in sorted((ROOT/'Models'/group).glob('*.json')):
+            a=json.loads(path.read_text(encoding='utf8'))
+            if not a.get('parts'):continue
+            dest=assets/(('metro' if group=='Metro' else path.stem)+'.bin')
+            pack=MapPack();pack.addmodel(a,'dynamic');pack.save(dest)
+def campus():
+    r=prep_lands()
+    bake_tunnels()
+    water=waters()
+    drive,walk=collect_roads()
+    blocks=facades(r,drive)
+    field=landscape.sports()
+    hard,dr=bake_roads(drive,walk,field)
+    paths=[Polygon(p).buffer(0) for p,h in D['steps'] if len(p)>2]
+    paths.extend(Polygon(p).buffer(0) for p,h,b in D['obstacles'] if len(p)>2)
+    landscape.furniture(dr,hard,water,unary_union([blocks,*paths]),field)
+    po('东苑南门',-1351,406,'gate',-.136)
+    po('东苑大门',-1123,139.8,'gate',-1.3)
+    po('信息工程大学站',-1119,437,'metro',.248)
+    po('2 号口',-1170,463,'metro',-1.38)
+    po('卸甲甸站',-775,-915,'metro',.246)
+    po('气象楼广场',-1530,252,'story',-.137)
+    po('东中苑通道',-1797,208,'tunnel',-1.69)
+    po('中国气象谷',-1876.5,457.7,'spot',1.47)
+    po('体育馆南广场',-1316.9,93.48,'sport',-.149)
+    po('东苑田径场',-1230,-4,'sport')
+    po('中苑操场',-2146,322,'sport')
+    po('西苑操场',-2864,560,'sport')
+    po('樱花大道',-2326,473,'spot',1.38)
+    po('西苑观测场',-2704,277,'spot')
+    po('龙山北路',-1256,469,'road',-1.4)
+    po('中苑老校门',-1885.576,393.448,'gate',-.1304)
+    po('行政楼车库',-1376.082,283.438,'parking',-.1654)
+    po('行政楼花坛',-1381,297,'spot',-1.48)
+    po('南门电动车位',-1365,390,'parking',-.13)
+    po('校外取车点',-1348.1,430.2,'parking',-.1695)
+    m.save(assets/'terrain.bin')
+    assets.joinpath('campus.json').write_text(json.dumps(D,ensure_ascii=False,separators=(',',':')),encoding='utf8')
+    print({k:len(v) for k,v in D.items() if isinstance(v,list)})
+def transit():
+    import metro
+    metro.bake()
+if __name__=='__main__':
+    opt=sys.argv[1:] or ['media','models','campus','transit']
+    for name in opt:
+        if name=='media':media.main()
+        elif name=='models':models()
+        elif name=='campus':campus()
+        elif name=='transit':transit()
+        else:raise ValueError(name)

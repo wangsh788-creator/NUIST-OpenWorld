@@ -1,0 +1,125 @@
+#include "NingliuMode.h"
+
+void ANingliuMode::EnableFreedom(){
+    Bump.reset();Court.stop();bCourtTap=bCourtHeld=false;Action.stop();Gesture={};Record={};
+    bSandbox=true;Sim->enableRoam();Flight={};bCarry=true;
+    TrackedBike=RouteMode=ScanId=-1;ScanEnd=0;Pin={};Goal={};bAutoExit=false;
+    ResetChallenge();
+    if(Bikes.valid(Sim->driving))Bikes.slots[Sim->driving].battery=100.;
+    if(Page!=ENLPage::Play)Open(ENLPage::Play);
+}
+void ANingliuMode::ResetChallenge(){
+    if(!bSandbox)return;
+    Bikes.toss={};Bikes.wallRoute=false;Bikes.risk=0.;Bikes.stage=Bikes.event=0;
+    Sim->returnBike=Sim->returnPost=-1;Sim->clearEscort();
+}
+void ANingliuMode::FreeWarp(nl::Pose Target,int Vehicle,bool Air){
+    if(!bSandbox||!Sim||Vehicle>=int(Sim->cars.size()))return;
+    LeaveSchool(false);
+    Bump.reset();Court.stop();Action.stop();Gesture={};
+    const bool wasAir=Flight.flying;
+    nl::Pose destination=Target;
+    // ParkDriving restores any airborne mount before the next one is placed.
+    if(!Air&&!nl::FreeTravel::spot(*Sim,Target,Vehicle,destination)){
+        Air=true;destination.h=std::max(6.,Target.h);
+    }
+    ResetChallenge();ParkDriving();Flight.reset();
+    bRide=bAutoExit=false;Train->phase=nl::S8::Gone;AnnouncementTime=0.;
+    StationPath=TrackedBike=RouteMode=-1;ScanId=-1;ScanEnd=0.;Route.clear();
+    Sim->metro.board(-1);Sim->place(destination.p,destination.ang,destination.h);
+    if(Vehicle>=0){
+        auto& v=Sim->cars[Vehicle];
+        if(!Air)v.home=destination;
+        v.pose=destination;v.vel={};v.speed=v.slide=v.steer=v.vert=v.steerYaw=v.roll=v.pitch=0.;
+        v.sunk=v.air=false;v.braking=false;Sim->driving=Vehicle;
+        if(Bikes.valid(Vehicle)){
+            Bikes.previous=Vehicle;Bikes.slots[Vehicle].battery=100.;Bikes.slots[Vehicle].ride=0.;
+            if(Vehicle!=nl::BikeFleet::own)Bikes.scanned=Vehicle;
+        }
+    }
+    if(Air){
+        Flight.launch(*Sim);
+        auto& p=Vehicle>=0?Sim->cars[Vehicle].pose:Sim->player;
+        p=destination;Sim->inWater=false;
+    }else if(Vehicle<0){
+        Sim->metro.observe(City,Sim->player);
+        Sim->metro.event=nl::MetroPass::None;
+    }
+    Life->reset();bViewSet=false;ViewIdle=0.;ViewYaw=destination.ang;
+    if(!wasAir)ViewPitch=Air?-.26:-.16;
+    if(Page!=ENLPage::Play)Open(ENLPage::Play);
+}
+void ANingliuMode::NewCar(int Type){
+    if(!bSandbox||Type<0||Type>3)return;
+    int id=-1;
+    if(Type==2)id=nl::BikeFleet::own;
+    else if(Type==3)id=Bikes.nearest(*Sim);
+    else for(int j=0;j<int(Sim->cars.size());++j)if(int(Sim->cars[j].type)==Type){id=j;break;}
+    if(id<0){Note(TEXT("这一辆正在使用中，请换一辆。"));return;}
+    auto p=bRide?Train->car():Sim->focus();
+    if(School.active())p=School.building().outside(2.);
+    p.ang=bRide?p.ang:ViewYaw;
+    if(bRide)p.h=.06;
+    FreeWarp(p,id,Flight.flying);
+    ViewIdle=2.;Zoom=1.;bFirst=false;
+    const TCHAR* names[]={TEXT("轿车"),TEXT("校园小公交"),TEXT("自有电动车"),TEXT("共享电动车")};
+    Scene.Sound(TEXT("start"),.43*SoundVolume);
+    Note(FString(names[Type])+(Flight.flying?TEXT("  ·  Z 落地    F 离开载具"):TEXT("  ·  Shift 加速    Z 起飞    F 下车")),2.6);
+}
+void ANingliuMode::ToggleFlight(){
+    if(!bSandbox)return;
+    auto p=bRide?Train->car():Sim->focus();
+    if(Flight.flying){
+        p.ang=ViewYaw;FreeWarp(p,Sim->driving);
+        if(Flight.flying)Note(TEXT("正下方没有落脚点，飞到开阔处按 Z。"),2.8);
+        else {ViewPitch=-.14;Note(Sim->inWater?TEXT("已入水  ·  空格蹬水"):TEXT("已落地  ·  Z 再次起飞"),1.9);}
+        return;
+    }
+    if(School.active())p.h=School.building().base+School.building().levels*School.building().rise+3.;
+    p.h=std::max(2.35,p.h+(bRide?5.6:1.88));if(!bRide)p.ang=ViewYaw;
+    FreeWarp(p,Sim->driving,true);ViewPitch=-.24;
+    Note(TEXT("自由飞行  ·  空格上升    Ctrl 下降    滚轮调速    Z 落地"),4.4);
+}
+void ANingliuMode::FreeAction(int Code){
+    if(!bSandbox)return;
+    if(Code==400){Open(ENLPage::Roam);ToastTime=0.;return;}
+    if(Code==401){ToggleFlight();return;}
+    if(Code==402){bCarry=!bCarry;return;}
+    if(Code==403){
+        auto p=bRide?Train->car():Sim->focus();
+        if(School.active())p=School.building().outside();
+        if(bRide)p.h=.06;
+        FreeWarp(p,-1);return;
+    }
+    if(Code>=410&&Code<=413){NewCar(Code-410);return;}
+    if(Code==452||Code==453){
+        const bool game=Code==453;
+        const double angle=game?nl::turn(nl::halfTurn-nl::hall::angle):-nl::hall::angle;
+        FreeWarp({nl::hall::court(0.,game?-6.:-1.48),.062,angle},-1);
+        if(Flight.flying||Sim->driving>=0)return;
+        bFirst=false;ViewPitch=-.12;ViewYaw=angle;bViewSet=false;Zoom=1.;
+        if(game)ToggleCourt();else Practice(true);
+        return;
+    }
+    if(Code==414){
+        Action.stop();Court.stop();
+        LeaveSchool(false);ParkDriving();Flight.reset();ResetChallenge();Sim->metro.board();
+        bAutoExit=false;Train->begin();bRide=true;RailPan=0;RailPitch=.04;
+        LookStart=Seconds;CameraStyle=0;StationPath=TrackedBike=-1;
+        Open(ENLPage::Play);Scene.Sound(TEXT("next"),.65*SoundVolume);return;
+    }
+    if(Code>=420&&Code<426){
+        const double times[]={350.,486.,735.,1000.,1102.,1290.};
+        Sim->skytime=times[Code-420];return;
+    }
+    if(Code>=430&&Code<434){WeatherMode=Code-430;return;}
+    if(Code==434||Code==435){Sim->skytime=std::fmod(Sim->skytime+1440.+(Code==434?-15.:15.),1440.);return;}
+    if(Code==436){Sim->clockRate=Sim->clockRate<.001?.1:Sim->clockRate<.5?2.:Sim->clockRate<4.?12.:0.;return;}
+    if(Code>=440&&Code<=442){const double speed[]={4.,14.,42.};Flight.speed=speed[Code-440];return;}
+    if(Code>=450&&Code<=451){
+        const int stop=Code-450;
+        const auto& g=City.gates[stop*2];
+        FreeWarp({g.at(0.,2.47),g.level,(g.out*-1.).yaw()},-1);
+        Note(TEXT("走近自动开闸  ·  F 可体验刷码    全线免票"),3.);return;
+    }
+}

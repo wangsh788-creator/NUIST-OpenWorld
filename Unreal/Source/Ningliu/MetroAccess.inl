@@ -13,17 +13,17 @@ MetroPass::Response MetroPass::tap(const City& city,Pose p){
     if(live())return Busy;
     if(std::abs(p.h-g.level)>.42)return Align;
     const int side=g.depth(p.p)<=0.?1:-1;
-    if((side==1)!=inside()||(side==1&&site!=g.station))return WrongSide;
+    if(!express&&((side==1)!=inside()||(side==1&&site!=g.station)))return WrongSide;
     const double x=g.across(p.p);
     const int which=g.nearest(x);
-    if(!g.allowed(which,side))return WrongLane;
+    if(!express&&!g.allowed(which,side))return WrongLane;
     if(std::abs(x-g.laneCenter(which))>g.halfWidth(which)+.035)return Align;
-    if(!funded())return Insufficient;
+    if(!express&&!funded())return Insufficient;
     shut();bank=id;dir=side;lane=which;phase=Checking;event=None;
     return Accepted;
 }
 bool MetroPass::validFor(const City& city,const Pose& p)const{
-    if(balance<0||balance>ceiling)return false;
+    if(express||balance<0||balance>ceiling)return false;
     if(origin< -1||origin>2||site< -1||site>1||(!inside()&&site!=-1))return false;
     if(phase==Idle)return bank==-1&&dir==0&&!crossed;
     if(!crossed&&!funded())return false;
@@ -59,7 +59,26 @@ void MetroPass::tick(const City& city,Pose p,double dt){
         if(slide<=0.)shut();
     }
 }
+// In free roam the paid-area flag describes the player's location. Even a
+// jump, map transfer or flight can change sides. No balance ever changes.
+void MetroPass::observe(const City& city,const Pose& p){
+    if(!express)return;
+    const int area=city.paidSite(p);
+    if(area==site&&inside()==(area>=0))return;
+    if(area<0){
+        if(inside()&&site>=0){
+            lastOrigin=origin;lastExit=site;
+            journeys=std::min(999999,journeys+1);event=Exited;
+        }
+        origin=site=-1;
+    }else{
+        if(!inside()||site>=0)origin=area;
+        site=area;event=Entered;
+    }
+    if(live()){crossed=true;time=0;slide=1.;phase=Open;}
+}
 void MetroPass::constrain(const City& city,const Pose& before,Pose& p){
+    if(express)return;
     if(before.h<5.6||before.h>8.4)return;
     for(int i=0;i<int(city.gates.size());++i){
         const auto& g=city.gates[i];

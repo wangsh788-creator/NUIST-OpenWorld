@@ -25,12 +25,18 @@ if(page==ENLPage::Inspection){
     const FString state=!mounted?TEXT("步行放行"):granted?TEXT("单次已登记"):shared?TEXT("校内运营车"):TEXT("无通行证");
     badge(state,x+327,y+185,123,36,shared||!mounted||granted?Ice:0xff906e,BlueBlack);
     FString a,b;
-    if(!mounted){
+    if(roam&&!granted){
+        a=!mounted?TEXT("同学，步行可以直接通过。"):shared?TEXT("这辆共享车登记为校内运营车。"):TEXT("同学，你的车没有通行证。");
+        b=eligible?TEXT("可自愿登记推行，或直接骑过校门。"):TEXT("自由漫游允许双向通行，不需要登记。");
+    }else if(!mounted){
         a=TEXT("同学，步行可以直接通过。");
         b=TEXT("电动车只在校内用，到门口要查通行证。");
     }else if(granted){
         a=TEXT("这一次登记好了，请推着车过门。");
         b=TEXT("下车或离开本门岗，登记就会失效。");
+    }else if(M->Bikes.returning(sim)){
+        a=TEXT("同学，这辆车没有通行证。");
+        b=TEXT("你可以步行进校，车得留在门外。");
     }else if(eligible&&shared){
         a=TEXT("车辆属于校内车队，请先核验还校。");
         b=TEXT("推过这道门就能骑了，不能骑出校门。");

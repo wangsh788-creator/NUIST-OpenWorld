@@ -17,7 +17,8 @@ artifacts/
 LocalPhotos/
 !Play/art/LocalPhotos/
 Play/art/LocalPhotos/*
-!Play/art/LocalPhotos/[0-4][0-9].jpg
+!Play/art/LocalPhotos/[0-3][0-9].jpg
+!Play/art/LocalPhotos/4[0-8].jpg
 *.lnk
 *.exe
 *.pdb
@@ -35,6 +36,9 @@ Thumbs.db
 
 # Offline captures can contain user photographs. Publish only curated previews.
 Review/Native-*/
+Review/.gallery-*/
+/docs/BuildHashes.sha256
 Review/*.mp4
+/Unreal/Content/Campus/
 Unreal/Build/Windows/FileOpenOrder/*.log
 Models/Vehicles/*.log

@@ -11,7 +11,7 @@ struct LifeActor {
     LifeKind kind=LifeKind::Walker;
     int variant=0; // 0..7, odd variants for women
     Pose pose;
-    double speed=0,gait=0,steer=0,spin=0,pitch=0;
+    double speed=0,gait=0,steer=0,spin=0,pitch=0,roll=0;
     bool braking=false,detailed=false;
 };
 
@@ -22,6 +22,7 @@ public:
     explicit CampusLife(const City& city);
     void tick(double dt,const Run& run);
     void reset();
+    void pauseActor(uint32_t id,double seconds);
     // Read-only for consumers. Sort a copy when preparing render batches.
     std::vector<LifeActor> actors;
 
@@ -44,6 +45,7 @@ private:
         double s=0,cruise=0,side=0,bias=0,sideGoal=0,speedGoal=0;
         double nextLook=0,rest=0,sinceRest=0,nextRest=0,blocked=0;
         double stop=0,yieldTime=0,yieldSide=0,reverseTime=0;
+        double interaction=0;
     };
     struct Spawn {
         size_t path;

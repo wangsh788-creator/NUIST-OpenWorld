@@ -1,5 +1,5 @@
 // Included by City.cpp. Positions, openings, rendering and contact resolution
-// all use the same segments. The bends across the three subways are on the
+// all use the same segments. The bends across the underpasses are on the
 // cover slabs, never across an open approach ramp.
 bool City::scooterFits(V p,double yaw,double h)const{
     if(!inCampusAt(p,h)||!std::isfinite(yaw))return false;
@@ -17,10 +17,11 @@ void City::buildPerimeter(){
         {{-1364.92,407.56},22.06},{{-1119.435,125.625},33.15},
         {{-1174.4,407.9},2.14},{{-1169.8,383.9},2.14},
         {{-1392.6,-109.6},6.14},{{-1739.4,-33.},6.14},
-        {{-1721.0,401.9},7.14},{{-1752.1,390.35},6.31},
+        {{-1735.333,361.097},5.6},{{-1754.915,363.976},5.6},
         {{-2731.93,967.78},6.14},{{-2174.8,664.5},6.14},
         {{-1890.4,7.5},2.48},{{-1906.,8.1},2.12},
-        {{-2321.5,45.5},6.08},{{-2336.2,45.3},6.08},{{-2898.64,92.21},6.14}
+        {{-2321.5,45.5},6.08},{{-2336.2,45.3},6.08},{{-2898.64,92.21},6.14},
+        {{-1879.04,440.77},6.48}
     };
     for(const Area& parcel:campusParcels()){
         const size_t begin=fences.size();
@@ -107,7 +108,7 @@ void City::buildPerimeter(){
         post(0,entrances[0].center+south.cw()*(k*14.0),south,7.96,-k);
         post(1,entrances[1].center+east.cw()*(k*14.63),east,8.9,-k);
     }
-    for(int i=2;i<int(entrances.size());++i){
+    for(int i=2;i<int(entrances.size())-1;++i){
         const auto& g=entrances[i];
         V outer{};double best=1.e20;
         for(const Area& ring:campusParcels()){
@@ -118,9 +119,9 @@ void City::buildPerimeter(){
                 a=b;
             }
         }
-        // The service road by the southern underpass follows the corner of
-        // the parcel, not its short diagonal kerb. Keep its post on the deck.
-        if(i==7)outer=V{8.3,3.13}.unit();
+        // Wenchang has two surface gates north of the twin portals. Match
+        // the approach bearing, independent of the skewed property line.
+        if(i==6||i==7)outer=right(-.146019)*(i==6?-1.:1.);
         post(i,g.center,outer,g.radius+.34,1.);
     }
     // Surveyed pairs in metres (inward, across the gate). The waterside
@@ -129,7 +130,7 @@ void City::buildPerimeter(){
     static constexpr V bays[]={
         {10.75,-8.0},{10.75,9.5},{10.75,8.5},{10.75,-7.5},
         {72.,2.},{10.75,7.5},{11.5,9.5},{14.,-10.25},
-        {15.75,10.},{10.75,12.5},{11.75,8.},{10.75,8.},
+        {27.3,-8.5},{11.8,-8.3},{11.75,8.},{10.75,8.},
         {10.75,7.5},{10.75,-7.5},{10.75,8.},{10.75,-8.5},
         {10.25,8.}
     };
@@ -148,6 +149,11 @@ void City::buildPerimeter(){
         }
     }
     post(15,{-1885.576,393.448},right(-.129).cw(),6.58,1.);
+    // Leave post 17 at the old gate so saved inspections still resume.
+    const auto& valley=entrances.back();
+    post(16,valley.center,V{7.77,51.64}.unit(),valley.radius+.34,1.);
+    auto& g=guards.back();
+    g.bay=g.center-g.out*11.+g.out.cw()*9.;
 }
 int City::checkpoint(Pose p,double reach)const{
     if(p.h>1.98||p.h<-.95)return -1;

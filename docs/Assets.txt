@@ -1,4 +1,4 @@
-宁六路 219 号  ·  本地素材与署名
+宁六路 219 号  ·  素材、署名与许可
 
 游戏中的基础地理数据来自 © OpenStreetMap contributors。
 道路、建筑轮廓、轨道和水系经过提取、简化，并结合本地参考调整。
@@ -13,11 +13,38 @@ concrete_wall_007、concrete_floor_02、bark_willow_02、leafy_grass、
 aerial_grass_rock、red_brick、island_tree_02、tree_small_02、shrub_01、
 kloofendal_48d_partly_cloudy_puresky、kloppenheim_06_puresky、pizzo_pernice_puresky。
 
-校园地标、角色、机车与室内构件来自本工程的模型脚本。
-实拍照片为本机提供的私人参考，封面及相册收录本地航拍副本。
-游戏中的角色、对话、情节和电动车管理机制属于游戏设定。
-配乐和环境音由本地程序合成，地铁播报使用本机中文语音。
-作者已公开游戏代码及选定的校园影像。代码许可见 LICENSE，摄影授权见 docs/Aerials.md。
+游戏里的校园地标、角色、载具与教学空间由本工程的模型脚本生成。
+人物、对话、通行规则、课程、处分和笔录均为游戏设定。游戏与学校及运营单位没有隶属关系。
+配乐、环境声和动作音效由程序合成。地铁播报通过 Windows 的 Microsoft Huihui Desktop 语音生成。
+相关组件和第三方素材保留各自的许可。授权文本见 THREE-LICENSE.txt 和 NOTICES.txt。
+
+校园相册  ·  49 幅作品
+摄影作品由项目作者提供，版权归原作者所有。允许随本项目及其衍生版本使用、复制和分发这些校园影像，请保留作者署名和本说明。单独转载、出售、授权或在其他项目中使用照片，请事先联系原作者。源码的 MIT 许可不涵盖摄影作品。
+
+Photographs © wangsh788-creator. Use, reproduction and distribution with this game and its derivatives are permitted with attribution and this notice. For standalone redistribution, sale, sublicensing or other projects, please contact the photographer. The MIT software license does not apply to these photographs.
+
+原创程序及项目文档  ·  https://github.com/wangsh788-creator/NUIST-OpenWorld
+MIT License
+
+Copyright (c) 2026 wangsh788-creator and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 
 游戏包含 Unreal® Engine。引擎和第三方组件各自适用原有许可，仅随本游戏以集成形式分发。引擎按现状提供。在适用法律允许的范围内，Epic Games, Inc.、其关联方及许可方不作任何明示或默示保证，也不对与引擎有关的损失承担责任。第三方声明见游戏包内的 NOTICES.txt。
 

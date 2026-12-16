@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; object-src 'none'">
+<title>宁六路 219 号 · 从 S8 到校园</title>
+<style>
+:root{--ink:#071622;--panel:#0c2232;--gold:#ffb24e;--paper:#fff6e5;--mist:#abc0c9;--cool:#6fe0cf;--rail:#294456}
+*{box-sizing:border-box}body{background:var(--ink);margin:0;font:16px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--paper)}
+button,a{color:inherit;font:inherit}button{cursor:pointer;background:none;border:0;padding:0}button:focus-visible,a:focus-visible,video:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+a{text-decoration-color:#7097a3;text-underline-offset:.25em}a:hover{color:var(--cool)}
+.wrap{width:min(1500px,92%);margin:auto}
+header,.status,.heading,.end,.dialogbar,.next,.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{height:68px;border-bottom:1px solid var(--rail);font-size:14px;letter-spacing:.06em}
+.route{display:inline-flex;align-items:center;gap:12px}.tag, .badge{display:inline-block;background:var(--gold);color:#12202a;font-weight:850;padding:0 9px;line-height:24px;font-size:14px;letter-spacing:.04em}
+.mono,.chapter time,.idx{font:500 13px/1.4 Consolas,monospace;letter-spacing:.06em}header .mono,.soft,.idx{color:var(--mist)}
+.heading{margin:32px 0 24px;align-items:end}.heading p{margin:0 0 .25em;color:var(--mist);line-height:1.5;text-align:right}
+h1,h2,p{margin:0}h1{font-size:clamp(35px,3.9vw,62px);line-height:1.2;font-weight:850;letter-spacing:.035em}
+em{color:var(--gold);font-style:normal}h1 em{font:bold 1.1em/1.1 Arial,sans-serif;letter-spacing:-.03em}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) clamp(265px,23vw,345px);gap:clamp(18px,2vw,32px)}
+.player{position:relative;overflow:hidden;background:#000;aspect-ratio:16/9;align-self:start;width:100%}video{display:block;width:100%;height:100%}
+#watch{position:absolute;inset:0;background:linear-gradient(0deg,#03142288,transparent 38%),url("gallery/qixwide-clean.webp") center / cover no-repeat;color:#102336;display:flex;align-items:flex-end;padding:4%}
+#watch[hidden]{display:none}#watch span{display:inline-flex;align-items:center;gap:11px;padding:10px 18px;background:var(--gold);font-size:clamp(13px,1.14vw,17px);font-weight:bold;border-radius:5px}
+#watch span::before{content:"";width:0;height:0;border-left:11px solid currentColor;border-top:7px solid transparent;border-bottom:7px solid transparent}
+#watch:hover span{background:#ffd090}#watch:focus-visible{outline-offset:-4px}
+.chapters{display:grid;grid-auto-rows:minmax(42px,auto);align-content:start;gap:2px;min-height:0;contain:size;overflow-y:auto;overscroll-behavior:contain;padding:2px 8px;scrollbar-color:#50778b var(--ink);scrollbar-width:thin}
+.chapter time{white-space:nowrap}
+.chapter:focus-visible{outline-offset:-3px}
+header a{font-size:14px;letter-spacing:0;color:var(--cool)}
+#pick{display:block;max-width:100%;margin-top:.7rem;color:var(--mist)}
+#pick::file-selector-button{color:var(--ink);background:var(--cool);border:0;padding:6px 14px;font:inherit;cursor:pointer}
+#count{white-space:nowrap;font-size:15px}
+.release{display:inline-flex;align-items:center;gap:16px}
+.mini{display:none}
+.chapter{display:flex;text-align:left;gap:16px;align-items:center;line-height:1.45;border-left:2px solid var(--rail);padding:3px 12px 3px 18px;font-size:clamp(13px,1.08vw,16px);color:#d6e1e5;position:relative}
+.chapter time{color:var(--mist);font-size:13px}.chapter:before{content:"";position:absolute;left:-5px;background:var(--rail);width:8px;height:8px;border-radius:50%}
+.chapter:hover,.chapter.selected{background:#173447;color:var(--paper)}.chapter.selected{border-left-color:var(--gold)}.chapter.selected:before{background:var(--gold)}
+.chapter.selected time{color:var(--gold)}
+.status,.end{color:var(--mist);font-size:13px}.status{margin:14px 0 40px}.status a{flex-shrink:0}
+.row{padding:22px 0;border-top:1px solid var(--rail);flex-wrap:wrap}h2{font-size:23px;letter-spacing:.035em}
+nav{display:flex;gap:7px;flex-wrap:wrap}nav button{border:1px solid var(--rail);border-radius:99px;color:var(--mist);font-size:14px;padding:5px 16px}nav button:hover{border-color:var(--mist)}
+nav button[aria-pressed="true"]{border-color:var(--cool);background:var(--cool);color:#071923;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 19px}
+.card{display:block;min-width:0;text-align:left}.card picture{display:block;overflow:hidden;aspect-ratio:16/9;background:var(--panel)}
+.card img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .25s}.card:hover img{transform:scale(1.025)}.card:hover .caption{color:var(--gold)}
+.caption{display:flex;align-items:center;gap:12px;margin-top:10px;font-size:15px}.idx{color:var(--cool)}
+.end{margin:36px 0 40px;padding-top:18px;border-top:1px solid var(--rail)}.end a{flex-shrink:0}
+details{margin:22px 0 36px;background:var(--panel);padding:14px 22px 16px}summary{color:var(--gold);cursor:pointer;font-weight:600}
+.tips{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;padding-top:12px}.tips p{font-size:14px;color:#c6d5dc}.tips b{color:var(--paper)}
+dialog{background:var(--ink);color:var(--paper);padding:0;border:1px solid var(--rail);width:min(95vw,calc((95vh - 90px) * 16 / 9),1800px);max-width:98vw;max-height:99vh}
+dialog::backdrop{background:#010914eb}html:has(dialog[open]){overflow:hidden}
+dialog img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:black;touch-action:pan-y}
+.dialogbar{padding:12px 16px;gap:8px}.next{gap:10px}.next button{border:1px solid var(--rail);padding:5px 12px;font-size:14px;border-radius:4px}.next button:hover{color:var(--gold)}
+#current{font-size:15px;display:flex;align-items:center;gap:12px}.next a{font-size:13px;color:var(--mist)}#error{display:none;color:#ffd79c}
+@media(max-width:1060px){.hero{grid-template-columns:1fr}.chapters{contain:none;max-height:216px;grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:minmax(38px,auto);padding-left:4px;gap:3px 14px}.chapter{font-size:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.heading p{font-size:14px}.status{margin-bottom:24px}}
+@media(max-width:720px){header{height:55px;font-size:12px}.heading{margin:24px 0 18px;display:block}.heading p{text-align:left;margin:9px 0 0;font-size:13px}.hero{gap:14px}
+.chapters{gap:3px 8px;max-height:182px;grid-auto-rows:minmax(48px,auto)}.release .mono{display:none}header a{font-size:12px}.mini{display:inline}.wide{display:none}.chapter{gap:8px;font-size:12px;padding:4px 4px 4px 11px}.chapter time{font-size:11px}.status,.end{flex-wrap:wrap;gap:6px;font-size:12px}
+nav button{font-size:12px;padding:4px 10px}.tips,.grid{grid-template-columns:1fr}.tips{gap:8px}.grid{gap:19px}.row{gap:12px;padding:18px 0}.caption{margin-top:6px}.next{gap:6px}.next button{font-size:12px;padding:5px 9px}.dialogbar{flex-wrap:wrap;padding:8px 12px}.next{width:100%;justify-content:space-between}#current{font-size:13px}.route{gap:8px}header .mono{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.card img{transition:none}}
+</style>
+</head>
+<body id="top"><main class="wrap">
+<header><span class="route"><span class="tag">S8</span>南京 · 信息工程大学站</span><span class="release"><span class="mono">v0.2.0</span><a href="https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.2.0" rel="noopener" target="_blank"><span class="wide">下载 Windows 版</span><span class="mini">下载游戏</span>　↗</a></span></header>
+<section class="heading"><h1>宁六路 <em>219</em> 号</h1><p>开学第一天，坐 S8 去南信大。<br>17:30，气象楼南广场，四个人的第一张合影。</p></section>
+<section class="hero" aria-label="实机演示">
+<div class="player"><video id="film" preload="auto" controls playsinline poster="gallery/qixwide-clean.webp" src="Ningliu219.mp4">请打开同目录的 Ningliu219.mp4。</video><button id="watch" hidden><span>播放实机演示</span></button></div>
+<div class="chapters" id="chapters" aria-label="实机录像的 20 个章节"></div></section>
+<div id="error" role="alert">未能读取同目录下的 Ningliu219.mp4。你可以<a href="https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.2.0/Ningliu219-v0.2.0.mp4">下载录像</a>，然后在这里选取文件。下方截图库可独立浏览。<input type="file" id="pick" aria-label="选择实机录像" accept="video/mp4"></div>
+<div class="status"><span>实机分段录制　·　2 分 30 秒　·　1080p / 30 fps　·　音轨采用游戏素材后期混制</span><a id="openFilm" href="Ningliu219.mp4">打开 MP4　↗</a></div>
+<details><summary>上手指南</summary>
+<div class="tips">
+<p><b>新生报到</b>　完整解压 Windows 包，运行 Ningliu.exe。空格快进地铁，开门后按 F 下车。按 J 自动走到闸机，再按 F 刷码。按 M 看地图，到气象楼南广场按 F 见室友，按 Enter 合影。</p>
+<p><b>地铁验票</b>　看好箭头，按 F 刷码。等绿灯亮起再过闸，出站扣 2 元。按 C 看交通卡，余额不足时按 R 模拟充值。自由漫游可双向免票通过。</p>
+<p><b>骑车与出校</b>　按 K 选车。主角的车没有通行证，共享车限校内骑行。外门停稳按 E 查验，按 G 去蓝色车位，按 F 下车步行。老校门向南还有气象谷北口，过外门前记得停车。</p>
+<p><b>取车回校</b>　车被拖走后到校外按 F 取车，推到门口，提示变绿时按 X。也可以按 J 找到围墙，停稳按住 G 蓄力，确认落点后松手。人从校门绕进去，再把车骑回指定车位。</p>
+<p><b>自由漫游</b>　按 F5 切换模式，主线进度单独保留。按 Q 选载具，按 Z 起飞，按 M 选点传送。按 K 选车后，X 开始校门挑战。按 R 可从自有车取车支线开始，按左 Shift + X 体验时机判定。</p>
+<p><b>从中苑去文德楼</b>　步行走蓝色标牌下的人行阶梯。开车走旁边的双向车道，先下坡，沿 S 弯行驶再上坡。雨天减速入弯，轻擦墙面时可以顺着墙走，正面撞树会急停或回弹。</p>
+<p><b>找教室</b>　Y 查看教学楼，F 进楼、乘电梯或入座。楼内按 Y 查看楼层图和空座，A / D 换座，G 翻投影片，L 切换灯光，R 离开。文德楼从东门进入二楼。</p>
+<p><b>体育馆</b>　主场按 H 开始投篮，按住左键，指针进入绿色区间后松手。自由漫游按 U 找陪练。主线中长按左键动手会留下处分或笔录，确认前松手可取消。按 F1 查看完整操作。</p>
+</div></details>
+<section aria-label="游戏截图库"><div class="row"><h2>沿途画面 <span class="idx" id="count"></span></h2><nav id="filters" aria-label="筛选截图"></nav></div><div id="grid" class="grid"></div></section>
+<div class="end"><span>152 张画面取自 Windows 版。<a href="https://github.com/wangsh788-creator/NUIST-OpenWorld" target="_blank" rel="noopener">查看开源项目</a>　·　<a href="https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.1.0" target="_blank" rel="noopener">下载旧版</a></span><a href="#top">回到开头　↑</a></div>
+</main>
+<dialog id="light" aria-labelledby="shotTitle"><img id="shot" alt=""><div class="dialogbar">
+<div id="current" aria-live="polite"><span class="idx" id="position"></span><span id="shotTitle"></span></div>
+<div class="next"><a id="full" target="_blank" rel="noopener">查看大图</a><button id="prev" aria-label="上一张">← 上一张</button><button id="next" aria-label="下一张">下一张 →</button><button id="close" autofocus>关闭</button></div></div></dialog>
+<script>
+'use strict';
+const q=id=>document.getElementById(id);
+const film=q('film'),dialog=q('light'),grid=q('grid');
+const watch=q('watch');watch.hidden=false;film.tabIndex=-1;
+function reveal(){watch.hidden=true;film.tabIndex=0}
+watch.onclick=()=>{reveal();film.focus({preventScroll:true});film.play().catch(()=>{})};
+film.addEventListener('play',reveal);
+const chapters=[[0,"准备报到"],[5.5,"S8 线 · 信息工程大学站"],[18.5,"从站台走向 2 号口"],[25.5,"交通卡与闸机"],[34,"扫码、换车与骑行"],[44,"九柱门、围栏与推车回校"],[52.5,"自由漫游 · 校门挑战"],[62,"取回自有车 · 等待时机与抛车"],[71,"右转压弯与碰撞回弹"],[76.5,"小公交与中苑街道"],[81,"从中苑老校门到中国气象谷"],[88,"文畅地下通道 · 人行楼梯"],[94.5,"文畅隧道 · S 形双向车道"],[107.5,"上课前 · 尚贤楼与文德楼"],[116,"南阶教室与投影课件"],[122,"体育馆 · 看台与主场"],[127,"运球与投篮"],[131.5,"自由对练与主线处分"],[138,"从水面到空中"],[144,"合影与雷达球下的夜色"]];
+const sets=[
+ ["到校",[["s8","从高新开发区出发"],["cabin","车厢里"],["doors","车门打开了"],["platform","信息工程大学站"],["stairs","从站台下楼"],["lobby","2 号口下楼"],["metromark-clean","信息工程大学站外立面"],["xie","多坐一站去卸甲甸"]]],
+ ["验票",[["turnwide","信息工程大学站闸机"],["turnauto","自动出站，停在闸前等刷码"],["card","手机里的交通卡"],["turntap","正在验码"],["turnopen","绿灯亮起，玻璃门打开"],["turnleave","通过后扣除本次车费"],["turnentry","从街面进站"],["turnwrong","通行方向相反"],["topup","余额不足时模拟充值"],["turneast","卸甲甸站 1 号口"]]],
+ ["骑行",[["rack","东苑南门内的电动车"],["bikes","自有车与共享车"],["scan","先打开游戏手机"],["empty","扫到一辆没电的车"],["low","还能骑多远"],["lost","同学先一步骑走了车"],["rental","扫码解锁后"],["towmap","去校外取车"],["pushside","推车回学校"]]],
+ ["门岗",[["fence","围栏沿校界延伸"],["fencedusk","傍晚的围栏"],["guard","东苑南门保安"],["guardnine","九柱门执勤点"],["guardold","中苑老校门保安"],["guardback","站在岗台边"],["stopline","驶近停车线"],["lanes","电动车查验区"],["checkbike","保安示意停车"],["noleave","无通行证，停车后步行出校"],["findparking","按 G 找门内的蓝色车位"],["parkedbike","停好自有车"]]],
+ ["校门挑战",[["challengemenu","自由漫游中按 K 选车"],["handoff","共享车交接点"],["checkpoint","自有车没有通行证"],["permit","共享车核验还校"],["pushpass","登记一次，推过门岗"],["rush","按 X 强行入校"],["rushdone","已入校，仍无通行证"],["parkedshared","共享车停在校内还车"]]],
+ ["取车回校",[["slipwait","先把车头对准通道"],["slipready","绿条亮起，保安转身"],["slipcaught","错过机会，退回等待"],["slipgogirl","推车穿过门岗"],["throwroute","沿橙线走到围墙旁"],["throwcharge","按住 G 蓄力，确认落点"],["throwair-clean","电动车越过围墙"],["throwland","落地后，人再绕门入校"]]],
+ ["转向与碰撞",[["leanright-clean","按 D 向右压弯"],["leanrightfront-clean","前轮、车把与双手"],["leanleftsharedgirl-clean","共享车左转"],["leanrightfp","第一视角看转向"],["impacttree0-clean","前轮撞到树干"],["impacttreegirlother2-clean","共享车撞树"],["impactwalktree1-clean","步行时伸手撑住树干"],["impactwall0-clean","墙边减速停车"],["impactblockslide0-clean","斜擦门面时沿墙滑行"],["impactpolecar1","轿车碰到路灯"],["impactwallbus1","小公交碰到外墙"]]],
+ ["校园",[["gate","东苑九柱门"],["garage-clean","行政楼一楼车库"],["flowers","行政楼前的绿植"],["oldgate-clean","中苑老校门"],["shangwide-clean","尚贤楼"],["librarywide-clean","图书馆"],["tunnel","东中苑通道"],["qixwide-clean","气象楼南广场"]]],
+ ["中苑与气象谷",[["centraldrive-clean","中苑主路"],["centralmarket-clean","从街角看建筑退界"],["valleyold","从老校门望向南侧"],["valleycross","走出校园，过街前往园区"],["valley-clean","中国气象谷入口"],["valleyair","六栋楼和连廊"],["valleyhall","一号楼正面"],["valleywalk-clean","沿园内步道走一圈"],["valleydusk","黄昏的气象谷"]]],
+ ["文畅通道",[["wcair-clean","两条独立通道"],["wcstairs-clean","行人楼梯入口"],["wcstep-clean","走下台阶"],["wcwalk-clean","地下步道"],["wcexit","从另一端上楼"],["wccurve-clean","车行道向下转弯"],["wcdrivechase","驾驶轿车入弯"],["wcportal-clean","双向通行，靠右行驶"],["wcunder-clean","隧道内的转向标"],["wcclimb-clean","沿弯道爬坡"],["wcshuttlechase-clean","校园小公交驶入坡道"],["wcbikechase-clean","骑行经过车道"]]],
+ ["教学楼",[["studyguide","按 Y 打开教学楼导览"],["study0menu","本层房间和空座"],["study0hallfp-clean","尚贤楼公共教学区"],["study0lift","电梯前等候"],["study0stairsturnfp-clean","楼梯转角"],["study0highwindow-clean","从高处望向窗外"],["study0room","尚贤楼的教室"],["study0seat","课桌前入座"],["study0board","黑板与讲台"],["study0seatfpslide-clean","第一排看投影"],["study0roomnightdimslide","夜间关灯放映"],["study1room","明德楼机房"],["study2room","文德楼气象实验室"],["study3roomslide-clean","南阶教室的阶梯座位"],["study4room-clean","逸夫楼阅览室"],["study5room-clean","滨江楼课堂"]]],
+ ["体育馆",[["gymwide-clean","体育馆南广场"],["gymdoors","正门台阶"],["gym7","七号门"],["gymroof-clean","弧顶与东侧跑道"],["gyminside-clean","从篮架后看主馆"],["gymbleachers-clean","蓝白看台和木地板"],["gymannex-clean","副馆球网"],["gymnight","夜间灯光"]]],
+ ["投篮和对练",[["basket0","按 H 开始投篮"],["basketgirl1-clean","运球寻找出手点"],["basket2-clean","瞄准篮筐蓄力"],["basket4-clean","球落入篮网"],["basketnight5","夜场投篮"],["spar","自由漫游中的陪练"],["sparhit-clean","近身出拳"],["sparguard","举手防守"],["spargirldodge","侧身躲闪"],["sparwin","先到五分获胜"]]],
+ ["主线后果",[["holdwarn","长按确认，随时可松开"],["stopped","冲突被制止"],["teacherdesk","到辅导员办公室"],["teachernote","查看处分通知"],["policedesk","到派出所接待大厅"],["policenote","在接待台做笔录"],["conduct","在手机上查看记录"]]],
+ ["漫游",[["bus","校园小公交"],["driver","驾驶座上的视角"],["swimidle","原地踩水"],["swimside-clean","换气与蹬腿"],["swimview-clean","水面上的第一人称"],["rain","下雨的校园"],["dusk","傍晚时分"],["north-clean","气象楼北面的蓝金灯带"],["takeoff","带车飞到半空"],["fly","自由飞行看气象楼"],["nightfly","夜里俯瞰校园"]]],
+ ["合影",[["student","报到登记"],["maproute","地图上的路线"],["phone","室友群消息"],["photo","四个人的第一张合影"],["sunset-clean","雷达球下，日落时分"]]]
+];
+const highlights=["metromark-clean","oldgate-clean","valley-clean","leanright-clean","impacttree0-clean","throwair-clean","wcstairs-clean","wccurve-clean","study3roomslide-clean","study2room","gymwide-clean","gymbleachers-clean","basket4-clean","sparhit-clean","turnopen","teacherdesk","sunset-clean","photo"];
+const source=key=>'gallery/'+key+'.webp';
+const all=sets.flatMap(row=>row[1]);
+sets.unshift(['精选',highlights.map(k=>all.find(r=>r[0]===k))]);
+const $el=(type,cls,value)=>{const e=document.createElement(type);if(cls)e.className=cls;if(value)e.textContent=value;return e};
+const stamp=sec=>String(Math.floor(sec/60)).padStart(2,'0')+':'+String(Math.floor(sec%60)).padStart(2,'0')+(sec%1?'.5':'');
+const chapterButtons=chapters.map(([at,text])=>{
+ const b=$el('button','chapter');b.append($el('time','',stamp(at)),$el('span','',text));b.title='从 '+stamp(at)+' 开始播放';
+ b.onclick=()=>{reveal();film.currentTime=at;film.play().catch(()=>{film.focus()});if(film.getBoundingClientRect().top<0)film.scrollIntoView({block:'nearest'})};
+ q('chapters').append(b);return b;
+});
+let playing=-1;
+function markChapter(){let i=0;while(i+1<chapters.length&&film.currentTime>=chapters[i+1][0])i++;
+ if(i===playing)return;playing=i;
+ const viewport=q('chapters'),active=chapterButtons[i];
+ const {top,bottom}=viewport.getBoundingClientRect(),bounds=active.getBoundingClientRect();
+ if(bounds.bottom>bottom||bounds.top<top)viewport.scrollTop+=(bounds.top-top)-viewport.clientHeight*.32;
+ chapterButtons.forEach((b,j)=>{b.classList.toggle('selected',i===j);if(i===j)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')})}
+['timeupdate','seeked','loadedmetadata'].forEach(name=>film.addEventListener(name,markChapter));markChapter();
+const download='https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.2.0/Ningliu219-v0.2.0.mp4';
+let userFilm='';
+function mediaReady(){
+ q('error').style.display='none';q('openFilm').href=film.src;
+ watch.hidden=!film.paused;
+}
+const error=()=>{reveal();q('error').style.display='block';q('openFilm').href=download};
+film.addEventListener('error',error);
+film.addEventListener('loadedmetadata',mediaReady);
+if(film.error)error();
+q('pick').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ if(userFilm)URL.revokeObjectURL(userFilm);
+ userFilm=URL.createObjectURL(file);film.src=userFilm;film.load();
+};
+let list=[],idx=0,swipe=null;
+function show(n){
+ idx=(n+list.length)%list.length;
+ const [key,name]=list[idx];
+ q('shot').src=source(key);q('shot').alt=name;q('shotTitle').textContent=name;
+ q('position').textContent=String(idx+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0');
+ q('full').href=q('shot').src;
+ if(!dialog.open){film.pause();dialog.showModal()}
+}
+q('prev').onclick=()=>show(idx-1);q('next').onclick=()=>show(idx+1);
+q('close').onclick=()=>dialog.close();
+q('shot').onpointerdown=e=>{swipe=[e.clientX,e.clientY]};
+q('shot').onpointerup=e=>{if(!swipe)return;const dx=e.clientX-swipe[0];if(Math.abs(dx)>48&&Math.abs(e.clientY-swipe[1])<Math.abs(dx))show(idx-Math.sign(dx));swipe=null};
+q('shot').onpointercancel=()=>swipe=null;
+dialog.onclick=e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()};
+dialog.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(idx+(e.key==='ArrowLeft'?-1:1))}};
+const filters=sets.map(([label],k)=>{const b=$el('button','',label);b.onclick=()=>choose(k);q('filters').append(b);return b});
+function choose(k){
+ filters.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===k)));
+ list=sets[k][1];q('count').textContent=' / '+list.length;grid.replaceChildren();
+ list.forEach(([key,name],i)=>{
+ const b=$el('button','card'),pic=$el('picture'),img=$el('img');
+ img.alt='';img.loading='lazy';img.width=1600;img.height=900;img.src=source(key);pic.append(img);
+ const label=$el('span','caption');label.append($el('span','idx',String(i+1).padStart(2,'0')),$el('span','',name));
+ b.append(pic,label);b.onclick=()=>show(i);grid.append(b);
+ });
+}
+choose(0);
+</script>
+</body>
+</html>

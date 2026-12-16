@@ -1,6 +1,7 @@
 #include "CampusSim.h"
 namespace nl {
 #include "MetroAccess.inl"
+#include "Impact.inl"
 bool Vehicle::overlaps(V& pt,double h,double r)const{
     if(h>=pose.h+height()||h+1.44<=pose.h+.09)return false;
     V ax=front(pose.ang),q=pt-pose.p;
@@ -61,10 +62,10 @@ bool Run::interact(){
     if(driving<0){
         int n=closestCar();if(n<0)return false;
         const auto& t=cars[n];
-        if(t.type==Type::Scooter&&(!city->inCampusAt(player.p,player.h)||!city->scooterFits(t.pose.p,t.pose.ang,t.pose.h)))return false;
-        driving=n;walking={};motion=0;lift=0;inWater=false;return true;
+        if(!unrestricted&&t.type==Type::Scooter&&(!city->inCampusAt(player.p,player.h)||!city->scooterFits(t.pose.p,t.pose.ang,t.pose.h)))return false;
+        driving=n;walking={};motion=0;lift=0;inWater=false;impact=0;contact={};return true;
     }
-    Vehicle& v=cars[driving];if(std::abs(v.speed)>4.2)return false;
+    Vehicle& v=cars[driving];if(!unrestricted&&std::abs(v.speed)>4.2)return false;
     V r=right(v.pose.ang),f=front(v.pose.ang);
     for(double distance:{.73,1.42,2.3})for(int j=0;j<8;j++){
         double sign=j%2==0?-1.:1.;
@@ -76,13 +77,13 @@ bool Run::interact(){
         bool busy=false;
         for(auto& car:cars)if(car.overlaps(pt,h,.29)){busy=true;break;}
         if(busy)continue;
-        v.vel={};v.speed=0;v.braking=true;
+        v.vel={};v.speed=v.roll=v.steer=v.steerYaw=v.slide=0.;v.braking=true;
         driving=-1;place(pt,v.pose.ang,h);return true;
     }
     return false;
 }
 void Run::place(V pt,double angle,double h){
-    driving=-1;clearEscort();
+    driving=-1;clearEscort();impact=0;contact={};
     player={pt,h,angle};
     Floor floor=city->ground(pt,h,.92);
     player.h=std::max(floor.h,h);if(player.h-floor.h<.25)player.h=floor.h;
@@ -91,16 +92,18 @@ void Run::place(V pt,double angle,double h){
 }
 void Run::restoreVehicle(){
     if(driving<0)return;
-    clearEscort();
-    if(cars[driving].type==Type::Shuttle)normalizeShuttles();
+    clearEscort();impact=0;contact={};
+    if(!unrestricted&&cars[driving].type==Type::Shuttle)normalizeShuttles();
     auto& v=cars[driving];
-    if(v.type==Type::Scooter&&!city->scooterFits(v.home.p,v.home.ang,v.home.h)&&
+    if(!unrestricted&&v.type==Type::Scooter&&!city->scooterFits(v.home.p,v.home.ang,v.home.h)&&
        city->scooterFits(v.pose.p,v.pose.ang,v.pose.h))v.home=v.pose;
     v.pose=v.home;v.vel={};v.speed=v.steer=v.vert=v.roll=v.pitch=v.steerYaw=v.slide=0;
     v.sunk=false;v.air=false;inWater=false;
 }
 void Run::tick(double dt,const Commands& input,double rain){
-    dt=clamp(dt,0,.25);impact=0;enteredWater=false;busBoundary=bikeBoundary=metro.blocked=false;guardStop=-1;
+    dt=clamp(dt,0,.25);impact=0;contact={};enteredWater=false;stairBoundary=busBoundary=bikeBoundary=metro.blocked=false;guardStop=-1;
+    duty=std::fmod(duty+dt,86400.);
+    attention=std::max(0.,attention-dt);
     Commands cmd=input;
     int count=std::max(1,int(std::ceil(dt*120)));
     double slice=dt/count;
@@ -110,12 +113,13 @@ void Run::tick(double dt,const Commands& input,double rain){
         cmd.jump=false;
         skytime=std::fmod(skytime+clockRate*slice,1440.);
     }
+    if(unrestricted&&driving<0)metro.observe(*city,player);
 }
 void Run::walk(double dt,const Commands& input){
     metro.tick(*city,player,dt);
     V desired=front(input.view)*input.throttle+right(input.view)*input.steer;
     double amount=clamp(desired.len(),0,1);
-    double pace=inWater?2.27:input.sprint?6.62:3.21;
+    double pace=inWater?2.27:input.sprint?(unrestricted?9.2:6.62):3.21;
     V goal=desired.unit()*(amount*pace);
     double damp=1.-std::exp(-(onFloor?18.3:5.)*dt);
     walking+=(goal-walking)*damp;
@@ -136,7 +140,7 @@ void Run::walk(double dt,const Commands& input){
     // A few centimetres of sideways drift should not wedge the passenger on
     // the reader. While the light changes, take a short step toward that lane.
     // The player remains in control: never pull forward or counter a sidestep.
-    if(onFloor&&(metro.phase==MetroPass::Checking||metro.phase==MetroPass::Opening)&&
+    if(!unrestricted&&onFloor&&(metro.phase==MetroPass::Checking||metro.phase==MetroPass::Opening)&&
        metro.bank>=0&&metro.bank<int(city->gates.size())){
         const auto& g=city->gates[metro.bank];
         const V sideways=g.out.cw();
@@ -146,8 +150,7 @@ void Run::walk(double dt,const Commands& input){
             player.p-=sideways*clamp(x,-.89*dt,.89*dt);
         }
     }
-    for(auto& v:cars)if(!v.sunk)v.overlaps(player.p,player.h,.283);
-    city->resolve(player.p,player.h,.287,1.73,prev.h);
+    ImpactSweep::move(*this,prev,player,walking,dt);
     // Keep an impulse from another body from pushing a walker across a rail.
     if((player.p-prev.p).size2()>.068&&city->fenceBetween(prev.p,player.p,prev.h))player.p=prev.p;
     metro.constrain(*city,prev,player);
@@ -179,7 +182,8 @@ void Run::drive(double dt,const Commands& input,double rain){
     V forward=front(before.ang),lateral=forward.cw();
     double longitudinal=v.vel.dot(forward),side=v.vel.dot(lateral);
     const double speedAbs=std::abs(longitudinal);
-    double maxSpeed=bike?12.4:bus?22.:39.;
+    const bool boost=input.sprint&&unrestricted&&!input.walkRecovery;
+    double maxSpeed=(bike?12.4:bus?22.:39.)*(boost?1.82:1.);
     double traction=1.-clamp(rain,0,1)*.29;
     if(old.road<0&&!old.platform)traction*=.84;
     double target=input.steer*(bike?.635:bus?.61:.595)/(1.+speedAbs*(bike?.06:.048));
@@ -188,6 +192,7 @@ void Run::drive(double dt,const Commands& input,double rain){
     v.braking=input.brake||longitudinal*force<-.08;
     if(!v.air){
         double power=bike?3.94:bus?3.27:7.52;
+        if(boost&&force>0.)power*=2.95;
         if(longitudinal*force<-.05)power=bus?6.2:10.35;
         else if(force<0)power*=.62;
         double roll=(old.road<0&&!old.platform?.91:.254)+speedAbs*speedAbs*(bike?.018:bus?.0052:.0030);
@@ -212,25 +217,8 @@ void Run::drive(double dt,const Commands& input,double rain){
     const double cap=pushing?(forcing?5.2:1.85):input.speedLimit;
     if(cap>0.&&v.vel.size2()>cap*cap)v.vel=v.vel*(cap/v.vel.len());
     v.pose.p+=v.vel*dt;
+    ImpactSweep::move(*this,before,v.pose,v.vel,dt,&v);
     forward=front(v.pose.ang);
-    double extent=v.halfLength()-v.halfWidth();
-    V predicted=v.pose.p;
-    for(double k:{1.,-1.,.5,-.5,0.}){
-        V probe=v.pose.p+forward*(extent*k);
-        V q=probe;
-        city->resolve(q,v.pose.h,v.halfWidth(),v.height(),before.h);
-        for(int i=0;i<(int)cars.size();i++)if(i!=driving&&!cars[i].sunk)cars[i].overlaps(q,v.pose.h,v.halfWidth());
-        v.pose.p+=q-probe;
-    }
-    V push=v.pose.p-predicted;
-    if(push.size2()>.00000001){
-        V n=push.unit();double into=v.vel.dot(n);
-        if(into<0){
-            impact=std::max(impact,-into);
-            v.vel-=n*(into*1.07);v.vel=v.vel*(1.-clamp(-into*.008,0,.27));
-            v.steerYaw*=.67;
-        }
-    }
     double heightBefore=before.h;
     Floor floor=city->ground(v.pose.p,heightBefore,.48);
     if(floor.h>heightBefore+.5&&!old.wet){
@@ -252,7 +240,7 @@ void Run::drive(double dt,const Commands& input,double rain){
     // substep. Stopping here preserves the last valid pose and allows reverse.
     // Police the aperture, not the entire road: traffic parallel to the
     // fence and movement away from a stop always remain possible.
-    if(bike&&(pushing||(before.h>-.85&&before.h<1.4))){
+    if(!unrestricted&&bike&&(pushing||(before.h>-.85&&before.h<1.4))){
         const int post=city->checkpoint(v.pose,4.5);
         const bool mine=driving==1;
         const bool signedIn=pushing&&escort==post&&post>=0;
@@ -268,7 +256,7 @@ void Run::drive(double dt,const Commands& input,double rain){
             if(approach&&through&&!signedIn)guardStop=post;
         }
         // A recovered bike may cross the outside perimeter only at the
-        // particular staffed opening that issued this walk-through.
+        // particular opening chosen for the current attempt.
         if(pushing){
             const bool wasInside=city->inCampusAt(before.p,before.h);
             const bool nowInside=city->inCampusAt(v.pose.p,v.pose.h);
@@ -279,16 +267,27 @@ void Run::drive(double dt,const Commands& input,double rain){
     }
     const bool hitsCampus=(bus&&!city->busFits(v.pose.p,v.pose.ang,v.pose.h))||
         (bike&&!pushing&&!city->scooterFits(v.pose.p,v.pose.ang,v.pose.h));
-    if(guardStop!=-1||hitsCampus||((v.pose.p-before.p).size2()>.23&&city->fenceBetween(before.p,v.pose.p,before.h))){
+    if(!unrestricted){
+        // Stop at the first tread, while leaving reversing out possible.
+        const V axle=front(v.pose.ang)*v.halfLength();
+        for(double sign:{1.,-1.,0.}){
+            if(city->stairAccess(v.pose.p+axle*sign,v.pose.h)&&
+                !city->stairAccess(before.p+axle*sign,before.h)){
+                stairBoundary=true;break;
+            }
+        }
+    }
+    if(stairBoundary||guardStop!=-1||(!unrestricted&&hitsCampus)||((v.pose.p-before.p).size2()>.23&&city->fenceBetween(before.p,v.pose.p,before.h))){
         v.pose=before;v.air=wasAir;v.vert=previousVert;
-        v.vel={};v.speed=v.steerYaw=v.slide=0.;v.braking=true;
+        v.vel={};v.speed=v.steerYaw=v.slide=v.roll=0.;v.braking=true;
         busBoundary|=hitsCampus&&bus;bikeBoundary|=bike&&(hitsCampus||guardStop!=-1);return;
     }
     v.sunk=floor.wet&&v.pose.h<-.79;
     enteredWater|=v.sunk&&!inWater;inWater=v.sunk;
     v.pitch=mix(v.pitch,v.air?clamp(v.vert*.045,-.47,.32):tilt,1.-std::exp(-dt*15.7));
-    v.roll=mix(v.roll,clamp((bike?-.052:.0065)*v.steerYaw*longitudinal,bike?-.47:-.067,bike?.47:.067),1.-std::exp(-dt*8.7));
     v.speed=v.vel.dot(forward);v.slide=v.vel.dot(forward.cw());
+    const double bank=bike?(pushing?0.:riderBank(v.steerYaw,v.speed)):clamp(.0065*v.steerYaw*longitudinal,-.067,.067);
+    v.roll=mix(v.roll,bank,1.-std::exp(-dt*(bike?12.6:8.7)));
     v.spin=turn(v.spin+v.speed*dt/v.radius());
     driven+=std::min(.55,(v.pose.p-before.p).len());
 }

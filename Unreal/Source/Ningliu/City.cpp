@@ -40,7 +40,7 @@ namespace {
 // Current campus.json rings, © OpenStreetMap contributors (ODbL). On the
 // eastern parcel the campus property line extends past the two gatehouses
 // and onto the S8 forecourt. Stop the service area at the modelled gates.
-// Keeping this separately from the NL12 stream lets older saves and their
+// Keeping this separately from the NL12/NL13 stream lets older saves and their
 // original map data use the same restriction without modifying either file.
 const std::array<Area,2>& campusParcels(){
     static const auto parcels=[]{
@@ -51,16 +51,19 @@ const std::array<Area,2>& campusParcels(){
             {-1032.19,-140.22},{-1170.14,-136.44},{-1287.1,-125.75},{-1391.17,-109.77},
             {-1483.22,-97.18},{-1595.12,-69.51},{-1757.23,-28.49},{-1869.4,-1.2},
             {-1840.97,71.94},{-1840.69,80.9},{-1819.85,129.2},{-1786.43,193.74},
-            {-1783.12,220.94},{-1751.16,276.54},{-1732.12,378.26},{-1730.8,387.26},{-1722.08,395.07},
+            {-1783.12,220.94},{-1751.16,276.54},
+#include "WenchangEdge.inl"
             {-1709.42,475.61},{-1617.76,438.11},{-1576.16,423.14},{-1545.05,413.45}};
         a[1].pts={
             {-3134.64,149.29},{-3143.87,202.51},{-3164.53,294.15},{-3171.93,372.59},
             {-3168.6,421.0},{-3162.65,462.35},{-3143.78,527.1},{-3132.75,558.6},
             {-3119.69,582.17},{-3060.62,685.25},{-2995.65,801.79},
             {-2899.95,971.98},{-2860.09,1042.64},{-2731.93,967.78},{-2445.54,800.49},
-            {-2278.69,706.39},{-2192.45,671.91},{-2083.96,626.1},{-1912.44,554.36},
-            {-1744.18,487.39},{-1737.63,473.85},{-1744.06,436.42},{-1754.75,393.1},
-            {-1749.79,390.06},{-1751.11,381.06},{-1767.63,306.81},{-1808.78,224.06},
+            {-2278.69,706.39},{-2192.45,671.91},{-2083.96,626.1},
+            // The 1960 shops and the cross-campus drive stay on the campus side.
+            // The six Meteorological Valley buildings front Longshan North Road.
+#include "ValleyEdge.inl"
+            {-1767.63,306.81},{-1808.78,224.06},
             {-1812.94,196.86},{-1840.96,128.3},{-1859.88,81.49},{-1861.03,72.53},{-1866.49,62.4},
             {-1891.65,4.17},{-1962.58,22.36},{-2050.08,39.47},{-2119.37,47.02},
             {-2160.06,46.81},{-2219.52,46.51},{-2367.71,45.0},{-2507.34,57.08},
@@ -78,20 +81,16 @@ bool City::inCampus(V p,double margin)const{
         if(area.contains(p)&&(margin==0||(area.closest(p)-p).size2()>=margin*margin))return true;
     }
     for(const auto& c:cuts){
-        const V d=p-c.center;
-        if(d.size2()>6400.)continue;
-        const V axis=right(c.angle);
-        if(std::abs(d.dot(axis))<=c.half+c.slope-margin&&std::abs(d.dot(axis.cw()))<=c.w-margin)return true;
+        if(c.contains(p,margin))return true;
     }
     return false;
 }
 bool City::inCampusAt(V p,double h)const{
     if(!inCampus(p)||!std::isfinite(h))return false;
     for(const auto& c:cuts){
-        const V d=p-c.center;
-        if(d.size2()>6400.)continue;
-        const V axis=right(c.angle);
-        if(std::abs(d.dot(axis))<c.half&&std::abs(d.dot(axis.cw()))<=c.w&&h>-.93)return false;
+        if(h<=-.93||(p-c.center).size2()>6400.)continue;
+        const V q=c.local(p);
+        if(std::abs(q.x)<c.half&&std::abs(q.z)<=c.w)return false;
     }
     return true;
 }
@@ -127,7 +126,9 @@ const std::vector<Obstacle>& City::query(V p)const{
     return it==grid.end()?empty:it->second;
 }
 bool City::load(const uint8_t* data,size_t size){
-    if(size<8||std::memcmp(data,"NL12",4)!=0)return false;
+    if(size<8)return false;
+    bool profiled=std::memcmp(data,"NL13",4)==0;
+    if(!profiled&&std::memcmp(data,"NL12",4)!=0)return false;
     *this=City{};
     Reader r{data+4,size-4};
     auto indexArea=[&](const Area& a,int kind,int idx,double pad=0.0){if(a.pts.size()>=3)add(a.bounds.low,a.bounds.high,pad,kind,idx);};
@@ -143,7 +144,12 @@ bool City::load(const uint8_t* data,size_t size){
     for(int j=0;j<(int)ponds.size();++j){ponds[j]=r.shape();indexArea(ponds[j],3,j);}
     sports.resize(r.count());
     for(int j=0;j<(int)sports.size();++j){sports[j]=r.shape();indexArea(sports[j],4,j);}
-    cuts.resize(r.count());for(auto& c:cuts)c={r.point(),r.number(),r.number(),r.number(),r.number(),r.number()};
+    cuts.resize(r.count());
+    for(auto& c:cuts){
+        c.center=r.point();c.angle=r.number();c.half=r.number();
+        c.slope=r.number();c.w=r.number();c.depth=r.number();
+        if(c.half<.1||c.slope<.1||c.w<.1||c.depth<.1)return false;
+    }
     steps.resize(r.count());
     for(int j=0;j<(int)steps.size();++j){steps[j]={r.shape(),r.number()};indexArea(steps[j].area,5,j);}
     decks.resize(r.count());
@@ -165,6 +171,21 @@ bool City::load(const uint8_t* data,size_t size){
     for(size_t j=1;j<line.size();j++)chain[j]=chain[j-1]+(line[j]-line[j-1]).len();
     stations.resize(r.count());for(auto& s:stations)s={r.str(),r.point(),r.number(),r.number()};
     for(auto& path:paths){path.resize(r.count());for(auto& a:path)a={r.point(),r.number(),0};}
+    if(profiled){
+        const int n=r.count();if(n>int(cuts.size()))return false;
+        for(int j=0;j<n;++j){
+            int id=r.count(),type=r.count(),num=r.count();
+            if(!r.good||id>=int(cuts.size())||cuts[id].form||type<1||type>2||num<2||num>8192)return false;
+            auto& c=cuts[id];c.form=type;c.sections.reserve(num);
+            for(int k=0;k<num;++k){
+                TunnelPoint v{r.number(),r.point(),r.number(),r.number()};
+                if(!r.good||(k&&v.s-c.sections.back().s<.001)||std::abs(v.h)>(c.depth+.5)||
+                   (v.p-c.center).size2()>6100.)return false;
+                c.sections.push_back(v);
+            }
+            if(std::abs(c.sections.front().s+c.end())>.001||std::abs(c.sections.back().s-c.end())>.001)return false;
+        }
+    }
     if(!r.good||r.left!=0||roads.empty()||blocks.empty())return false;
     buildPerimeter();
     buildTicketBanks();
@@ -204,7 +225,7 @@ Floor City::ground(V p,double oldH,double climb)const{
     for(int i=0;i<(int)cuts.size();i++){
         const auto& c=cuts[i];V x=p-c.center;
         if(x.size2()>6000.)continue;
-        double u=x.dot(right(c.angle)),v=x.dot(right(c.angle).cw());
+        const V q=c.local(p);double u=q.x,v=q.z;
         if(std::abs(v)>c.w+.005||std::abs(u)>c.half+c.slope)continue;
         if(std::abs(u)<c.half&&oldH>-.93)continue;
         f.h=c.level(u)+.026;f.tunnel=i;f.wet=false;return f;
@@ -223,10 +244,25 @@ bool City::resolve(V& p,double h,double radius,double tall,double lastH)const{
                 V q=b.outline.closest(p);V dr=p-q;
                 bool inside=b.outline.contains(p);
                 if(!inside&&dr.size2()>=radius*radius)continue;
-                V normal=dr.size2()<1e-12?V{1,0}:dr.unit();
+                V normal=dr.unit();
+                if(dr.size2()<1e-12){
+                    // A saved position or a landing may be exactly on an
+                    // edge. Use the outward edge normal, even on a corner.
+                    normal={};inside=false;
+                    V a=b.outline.pts.back();
+                    for(V end:b.outline.pts){
+                        if((end-a).size2()>1e-12&&(onLine(q,a,end)-q).size2()<1e-12){
+                            V n=(end-a).cw().unit();
+                            if(b.outline.contains((a+end)*.5+n*.00001))n=n*-1.;
+                            normal+=n;
+                        }
+                        a=end;
+                    }
+                    normal=normal.size2()>1e-12?normal.unit():V{1.,0.};
+                }
                 p=q+normal*(inside? -radius-.0001:radius+.0001);hit=true;
             }else if(item.kind==8){
-                // The rail sits on the surface deck over all three tunnels.
+                // The rail sits on the surface deck over the tunnels.
                 // Underground movement sees the existing tunnel ceiling.
                 if(h>=1.995||h< -1.85||h+tall< -1.29)continue;
                 const auto& rail=fences[item.index];
@@ -245,7 +281,7 @@ bool City::resolve(V& p,double h,double radius,double tall,double lastH)const{
         }
         for(const auto& c:cuts){
             V v=p-c.center;if(v.size2()>6400.)continue;
-            const V ax=right(c.angle),az=ax.cw();double u=v.dot(ax),z=v.dot(az);
+            V ax;const V q=c.local(p,&ax),az=ax.cw();double u=q.x,z=q.z;
             const double a=std::abs(u),b=std::abs(z);
             if(a>c.half+c.slope+.1||b>c.w+radius+.28)continue;
             const double track=c.level(u);
@@ -261,6 +297,54 @@ bool City::resolve(V& p,double h,double radius,double tall,double lastH)const{
     }
     return hit;
 }
+Pose City::tunnelEye(Pose aim,Pose desired,int passage)const{
+    // Clip the range of possible boom pitches to the visible opening, not
+    // to a fixed world altitude. The sky above a ramp is completely open.
+    if(passage<0||passage>=int(cuts.size()))return desired;
+    const Cut& c=cuts[passage];
+    V d=desired.p-aim.p;
+    const double span=d.len();
+    if(span<.01)return desired;
+    int n=std::max(3,int(std::ceil(span/.154)));
+    double low=-1000.,high=1000.,length=1.;
+    for(int j=1;j<=n;++j){
+        const double f=double(j)/n;
+        const V p=aim.p+d*f;
+        const V q=c.local(p);
+        const double u=std::abs(q.x);
+        bool covered=u<c.half+.61;
+        bool open=u>=c.end();
+        double floor=open?.055:c.level(q.x)+.028;
+        double roof=covered?-1.04:(c.stairs()&&u<c.end()+.71?2.58:100.);
+        if(!open&&std::abs(q.z)>c.w-.22){
+            if(covered||c.stairs()||aim.h+(desired.h-aim.h)*f<1.31){
+                length=std::max(.009,(double(j)-1.33)/n);break;
+            }
+            floor=1.16;
+        }
+        const double lo=std::max(low,(floor+.324-aim.h)/f);
+        const double hi=std::min(high,(roof-aim.h)/f);
+        if(lo>hi){
+            length=std::max(.009,(double(j)-1.33)/n);break;
+        }
+        low=lo;high=hi;
+    }
+    return {aim.p+d*length,aim.h+clamp(desired.h-aim.h,low,high)*length,desired.ang};
+}
+bool City::covered(Pose p)const{
+    for(auto item:query(p.p))if(item.kind==1){
+        const auto& b=blocks[item.index];
+        if(b.bottom>p.h+1.36&&b.bottom<p.h+38.&&b.outline.contains(p.p))return true;
+    }
+    for(const auto& c:cuts){
+        if((p.p-c.center).size2()>6400.)continue;
+        const auto q=c.local(p.p);
+        if(std::abs(q.z)>c.w)continue;
+        if(std::abs(q.x)<c.half&&p.h<-.93)return true;
+        if(c.stairs()&&std::abs(q.x)>=c.half&&std::abs(q.x)<c.end()+.4&&p.h<1.8)return true;
+    }
+    return false;
+}
 double City::cameraFraction(Pose start,Pose end,double minD)const{
     V d=end.p-start.p;double len=std::hypot(d.len(),end.h-start.h);
     if(len<.08)return 1;
@@ -269,9 +353,11 @@ double City::cameraFraction(Pose start,Pose end,double minD)const{
         double t=double(j)/n; V p=start.p+d*t;double h=mix(start.h,end.h,t);
         bool hit=blocked(p,h-.047,.108,.095);
         if(!hit)for(const auto& c:cuts){
-            V q=p-c.center;
-            if(q.size2()>4800)continue;
-            if(std::abs(q.dot(right(c.angle)))<c.half+.45&&std::abs(q.dot(right(c.angle).cw()))<c.w+.19&&h>=-.84&&h<.09)hit=true;
+            if((p-c.center).size2()>4800.)continue;
+            const V q=c.local(p);
+            if(std::abs(q.x)<c.half+.45&&std::abs(q.z)<c.w+.19&&h>=-.84&&h<.09)hit=true;
+            if(c.stairs()&&std::abs(q.x)>c.half-.16&&std::abs(q.x)<c.end()+.6&&
+               std::abs(q.z)<=c.w+.41&&h>2.82&&h<3.54)hit=true;
         }
         if(hit)return clamp(t-.16/len,minD/len,1.);
     }

@@ -28,7 +28,7 @@ if(page==ENLPage::TransitCard){
     word(TEXT("交通卡"),x+77,y+179,18,Ivory,true);
     word(TEXT("游戏余额  /  元"),x+21,y+223,15,Pale);
     word(FString::Printf(TEXT("%d.00"),pass.balance),x+18,y+269,40,pass.funded()?White:0xff8d79,true,0,1,false,182);
-    word(FString::Printf(TEXT("每程 %d 元  ·  出站扣费"),pass.fare),x+21,y+329,15,Pale,false,0,1,false,186.);
+    word(roam?FString(TEXT("漫游免票  ·  自动开闸")):FString::Printf(TEXT("每程 %d 元  ·  出站扣费"),pass.fare),x+21,y+329,15,Pale,false,0,1,false,186.);
     token(x+237,y+172,7.,(pass.journeys+8)%51);
     word(TEXT("仅限游戏内使用"),x+310,y+337,14,Ice,true,.5);
     word(pass.inside()?TEXT("当前行程"):TEXT("最近行程"),x,y+402,19,Ivory,true);
@@ -37,9 +37,9 @@ if(page==ENLPage::TransitCard){
         pass.journeys?M->TripStation(pass.lastOrigin)+TEXT("    →    ")+M->TripStation(pass.lastExit):FString(TEXT("暂无乘车记录"));
     word(route,x,y+443,20,Ice,true,0,1.,false,412.);
     line(x,y+477,x+412,y+477,Pale,1.,.23);
-    word(!pass.funded()?TEXT("余额不足，请先模拟充值。"):here?TEXT("站在闸机前，按 F 刷码。"):M->bRide?TEXT("换乘保留本次行程，出站时再刷码。"):TEXT("靠近站厅闸机可直接按 F 刷码。"),
+    word(roam?TEXT("所有通道自动开放，可选刷码体验。"):!pass.funded()?TEXT("余额不足，请先模拟充值。"):here?TEXT("站在闸机前，按 F 刷码。"):M->bRide?TEXT("换乘保留本次行程，出站时再刷码。"):TEXT("靠近站厅闸机可直接按 F 刷码。"),
          x,y+508,17,pass.funded()?Pale:0xff927f,false,0,1.,false,412.);
-    if(here&&pass.funded()&&!pass.live()){
+    if(here&&(roam||pass.funded())&&!pass.live()){
         button(59,x,y+542,200,53,pass.inside()?TEXT("刷码出站"):TEXT("刷码进站"),TEXT("F"),true);
         button(58,x+212,y+542,200,53,TEXT("充值 20 元"),TEXT("R"));
     }else button(58,x,y+542,412,53,TEXT("模拟充值    +20 元"),TEXT("R"),!pass.funded());

@@ -1,0 +1,107 @@
+[CmdletBinding()]
+param(
+ [ValidateSet('Smoke','Full','Access','Posts','Academy','Roam','Architecture','Passages','Activities','Impacts','Film')][string]$Suite='Smoke',
+ [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Take=('qa-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff')),
+ [string]$Directory='artifacts/Windows',
+ [switch]$Inspect
+)
+$ErrorActionPreference='Stop'
+$root=Split-Path -Parent $PSScriptRoot
+Set-Location -LiteralPath $root
+$folder=(Resolve-Path -LiteralPath $Directory).Path
+if(!$folder.StartsWith((Join-Path $root 'artifacts\'),[StringComparison]::OrdinalIgnoreCase)){
+ throw 'Use a packaged build under artifacts.'
+}
+$exe=Join-Path $folder 'Ningliu.exe'
+if(!(Test-Path -LiteralPath $exe -PathType Leaf)){throw "No Windows bootstrap at $exe"}
+$log=Join-Path $root ".work/ue-logs/native-$Take.log"
+$shots='title,student,cabin,doors,platform,exit,gate,garage-clean,swimview,photo,shutter,memories'
+$out=Join-Path $root "Review/Native-$Take"
+$x=1280;$y=720;$limit=240000
+$extra='-NingVerify -NingHold=24'
+if($Suite -eq 'Full'){
+ $x=1600;$y=900
+ $shots='title,student,profile,intro,cabin,front,s8,doors,platform,stairs,lobby,exit,metromark-clean,metronight-clean,xie,gate,garage-clean,bloom-clean,shangwide-clean,librarywide-clean,oldgate-clean,north-clean,sunset-clean,qixwide-clean,bus,car,bike,rack,bikes,shared,scan,empty,unlock,low,lost,rental,pushside,towmap,maproute,roammap,swim,swimside-clean,swimfront-clean,swimidle,photo,shutter,memories,album,story,help,phone,pause,roam,rain,dusk,night,weather,continue,confirm,driver,swimview,flowers,admin,tunnel,lake,west,library,swimcycle00,swimcycle02,swimcycle04,swimcycle06,swimcycle08,swimcycle10,swimcycle12,swimcycle14,swimview-clean,swimcycle01,swimcycle03,swimcycle05,swimcycle07,swimcycle09,swimcycle11,swimcycle13,swimcycle15'
+}
+if($Suite -eq 'Access'){
+ $x=1600;$y=900
+ $shots='turnwide,turnauto,turntap,turnopen,turnleave,turnentry,turnwrong,turneast,fence,fencedusk,guard,guardold,guardnine,guardback,checkpoint,checkbike,noleave,permit,handoff,pushpass,rush,rushdone,challengemenu,card,topup,map,roammap,shutter,memories,stopline,lanes,laneview,lanenight,findparking,parkedbike,parkedshared'
+}
+if($Suite -eq 'Posts'){
+ $x=1440;$y=900
+ $shots='inspect0,inspect1,inspect2,inspect3,inspect4,inspect5,inspect6,inspect7,inspect8,inspect9,inspect10,inspect11,inspect12,inspect13,inspect14,inspect15,inspect16,inspect17,inspect18,outpost0,outpost1,outpost2,outpost3,outpost4,outpost5,outpost6,outpost7,outpost8,outpost9,outpost10,outpost11,outpost12,outpost13,outpost14,outpost15,outpost16,outpost17,outpost18,bay0,bay1,bay2,bay3,bay4,bay5,bay6,bay7,bay8,bay9,bay10,bay11,bay12,bay13,bay14,bay15,bay16,bay18,shutter,memories'
+}
+if($Suite -eq 'Academy'){
+ $x=1600;$y=900
+ $shots='study0room,study3room,study2room,study1room,study4room,study5room,study0,study0hallfp,study0hall,study0lift,study0stairfp,study0stairsturnfp,study0highwindow,study0board,study0seat,study0seatfpslide,study3seat,study0slidesdimnight,studyguide,study0menu,study4menu,study0liftmenu,study3menu,study0doorfar,study0door,study1doorfar,study1door,study1,study2doorfar,study2door,study2,study3doorfar,study3door,study3,study4doorfar,study4door,study4,study5doorfar,study5door,study5,study5seat,study5seatfp,study1roomrear,study2roomrear,study0roomnight,study0roomnightdark,study0roomnightdimslide,study3roomslide,study1seatfp,study0hallfp-clean,study1roomrear-clean,study2roomrear-clean,study3roomslide-clean,study4room-clean,study5room-clean,study0seatfpslide-clean,study0stairsturnfp-clean,study0highwindow-clean,shutter,memories'
+}
+if($Suite -eq 'Roam'){
+ $x=1600;$y=900
+ $shots='roam,roammap,freegate,takeoff,fly,nightfly,beyond,leanstraight,leanright,leanleft,leanrightcoast,leanrightside,leanleftfront,leanrightfp,leanleftsharedgirl,leanrightsharedgirl,leanrightsharedgirlfp,leanrightsharedgirlfront,leanright-clean,leanleftsharedgirl-clean,leanrightfront-clean,slipwait,slipready,slipcaught,slipdeny,slipgogirl,throwroute,throwedge,throwcharge,throwgirl,throwair,throwairgirl,throwland,throwout,throwair-clean,shutter,memories'
+}
+if($Suite -eq 'Architecture'){
+ $x=1600;$y=900
+ $shots='valley,valleyold,valleycross,valleyair,valleyroof,valleydusk,valleyavenue,valleywalk,valleyhall,centraldrive,centralroof,centralshops,centralmarket,gym,gymwide,gymroof,gymdoors,gyminside,gymcourt,gymbleachers,gym7,gymannex,gymrear,gymnight,gymbleachersnight,valley-clean,valleyroof-clean,valleywalk-clean,gym-clean,gymroof-clean,gymwide-clean,gymbleachers-clean,gyminside-clean,gymannex-clean,centraldrive-clean,centralmarket-clean,shutter,memories'
+}
+if($Suite -eq 'Passages'){
+ $x=1600;$y=900
+ $shots='wcstairs,wcstep,wcwalk,wcexit,wcair,wcabove,wcstreets,wceast,wcroad,wccurve,wcunder,wcportal,wcclimb,wcreverse,wccar,wcshuttlechase,wcdrivechase,wcbikechase,wcmap,wcstairs-clean,wcair-clean,wcwalk-clean,wcstep-clean,wccurve-clean,wcportal-clean,wcunder-clean,wcclimb-clean,wcshuttlechase-clean,wcbikechase-clean,shutter,memories'
+}
+if($Suite -eq 'Activities'){
+ $x=1600;$y=900
+ $shots='teacherdesk,teachernote,teachernotesigned,policedesk,policenote,conduct,holdwarn,stopped,strike,strikestumble,spar,sparhit,sparguard,sparfirst,sparwin,sparlose,spargirldodge,basket0,basket1,basketgirl2,basket3,basket4,basketnight5,help,aerial48,basketgirl1-clean,basket2-clean,basket4-clean,sparhit-clean,teacherdesk-clean,policenote-clean,aerial00,aerial27,shutter,memories'
+}
+if($Suite -eq 'Impacts'){
+ $x=1600;$y=900
+ $shots='impacttree0,impacttree1,impacttree2,impacttree3,impacttreegirlother2,impacttreegirlslow1,impacttreelate2,impacttreefirst0,impactpoledusk1,impactpole2,impactpolecar1,impactwalktree1,impactwalkblock0,impactwalkwall2,impactcarblock0,impactcarwall1,impactwall0,impactwallgirl2,impactwallbus1,impacttreerain3,impactrail0,impactblockslide0,impactblockcarrainslide0,impactwalkblock1,impactwalkblock2,impactwalkblock3,impactwalkblockother0,impactblockbus1,impactblockcar2,impactblockgirl3,impacttree0-clean,impacttreegirlother2-clean,impactwalktree1-clean,impactwall0-clean,impactcarblock0-clean,impactblockslide0-clean,shutter,memories'
+}
+if($Suite -eq 'Film'){
+ $x=1920;$y=1080;$shots='title';$limit=1200000
+ $extra='-NingFilm -NoVSync'
+ $out=Join-Path $root ".work/frames-$Take"
+}
+if(!$Inspect){
+if((Test-Path -LiteralPath $out) -or (Test-Path -LiteralPath $log)){throw 'Take name in use. Select a new take name.'}
+[void](New-Item -ItemType Directory -Path $out)
+[void](New-Item -ItemType Directory -Path (Split-Path -Parent $log) -Force)
+$opts="-unattended -RenderOffscreen -NoSplash -NoLoadingScreen -NoCrashDialog -NoAnalytics -NoSendReports -NoSound -ResX=$x -ResY=$y -windowed -ForceRes -NoScreenMessages -NingTest -NingShots=$shots "+'-NingDir="'+$out+'" -abslog="'+$log+'" '+$extra
+$proc=Start-Process -FilePath $exe -ArgumentList $opts -WorkingDirectory $folder -PassThru -WindowStyle Hidden
+Write-Output "Test $Take, $Suite, pid $($proc.Id)"
+if(!$proc.WaitForExit($limit)){throw "Test is still running, inspect $log"}
+if($proc.ExitCode -ne 0){throw "Test exit $($proc.ExitCode), inspect $log"}
+}
+if(!(Test-Path -LiteralPath $log)){throw 'No player log was created.'}
+$content=[IO.File]::ReadAllText($log)
+# UE probes for optional developer profiler DLLs on startup. Keep all other
+# loader diagnostics visible, including any missing game resources.
+$diagnostics=$content -replace "(?m)^LogWindows: Failed to load '(aqProf|VtuneApi|VtuneApi32e|WinPixGpuCapturer)\.dll' \(GetLastError=126\)\r?$",""
+if($diagnostics -match 'N219 VERIFY BAD|Fatal error|: Error:|Ensure condition failed|Failed to load|N219 missing'){
+ throw "Review the errors in $log"
+}
+$captures=@(Get-ChildItem -LiteralPath $out -File -Filter '*.png')
+if($Suite -eq 'Film'){
+ foreach($required in @("N219 FILM ramp end","N219 CUE contact 2241 kind=1","N219 CUE spar","swish=1")){
+   if(!$content.Contains($required)){throw "Missing gameplay cue $required"}
+ }
+ if($captures.Count -ne 4500 -or !$content.Contains('N219 FILM COMPLETE 4500 frames at 30 fps')){throw 'Missing film frames.'}
+ Write-Output "To encode use tools/film-encode.ps1 -Take $Take"
+}else{
+ $names=$shots.Split(',')
+ foreach($name in $names){
+   $file=Get-Item -LiteralPath (Join-Path $out "$name.png")
+   if($file.Length -lt 8000){throw "Missing capture $name"}
+ }
+ if($captures.Count -ne $names.Length -or !$content.Contains("N219 REVIEW COMPLETE $($names.Length) captures")){throw 'Missing captures.'}
+ if($content -notmatch 'N219 VERIFY DONE (\d+) checks 0 errors (\d+) simulation frames'){throw 'No verification summary.'}
+ if([int]$Matches[1] -lt 1184 -or [int]$Matches[2] -lt 130354){throw 'Some tests have not run.'}
+ Write-Output $Matches[0]
+ if(!$content.Contains('N219 VERIFY physical contacts=20')){throw 'Missing contact tests.'}
+ if(!$content.Contains('N219 VERIFY activities=2 records=2 isolated=1')){throw 'Missing activity checks.'}
+ if(!$content.Contains('N219 VERIFY turn and bank 12 combinations')){throw 'Missing steering checks.'}
+ if(!$content.Contains('N219 VERIFY audio=34 storage=isolated')){throw 'Missing sound or storage check.'}
+ if(!$content.Contains('N219 VERIFY classroom floors=33 rooms=234 seated=6')){throw 'Missing classroom checks.'}
+ if(!$content.Contains('N219 PARKING posts=18 bays=36 shared=50 private=2')){throw 'Missing gate parking.'}
+ if(!$content.Contains('N219 ACCESS 266 fence spans 19 posts 12 fare lanes')){throw 'Missing station or campus fixtures.'}
+ if($content -notmatch 'N219 VERIFY gallery reopened 1 screenshots and 49 aerials'){throw 'Gallery check failed.'}
+}
+Write-Output "Verified $($captures.Count) images. $out"

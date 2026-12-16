@@ -63,8 +63,11 @@ void RepeatAccess(FNLScene& scene,const FAccessGeometry& model,const TCHAR* kind
 }
 void AccessFence(FNLScene& scene,const nl::City& city){
     // Masonry plinth and granite cap, blue-green pickets, gate-side inlays.
-    FAccessGeometry base,panel,pier,terminal;
-    base.Box(0,-.522,0,3.003,1.72,.263,0xe2ebf4);
+    FAccessGeometry base,panel,pier,terminal,foundation;
+    // Only extend the foot into water or earth. Tunnel caps are .45 m
+    // thick and should have smooth ceilings throughout the clearance.
+    base.Box(0,.039,0,3.003,.598,.263,0xe2ebf4);
+    foundation.Box(0,-.821,0,3.003,1.122,.263,0xe2ebf4);
     base.Box(0,.10,0,3.004,.054,.283,0xbdc9dc);
     panel.Box(0,.33,0,3.005,.034,.284,0x505c61);
     panel.Box(0,.383,0,3.008,.075,.31,0xc1bdb0);
@@ -78,7 +81,7 @@ void AccessFence(FNLScene& scene,const nl::City& city){
             panel.Box(x,.601,0,.06,.047,.059,0x446661);
         }
     }
-    pier.Box(0,.157,0,.308,3.164,.313,0xbeb9aa);
+    pier.Box(0,.7395,0,.308,1.999,.313,0xbeb9aa);
     pier.Box(0,1.781,0,.342,.12,.342,0xd3cfc0);
     pier.Box(0,1.879,0,.318,.081,.316,0x455d64);
     pier.Box(0,1.951,0,.4,.083,.402,0xe2d9c7);
@@ -94,7 +97,7 @@ void AccessFence(FNLScene& scene,const nl::City& city){
     terminal.Box(0,1.948,0,.451,.14,.444,0xe0d6c4);
     terminal.Box(0,1.13,0,.364,1.14,.361,0x224453);
     terminal.Box(0,1.61,0,.373,.044,.372,0xe4bf78);
-    TArray<FTransform> sections,piers,ends;
+    TArray<FTransform> sections,piers,ends,footings;
     for(const auto& f:city.fences){
         const auto axis=f.b-f.a;
         const double length=axis.len();
@@ -103,12 +106,16 @@ void AccessFence(FNLScene& scene,const nl::City& city){
         for(int j=0;j<count;++j){
             const auto p=f.a+axis*((j+.5)/count);
             sections.Emplace(rot,scene.World(p,0.),FVector(1.,length/(3.*count),1.));
+            bool slab=false;
+            for(const nl::Cut& cut:city.cuts)if(cut.contains(p,-2.)){slab=true;break;}
+            if(!slab)footings.Add(sections.Last());
             if(j>0||!f.start)piers.Emplace(rot,scene.World(f.a+axis*(double(j)/count),0.));
         }
         if(f.start)ends.Emplace(rot,scene.World(f.a,0.));
         if(f.end)ends.Emplace(rot,scene.World(f.b,0.));
     }
     RepeatAccess(scene,base,TEXT("slabs"),sections,66000);
+    RepeatAccess(scene,foundation,TEXT("slabs"),footings,52000);
     RepeatAccess(scene,panel,TEXT("solid"),sections,39000);
     RepeatAccess(scene,pier,TEXT("solid"),piers,54000);
     RepeatAccess(scene,terminal,TEXT("solid"),ends,58000);
@@ -318,17 +325,19 @@ void FNLScene::BuildAccess(const nl::City& City){
     UE_LOG(LogTemp,Display,TEXT("N219 ACCESS %d fence spans %d posts %d fare lanes"),
         int(City.fences.size()),int(City.guards.size()),FareLanes.Num());
 }
-void FNLScene::AnimateAccess(const nl::Run& Sim,nl::Pose Focus,double Time,bool ShowGuards,int Inspection){
+void FNLScene::AnimateAccess(const nl::Run& Sim,nl::Pose Focus,double Time,bool ShowGuards,int Inspection,int Timing){
     const auto& pass=Sim.metro;
     for(int i=0;i<FareLanes.Num();++i){
         auto& part=FareLanes[i];
         const bool on=pass.bank==i/3&&pass.lane==i%3-1;
-        const double open=on?pass.slide:0.;
+        const auto& bank=Sim.city->gates[i/3];
+        const double near=std::max(std::abs(bank.depth(Focus.p)),std::max(std::abs(bank.across(Focus.p))-2.4,std::abs(Focus.h-bank.level)));
+        const double open=pass.express?nl::ease((5.2-near)/3.7):on?pass.slide:0.;
         if(std::abs(open-part.Openness)>.0001){
             for(auto* wing:part.Wings)wing->SetRelativeScale3D(FVector(1.,part.Width*(1.-.961*open),1.));
             part.Openness=open;
         }
-        const uint32 lamp=!on||pass.phase==nl::MetroPass::Closing?0xff5644:
+        const uint32 lamp=pass.express?(on&&pass.phase==nl::MetroPass::Checking?0xffcf39:0x31ffac):!on||pass.phase==nl::MetroPass::Closing?0xff5644:
             pass.phase==nl::MetroPass::Open?0x31ffac:0xffcf39;
         if(part.LastColor!=lamp){
             part.Signal->SetVectorParameterValue(TEXT("Tint"),Color(lamp));
@@ -337,22 +346,34 @@ void FNLScene::AnimateAccess(const nl::Run& Sim,nl::Pose Focus,double Time,bool 
     }
     const auto& city=*Sim.city;
     int used=0;
+    OfficerIds.Reset();
     if(ShowGuards)for(int index=0;index<int(city.guards.size())&&used<Officers.Num();++index){
         const auto& post=city.guards[index];
         const auto delta=Focus.p-post.stand;
         if(delta.size2()>102.*102.)continue;
-        auto& r=Officers[used++];
+        OfficerIds.Add(index);auto& r=Officers[used++];
         r.Show(true);r.TogglePart(TEXT("bag"),false);r.TogglePart(TEXT("glasses"),false);
         const bool close=delta.size2()<18.*18.&&std::abs(Focus.h)<2.;
+        const bool timing=index==Timing&&Inspection!=index;
+        const auto watch=Sim.watch(index);
+        const double distract=timing?watch.away:0.;
+        const double awaySign=post.across(post.stand)<0.?-1.:1.;
         const double angle=Inspection==index?city.inspectionAxis(post,Focus.p).yaw():
                            close?delta.yaw():(post.center-post.stand).yaw();
-        r.Pose({post.stand,city.ground(post.stand).h+.026,angle});
+        r.Pose({post.stand,city.ground(post.stand).h+.026,angle+awaySign*2.39*distract});
         r.Walk(0.,0.,Time+.43*index);
         const bool cycle=Sim.driving>=0&&Sim.cars[Sim.driving].type==nl::Type::Scooter;
         if(close&&cycle&&(city.checkpoint(Focus,9.)==index||Sim.escort==index)){
-            if(Sim.escort==index&&!Sim.forcing){
+            if(timing&&distract>.01){
+                r.Bone(TEXT("torso"),-.096*distract,0.,.241*distract*awaySign);
+                r.Bone(TEXT("head"),-.218*distract,0.,.395*distract*awaySign);
+                r.Bone(TEXT("upperArmR"),nl::mix(1.36,.583,distract),.22,.053);
+                r.Bone(TEXT("foreArmR"),nl::mix(1.32,1.91,distract),.074,.53*distract);
+                r.Bone(TEXT("upperArmL"),.39,-.135,.04);
+                r.Bone(TEXT("foreArmL"),1.48,-.13,.31);
+            }else if(Sim.escort==index&&!Sim.forcing&&!Sim.slipping){
                 r.Bone(TEXT("upperArmL"),.38,-1.23,.21);r.Bone(TEXT("foreArmL"),.48,-.15);
-            }else{
+            }else if(!Sim.slipping){
                 r.Bone(TEXT("upperArmR"),1.36,.23,-.06);
                 r.Bone(TEXT("foreArmR"),1.32,.03,Sim.forcing?.23*std::sin(Time*12.):-.08);
                 r.Bone(TEXT("upperArmL"),.3,-.25,.03);r.Bone(TEXT("foreArmL"),1.63,.02,.57);

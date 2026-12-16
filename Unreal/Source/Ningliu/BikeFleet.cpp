@@ -164,7 +164,7 @@ int BikeFleet::normalizeCampus(Run& sim){
 }
 bool BikeFleet::allowed(const Run& sim,int id)const{
     if(!valid(id))return false;
-    if(recovering(id)||id==sim.returnBike)return true;
+    if(sim.unrestricted||recovering(id)||id==sim.returnBike)return true;
     const auto& q=sim.cars[id].pose;
     return sim.city->inCampusAt(sim.player.p,sim.player.h)&&sim.city->scooterFits(q.p,q.ang,q.h);
 }
@@ -189,9 +189,9 @@ int BikeFleet::nearest(const Run& sim,int except)const{
     for(int i=0;i<int(slots.size());++i){
         if(i==except||i==own||!valid(i)||rented(i)||sim.cars[i].sunk)continue;
         // An unscanned flat battery is as selectable as a full one.
-        if(i==scanned&&charge(i)<=0)continue;
+        if(!sim.unrestricted&&i==scanned&&charge(i)<=0)continue;
         const auto& pos=sim.cars[i].pose;
-        if(!sim.city->scooterFits(pos.p,pos.ang,pos.h))continue;
+        if(!sim.unrestricted&&!sim.city->scooterFits(pos.p,pos.ang,pos.h))continue;
         const double d=(pos.p-sim.focus().p).size2()+std::abs(pos.h-sim.focus().h)*4.;
         if(d<best){id=i;best=d;}
     }
@@ -199,6 +199,7 @@ int BikeFleet::nearest(const Run& sim,int except)const{
 }
 V BikeFleet::goal(const Run& sim)const{
     if(sim.driving!=own)return sim.cars[own].pose.p;
+    if(stage==2&&wallRoute)return wallGoal.p;
     return stage==2?gate:rack;
 }
 bool BikeFleet::legal(const Run& sim)const{
@@ -216,13 +217,13 @@ bool BikeFleet::legal(const Run& sim)const{
 bool BikeFleet::bring(Run& sim,int id,double yaw){
     if(!valid(id)||rented(id)||sim.driving>=0||sim.inWater||!sim.onFloor)return false;
     if(id==own&&onQuest())return false;
-    if(!sim.city->inCampusAt(sim.player.p,sim.player.h))return false;
+    if(!sim.unrestricted&&!sim.city->inCampusAt(sim.player.p,sim.player.h))return false;
     for(double d:{1.39,1.78,2.25}){
         for(double off:{0.,.62,-.62,1.24,-1.24,1.86,-1.86,2.48,-2.48,halfTurn}){
             const auto p=sim.player.p+front(yaw+off)*d;
             auto floor=sim.city->ground(p,sim.player.h,.58);
             if(std::abs(floor.h-sim.player.h)>.47||floor.platform||floor.track)continue;
-            if(!canStand(sim,id,p,yaw,floor.h)||sim.city->fenceBetween(sim.player.p,p,floor.h))continue;
+            if(!canStand(sim,id,p,yaw,floor.h,sim.unrestricted)||sim.city->fenceBetween(sim.player.p,p,floor.h))continue;
             parked(sim.cars[id],{p,floor.h,turn(yaw)});
             return true;
         }
@@ -240,7 +241,7 @@ bool BikeFleet::tow(Run& sim){
                 (sim.focus().p-p).size2()<1.65||!canStand(sim,own,p,a,floor.h,true))continue;
             if(!canStand(sim,own,p+front(a)*1.4,a,floor.h,true))continue;
             parked(sim.cars[own],{p,floor.h,a});
-            stage=1;risk=0;grace=0;nextCheck=75.;event=5;
+            toss={};wallRoute=false;stage=1;risk=0;grace=0;nextCheck=75.;event=5;
             return true;
         }
     }
@@ -250,8 +251,9 @@ const char* BikeFleet::mount(Run& sim,int id){
     if(!inRange(sim,id))return "locate";
     if(rented(id))return "inUse";
     if(!allowed(sim,id))return "campusOnly";
-    if(id!=own&&scanned!=id){pending=id;return "needScan";}
-    if(id!=own&&charge(id)<=0.)return "emptyBike";
+    if(!sim.unrestricted&&id!=own&&scanned!=id){pending=id;return "needScan";}
+    if(!sim.unrestricted&&id!=own&&charge(id)<=0.)return "emptyBike";
+    if(sim.unrestricted){slots[id].battery=100.;if(id!=own)scanned=id;}
     sim.driving=id;sim.walking={};sim.motion=sim.lift=0;sim.inWater=false;sim.onFloor=true;
     auto& v=sim.cars[id];v.braking=false;
     pending=-1;previous=id;slots[id].ride=0;
@@ -266,7 +268,7 @@ const char* BikeFleet::interact(Run& sim,int id){
     if(rented(id))return "inUse";
     if(!allowed(sim,id))return "campusOnly";
     if(!inRange(sim,id))return id==own&&stage==1?"towed":"locate";
-    if(id!=own&&scanned!=id){pending=id;scanned=-1;return "needScan";}
+    if(!sim.unrestricted&&id!=own&&scanned!=id){pending=id;scanned=-1;return "needScan";}
     return mount(sim,id);
 }
 const char* BikeFleet::choose(Run& sim,int kind,bool summon,double yaw){
@@ -287,7 +289,7 @@ const char* BikeFleet::choose(Run& sim,int kind,bool summon,double yaw){
     }
     const int id=kind==0?own:nearest(sim,kind==3?scanned:-1);
     if(id<0)return "none";
-    if(!recovering(id)&&sim.returnBike!=id&&!sim.city->inCampusAt(sim.player.p,sim.player.h))return "campusOnly";
+    if(!sim.unrestricted&&!recovering(id)&&sim.returnBike!=id&&!sim.city->inCampusAt(sim.player.p,sim.player.h))return "campusOnly";
     if(!inRange(sim,id)){
         if(id==own&&onQuest())return stage==1?"towed":"locate";
         if(!summon){
@@ -312,7 +314,10 @@ void BikeFleet::departed(Run& sim,int id){
     if(!valid(id))return;
     sim.clearEscort();
     pending=scanned=-1;
-    if(sim.returnBike==id){cancelEntry(sim);event=13;return;}
+    if(sim.returnBike==id){
+        if(!sim.unrestricted){cancelEntry(sim);event=13;return;}
+        sim.returnBike=sim.returnPost=-1;
+    }
     auto& v=sim.cars[id];
     if(v.sunk)parked(v,v.home);
     else stopBike(v);
@@ -320,7 +325,7 @@ void BikeFleet::departed(Run& sim,int id){
     if(id==own){
         if(stage==3&&(v.pose.p-rack).size2()<=25.&&sim.city->inCampusAt(v.pose.p,v.pose.h)){
             stage=4;event=8;grace=150.;risk=0;v.home=v.pose;
-        }else if(!onQuest()){
+        }else if(!onQuest()&&!sim.unrestricted){
             bool safe=legal(sim);
             event=safe?10:9;risk=0;nextCheck=75.;
             if(safe)v.home=v.pose;
@@ -328,22 +333,25 @@ void BikeFleet::departed(Run& sim,int id){
     }
 }
 #include "BikeEntry.inl"
+#include "ReturnPlay.inl"
 void BikeFleet::before(Run& sim,Commands& keys){
+    if(toss.active()){keys={};keys.brake=true;}
     keys.walkRecovery=crossing(sim);
     if(!valid(sim.driving))return;
     auto& v=sim.cars[sim.driving];
-    if(sim.forcing&&sim.escort>=0&&sim.escort<int(sim.city->guards.size())){
+    if((sim.forcing||sim.slipping)&&sim.escort>=0&&sim.escort<int(sim.city->guards.size())){
         const auto& post=sim.city->guards[sim.escort];
         if(!keys.brake&&keys.throttle>=0){
             keys.throttle=1.;
             if(std::abs(keys.steer)<.05)keys.steer=clamp(turn((post.out*(-sim.escortSide)).yaw()-v.pose.ang)*1.8,-1.,1.);
         }
-        keys.speedLimit=5.2;
+        keys.speedLimit=sim.forcing?5.2:1.85;
+        if(sim.slipping)limitPush(v);
     }else if(pushing(sim)){
         limitPush(v);
         keys.speedLimit=1.85;
         keys.sprint=false;
-    }else if(sim.driving!=own&&charge(sim.driving)<=0.){
+    }else if(!sim.unrestricted&&sim.driving!=own&&charge(sim.driving)<=0.){
         keys.throttle=0;keys.brake=true;
     }
 }
@@ -393,6 +401,7 @@ void BikeFleet::replenish(Run& sim){
 }
 void BikeFleet::tick(Run& sim,double dt,bool away){
     if(dt<=0||slots.empty())return;
+    if(toss.active())advanceToss(sim,dt);
     if(previous>=0&&previous!=sim.driving)departed(sim,previous);
     previous=valid(sim.driving)?sim.driving:-1;
     if(valid(sim.returnBike)&&sim.driving!=sim.returnBike&&(away||sim.driving>=0||!inRange(sim,sim.returnBike)))cancelEntry(sim);
@@ -405,6 +414,16 @@ void BikeFleet::tick(Run& sim,double dt,bool away){
         auto& v=sim.cars[id];auto& b=slots[id];
         double amount=std::abs(v.speed)*dt;
         b.ride+=amount;
+        if(sim.unrestricted){
+            b.battery=100.;
+            if(id==own&&stage==2&&sim.escort<0&&sim.city->scooterFits(v.pose.p,v.pose.ang,v.pose.h)){
+                stage=3;event=7;
+            }
+            if(sim.returnBike==id&&sim.escort<0&&sim.returnPost>=0){
+                const auto& post=sim.city->guards[sim.returnPost];
+                if(post.depth(v.pose.p)<-.9||!post.nearby(v.pose.p,8.2))sim.returnBike=sim.returnPost=-1;
+            }
+        }
         if(crossing(sim)){
             if(!sim.forcing)limitPush(v);
             bool atPost=sim.escort>=0&&sim.escort<int(sim.city->guards.size());
@@ -412,29 +431,29 @@ void BikeFleet::tick(Run& sim,double dt,bool away){
                 const auto& post=sim.city->guards[sim.escort];
                 const double progress=post.depth(v.pose.p)*sim.escortSide;
                 const bool clear=!v.sunk&&!v.air&&sim.city->scooterFits(v.pose.p,v.pose.ang,v.pose.h);
-                const bool passed=post.internal()?progress< -2.95:clear&&progress<0.;
+                const bool passed=post.internal()?progress< -2.95:sim.unrestricted?progress< -1.16:clear&&progress<0.;
                 if(passed){
                     if(sim.forcing){++sim.breaches;event=11;}
                     else event=12;
                     if(!post.internal()){
-                        if(id==own&&stage==2){stage=3;if(!sim.forcing)event=7;}
+                        if(id==own&&stage==2){stage=3;wallRoute=false;if(!sim.forcing)event=sim.slipping?15:7;}
                         if(sim.returnBike==id){sim.returnBike=sim.returnPost=-1;grace=40.;}
                         v.home=v.pose;
                     }
                     sim.clearEscort();
-                }else if(!post.nearby(v.pose.p,8.2)||(sim.forcing&&(sim.rushLeft-=dt)<=0.)){
+                }else if(!post.nearby(v.pose.p,8.2)||((sim.forcing||sim.slipping)&&(sim.rushLeft-=dt)<=0.)){
                     sim.clearEscort();
                 }
             }
-        }else if(id!=own){
+        }else if(!sim.unrestricted&&id!=own){
             double was=b.battery;
             b.battery=std::max(0.,b.battery-amount/40.);
             if(was>8.&&b.battery<=8.)event=3;
             if(was>0.&&b.battery<=0.)event=4;
-        }else b.battery=std::max(1.,b.battery-amount/260.);
+        }else if(!sim.unrestricted)b.battery=std::max(1.,b.battery-amount/260.);
     }else if(sim.driving<0&&sim.cars[own].sunk)parked(sim.cars[own],sim.cars[own].home);
     grace=std::max(0.,grace-dt);
-    if(sim.driving!=own&&!onQuest()&&sim.returnBike!=own){
+    if(!sim.unrestricted&&sim.driving!=own&&!onQuest()&&sim.returnBike!=own){
         auto& b=slots[own];
         if(legal(sim)){
             risk=0;
@@ -475,7 +494,7 @@ void BikeFleet::tick(Run& sim,double dt,bool away){
             v.pose={ahead,floor.h,a};
             v.vel=f*speed;v.speed=speed;v.steer=k*.24;
             v.spin=turn(v.spin+stride/v.radius());v.braking=target<speed;
-            v.roll=mix(v.roll,-.095*k,1.-std::exp(-dt*4.2));
+            v.roll=mix(v.roll,riderBank(k*1.48,speed),1.-std::exp(-dt*6.7));
             b.battery=std::max(0.,b.battery-stride/40.);b.ride+=stride;
             ok=true;break;
         }

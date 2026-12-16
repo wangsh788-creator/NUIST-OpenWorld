@@ -53,11 +53,7 @@ struct Area {
 };
 struct Solid {Area outline;double top=0,bottom=0;};
 struct Pole {V p;double r,top,bottom;};
-struct Cut {
-    V center;
-    double angle,half,slope,w,depth;
-    double level(double u)const{return .046-depth*ease((half+slope-std::abs(u))/slope);}
-};
+#include "TunnelProfile.inl"
 struct Deck {V start;double h0;V end;double h1,width;};
 struct Step { Area area;double h;};
 struct Road {std::vector<V> points;double width=0;std::string name,kind,id;};
@@ -103,6 +99,7 @@ struct TicketBank {
     static bool allowed(int lane,int dir){return lane==0||lane==dir;}
 };
 class City {
+    friend struct ImpactSweep; // Reuse the padded spatial grid for continuous collision tests.
     using Hash=std::unordered_map<uint64_t,std::vector<Obstacle>>;
     Hash grid;
     void buildPerimeter();
@@ -115,6 +112,8 @@ public:
     std::vector<Entrance> entrances;
     std::vector<TicketBank> gates;
     std::vector<GuardPost> guards;
+    // Append new posts after these rather than reassigning saved escort IDs.
+    static constexpr int oldGatePost=17,valleyPost=18;
     int checkpoint(Pose p,double reach=7.)const;
     V inspectionAxis(const GuardPost& post,V approach)const;
     std::vector<Pole> poles;
@@ -135,6 +134,12 @@ public:
     // road directly above them. The map-only overload includes the tunnels.
     bool inCampus(V p,double margin=0)const;
     bool inCampusAt(V p,double h)const;
+    bool stairAccess(V p,double h)const{
+        for(const auto& c:cuts)if(c.stairs()&&c.contains(p)){
+            if(h<-.93||std::abs(c.local(p).x)>=c.half)return true;
+        }
+        return false;
+    }
     bool busFits(V p,double yaw,double h=std::numeric_limits<double>::quiet_NaN())const;
     bool scooterFits(V p,double yaw,double h)const;
     bool fenceBetween(V a,V b,double h)const;
@@ -144,9 +149,17 @@ public:
     Floor ground(V p,double oldH=.045,double climb=.55)const;
     bool resolve(V& p,double height,double radius,double tall,double lastH=0)const;
     bool blocked(V p,double h,double r,double tall)const{const V a=p;return resolve(p,h,r,tall,h)&&(p-a).size2()>.0000002;}
+    Pose tunnelEye(Pose aim,Pose desired,int passage)const;
+    bool covered(Pose p)const;
     double cameraFraction(Pose from,Pose to,double minD=.1)const;
     Pose rail(double distance,int direction=1)const;
 };
+// Unreal's positive roll tilts the up vector towards the rider's right.
+// Use signed lateral acceleration so the lean follows the arc even while
+// rolling backwards. Steering at rest turns the fork without tipping the bike.
+inline double riderBank(double yawRate,double forwardSpeed){
+    return clamp(std::atan(.055*yawRate*forwardSpeed),-.45,.45);
+}
 enum class Type:int {Sedan=0,Shuttle=1,Scooter=2};
 struct Vehicle {
     Type type=Type::Sedan;
@@ -186,7 +199,8 @@ struct MetroPass {
     int bank=-1,lane=0,dir=0,event=None;
     State phase=Idle;
     double time=0,slide=0;
-    bool crossed=false,blocked=false;
+    bool crossed=false,blocked=false,express=false; // Transient, never encoded with a journey.
+    void observe(const City& city,const Pose& player);
     bool inside()const{return origin>=0;}
     bool live()const{return phase!=Idle;}
     void shut();
@@ -196,21 +210,44 @@ struct MetroPass {
     void constrain(const City& city,const Pose& previous,Pose& player);
     bool validFor(const City& city,const Pose& player)const;
 };
+// Per-post idle animation and skill window. One simulation clock drives
+// both the guard's pose and the decision, including at low frame rates.
+struct Watch {
+    double cycle=0,away=0;
+    static constexpr double start=.672,finish=.909;
+    bool gap()const{return cycle>=start&&cycle<=finish;}
+};
+enum class ImpactKind {None,Tree,Pole,Wall,Building,Fence,Vehicle};
+struct ImpactContact {
+    ImpactKind kind=ImpactKind::None;
+    V point,normal; // Surface position and unit normal pointing back toward the mover.
+    double height=0,speed=0,scrape=0; // World metres, incoming normal and tangent speeds (m/s).
+};
 struct Run {
     const City* city=nullptr;
     Pose player{{-1170.5,464.5},.05,-1.39};
     V walking;
     double lift=0,cadence=0,motion=0,metres=0,driven=0,skytime=16*60+32,clockRate=.1;
     double impact=0;
-    bool onFloor=true,inWater=false,enteredWater=false,busBoundary=false,bikeBoundary=false;
+    ImpactContact contact; // Strongest impact of this tick, transient like 'impact'.
+    bool onFloor=true,inWater=false,enteredWater=false,stairBoundary=false,busBoundary=false,bikeBoundary=false;
     MetroPass metro;
+    bool unrestricted=false; // Only the disposable F5 copy opts in.
+    void enableRoam(){unrestricted=metro.express=true;metro.shut();metro.blocked=false;metro.event=MetroPass::None;clearEscort();}
     // A temporary escort is bound to one gate and direction, not a permit.
     int guardStop=-1,escort=-1,escortSide=0;
     // A sandbox handoff is confined to a single, short entrance apron.
     int returnPost=-1,returnBike=-1,breaches=0;
-    bool forcing=false;
-    double rushLeft=0;
-    void clearEscort(){escort=-1;escortSide=0;forcing=false;rushLeft=0;}
+    bool forcing=false,slipping=false;
+    double rushLeft=0,duty=0,attention=0;
+    int alerted=-1;
+    Watch watch(int post)const{
+        const double loop=7.8+.48*(post%4);
+        const double t=std::fmod(duty/loop+.38196601125*post,1.);
+        const bool held=alerted==post&&attention>0.;
+        return {held?0.:t,held?0.:ease((t-.586)/.085)*ease((.995-t)/.085)};
+    }
+    void clearEscort(){escort=-1;escortSide=0;forcing=slipping=false;rushLeft=0;}
     int driving=-1;
     std::vector<Vehicle> cars;
     explicit Run(const City& town);

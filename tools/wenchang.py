@@ -1,0 +1,285 @@
+"""Wenchang underpasses, south of Wende. East is +x, south +z.
+The OSM service ways have layer=-1, as does the footway. The former
+drawing ran the service road across Pancheng Xinjie at grade. Use a
+survey-relative design with two different deck profiles. Samples below
+are the single source for meshes, travel height, collision and routing.
+"""
+import math,bisect
+from math import sin,cos,pi,hypot,atan2
+from shapely.geometry import Polygon,LineString,Point
+from geometry import xz,pair,plus
+CX,CZ,A=-1740.955,384.16,-.146019
+TREAD=.354
+RISE=.165
+FLIGHT=12*TREAD
+MIDDLE=1.74
+LOW=.78
+HIGH=.69
+RAMP=LOW+2*FLIGHT+MIDDLE+HIGH
+HALF=10.66
+WIDTH=2.84
+SY=-3.26
+L=18.1
+R=39.4
+LANE=4.47
+DIP=4.78
+ELEV=.046
+XING='1057158537'
+STAIR='1498513300'
+REPLACED={XING,'1057158535','1057158536',STAIR}
+def uv(x,y):return xz(CX,CZ,A,x,y)
+# Tangents in local metres. A reverse bend opens into a straight
+# sightline under the road, and a second turn runs south of Wende.
+control=[(-66,-.94,.018),(-50,-.56,.098),(-35,3.82,.485),(-23,9.84,.434),
+    (-10,13.65,.136),(0,15.13,.215),(10,19.36,.716),(18,29.4,1.72),
+    (27,43.45,1.13),(38,51.56,.38),(53,53.,-.04),(73,49.,-.16)]
+def hermite(x):
+    for (a,y0,m0),(b,y1,m1) in zip(control,control[1:]):
+        if x<=b+.001:
+            h=b-a
+            t=max(0.,min((x-a)/h,1.))
+            return y0+(y1-y0)*t*t*(3-2*t)+h*(t*(1-t)**2*m0-t*t*(1-t)*m1)
+    return control[-1][1]
+# Convert the curve to distance measured from the boulevard. Resample at
+# exact portal sections so that curbs and bridge fascia share vertices.
+source=[]
+lengths=[]
+for i in range(-660,731):
+    q=uv(i*.1,hermite(i*.1))
+    lengths.append(0. if not source else lengths[-1]+math.dist(q,source[-1]))
+    source.append(q)
+lengths=[s-lengths[660] for s in lengths]
+def mid(s):
+    i=bisect.bisect_right(lengths,s)
+    t=(s-lengths[i-1])/(lengths[i]-lengths[i-1])
+    return tuple(a+(b-a)*t for a,b in zip(source[i-1],source[i]))
+def path(s,r=0):
+    x,z=mid(s);a,b=mid(s-.23);u,v=mid(s+.23)
+    ang=atan2(v-b,u-a)
+    return x-r*sin(ang),z+r*cos(ang),ang
+def height(s):
+    t=max(0,min(1,(abs(s)-L)/R))
+    return ELEV-DIP*(1-t*t*(3-2*t))
+def mark(s,r,h):
+    x,z,a=path(s,r)
+    return x,h,z
+def stair(s,r=0):return uv(s,r+SY)
+def stairpoint(s,r,h):return pair(stair(s,r),h)
+def interval(a,b,n):return [a+(b-a)*i/n for i in range(n+1)]
+POSITIONS=sorted(set(round(v,4) for v in interval(-L,L,48)+interval(L,L+R,56)+interval(-L-R,-L,56)))
+def drives():
+    # The public driveways terminate on the surface. The two subterranean
+    # links pass below their fences, with a separate rise and separate exits.
+    pts=[path(s)[:2] for s in POSITIONS[::4]]
+    a=HALF+RAMP
+    west=[uv(-63.,-1.),pts[0]]
+    east=[pts[-1],uv(47.,52.75),uv(56.,52.45),uv(66.,50.11),uv(78.,47.2),uv(87.,45.94)]
+    return [
+        ('1057158536',west,7.94,'','service'),
+        (XING,pts,8.86,'文畅隧道','service'),
+        ('1057158535',east,8.88,'','service'),
+        (STAIR,[stair(-a),stair(-HALF),stair(0),stair(HALF),stair(a)],5.58,'文畅人行通道','steps'),
+        ('wenchang-walk-west',[uv(-62,-1.),uv(-53,-5.21),uv(-37,-5.72),stair(-a)],4.83,'','footway'),
+        ('wenchang-walk-east',[stair(a),uv(23.3,SY),uv(26.3,SY),uv(28.5,-22.)],3.45,'','footway'),
+        ('wenchang-gate-east',[uv(-3.49,-22.),uv(21.61,-22.)],7.15,'','service'),
+        ('wenchang-gate-west',[uv(-3.49,-22.),uv(-22.,-22.),uv(-28.1,-18.63),uv(-31.3,-12.7),
+                 uv(-34.4,-10.74),uv(-50.,-10.78),uv(-57.8,-9.11),uv(-61.83,-6.84),uv(-63.,-1.)],6.78,'','service')]
+def profile(city,key,cx,cz,a,half,slope,w,d,points):
+    i=len(city.D['tunnels'])
+    city.D['tunnels'].append([round(cx,4),round(cz,4),round(a,7),round(half,4),round(slope,4),w,d])
+    city.D.setdefault('profiles',[]).append({'index':i,'type':key,
+        'samples':[[round(k,6) for k in q] for q in points]})
+def shaft(city):
+    seq=[(s,*path(s),height(s)) for s in POSITIONS]
+    profile(city,'drive',*path(0),L,R,LANE,DIP,seq)
+    def band(r,vs):
+        return Polygon([path(s,-r)[:2] for s in vs]+[path(s,r)[:2] for s in reversed(vs)])
+    deck=band(LANE+.12,[s for s in POSITIONS if abs(s)<=L])
+    ditch=band(LANE,POSITIONS)
+    assert ditch.is_valid and deck.is_valid
+    city.tunholes.append(ditch);city.tunTop.append(deck)
+    city.po('文畅隧道',*path(0)[:2],'tunnel',path(0)[2]+pi/2)
+    # Cover slab, aggregate walls, joint lines and a matte ceiling.
+    rock=city.m.at(CX,CZ,'cement');slab=city.m.at(CX,CZ)
+    glow=city.m.at(CX,CZ,'glow')
+    road=city.m.at(CX,CZ,'tarmac')
+    metal=city.m.at(CX,CZ,'metal')
+    city.m.at(CX,CZ,'grass').floor(deck,.011,0xbfffa1,12.5)
+    for i,(s,t) in enumerate(zip(POSITIONS,POSITIONS[1:])):
+        covered=abs((s+t)/2)<L
+        h,k=height(s),height(t)
+        j=(s+t)*.5
+        def surface(batch,left,right,up,col,tex=1):
+            batch.quad(mark(s,left,h+up),mark(s,right,h+up),mark(t,right,k+up),mark(t,left,k+up),col,
+                       (s/tex,left/tex,s/tex,right/tex,t/tex,right/tex,t/tex,left/tex))
+        def wall(batch,r,lo,hi,col):
+            p=[mark(s,r,lo[0]),mark(s,r,hi[0]),mark(t,r,hi[1]),mark(t,r,lo[1])]
+            if r<0:p.reverse()
+            batch.quad(*p,col,(s/4,lo[0]/4,s/4,hi[0]/4,t/4,hi[1]/4,t/4,lo[1]/4))
+        surface(road,-LANE,LANE,0,0xa9b4bd if covered else 0xe4e5e6,5.1)
+        for r in (-.123,.123):surface(slab,r-.043,r+.043,.013,0xffc554)
+        if covered:
+            slab.quad(mark(s,-LANE,-.613),mark(t,-LANE,-.613),mark(t,LANE,-.613),mark(s,LANE,-.613),0x707980)
+        for side in (-1,1):
+            r=LANE*side
+            top=-.59 if covered else .37
+            wall(rock,r,(h-.04,k-.04),(top,top),0xc4ccd0 if covered else 0xd6d7d3)
+            wall(slab,r*.997,(h,k),(h+.36,k+.36),0x425769)
+            wall(slab,r*.996,(h+.39,k+.39),(h+.48,k+.48),0x237797)
+            if h< -1.46 and k< -1.46:
+                for dy,y,col in [(1.08,.29,0x207b98),(1.43,.052,0x7fcadc)]:
+                    wall(slab,r*.996,(h+dy,k+dy),(h+dy+y,k+dy+y),col)
+                if i%3==0:
+                    metal.rod(mark(s,r*.992,h+.23),mark(s,r*.992,top-.05),.018,0x708187,sides=4)
+            if not covered:
+                for up,rad,colour in [(.34,.138,0xabbabc),(.75,.026,0x778f99),(1.17,.044,0x627681)]:
+                    metal.rod(mark(s,r,up),mark(t,r,up),rad,colour,sides=5)
+                if i%2==0:metal.rod(mark(s,r,.33),mark(s,r,1.193),.049,0x4c6c80,sides=5)
+            for offset,width,level,col in [(.29,.257,.12,0xabb1b7),(.53,.13,.016,0xfaf6e3)]:
+                edge=r-side*offset
+                surface(slab,edge-width*.5,edge+width*.5,level,col)
+            wall(slab,r-side*.418,(h,k),(h+.13,k+.13),0x68717a)
+            if i%4==0:
+                slab.rod(mark(s,r*.959,h+.28),mark(t,r*.959,k+.28),.052,0xffb326,sides=5)
+            if not covered:continue
+            metal.rod(mark(s,side*2.64,-.684),mark(t,side*2.64,-.684),.089,0x4d5e6d,sides=5)
+            if i%8<5:
+                glow.rod(mark(s,side*2.64,-.767),mark(t,side*2.64,-.767),.092,0xffefc8,sides=6)
+            if i%6==0:
+                metal.rod(mark(s,r,-.79),mark(s,r*.944,-.62),.12,0x475766,sides=4)
+            # Repeated directional chevron panels in the buried section.
+            if i%8==0:
+                for dz in (-1.,1.):
+                    slab.rod(mark(j,r*.974,h+2.26),mark(j-side*.48,r*.974,h+2.26+dz*.31),.091,0xffcb44,sides=4)
+    # Entry portals, height band, arrows and lighting.
+    for side in (-1.,1.):
+        station=side*L
+        x,z,yaw=path(station)
+        slab.cube(x,-.21,z,.54,.846,LANE*2+.59,0x6b747b,yaw,True)
+        for n in range(-7,8):
+            a,y,b=mark(station+side*.288,.59*n,-.53)
+            slab.cube(a,y,b,.043,.155,.594,0xffc450 if n%2 else 0x303941,yaw,True)
+        x,z,_=path(station+side*.311)
+        city.sign(('中苑' if side==1 else '东苑')+' · 文畅隧道',x,-.087,z,4.13,.625,yaw-side*pi/2,'road','CENTRAL' if side==1 else 'EAST')
+        for r in (-LANE,LANE):
+            a,y,b=mark(station,r,-2.24)
+            slab.cube(a,y,b,.74,5.23,.31,0xb7bebe,yaw,True)
+            glow.rod(mark(station+side*.409,r,-.46),mark(station+side*.409,r,-4.23),.059,0xffeccd,sides=6)
+        for q in (31.5,49.9):
+            s=q*side
+            r=-side*1.94
+            def pt(delta,offset):
+                v=s+delta*side
+                return mark(v,r+offset,height(v)+.029)
+            slab.rod(pt(1.,0),pt(-1.26,0),.115,0xffffff,sides=4)
+            for t in (-.61,.61):slab.rod(pt(.07,t),pt(-1.26,0),.109,0xffffff,sides=4)
+
+
+def stairs(city):
+    gap=city.rectangle(*stair(0),2*(HALF+RAMP),2*WIDTH,A)
+    deck=city.rectangle(*stair(0),2*HALF,2*(WIDTH+.22),A)
+    city.tunholes.append(gap);city.tunTop.append(deck)
+    wall=city.m.at(CX,CZ,'solid')
+    trim=city.m.at(CX,CZ)
+    stone=city.m.at(CX,CZ,'slabs')
+    rail=city.m.at(CX,CZ,'metal')
+    glow=city.m.at(CX,CZ,'glow')
+    t=stairpoint
+    zero=ELEV-24*RISE
+    city.po('文畅人行通道',*stair(0),'tunnel',A+pi/2)
+    # Store the risers explicitly. Each interval owns the height immediately
+    # to its right. The horizontal rectangles are also the rendered treads.
+    runs=[(HALF,HALF+LOW,zero,False)]
+    for j in range(2):
+        start=HALF+LOW+j*(FLIGHT+MIDDLE)
+        for i in range(12):
+            runs.append((start+i*TREAD,start+(i+1)*TREAD,zero+(1+i+12*j)*RISE,True))
+        runs.append((start+FLIGHT,start+FLIGHT+(MIDDLE if j==0 else HIGH),zero+12*(j+1)*RISE,False))
+    sections=[(-b,-a,h) for a,b,h,k in runs[::-1]]+[(-HALF,HALF,zero)]+[(a,b,h) for a,b,h,k in runs]
+    samples=[(a,*stair(a),A,h) for a,b,h in sections]
+    samples.append((HALF+RAMP,*stair(HALF+RAMP),A,ELEV))
+    profile(city,'stairs',*stair(0),A,HALF,RAMP,WIDTH,24*RISE,samples)
+    def cube(obj,s,r,y,w,d,h,col):
+        x,z=stair(s,r)
+        obj.cube(x,y,z,w,h,d,col,A,True)
+    cube(trim,0,0,-.261,2*HALF,2*WIDTH+.5,.51,0x798791)
+    city.m.at(CX,CZ,'grass').floor(deck,.011,0xbfffa1,12.5)
+    # Warm tiles and a continuous blue wall datum along the corridor.
+    stone.floor(deck,zero,0xd3cbbf,2.13)
+    for r in (-1,1):
+        cube(trim,0,r*1.92,zero+.002,2*HALF,.283,.016,0x6b8490)
+        cube(trim,0,r*.063,zero+.009,2*HALF,.052,.01,0xdfbd76)
+        cube(wall,0,r*(WIDTH+.115),(zero-.29)*.5,2*HALF,.26,-zero-.09,0xe1e3df)
+        cube(trim,0,r*(WIDTH-.025),zero+.24,2*HALF,.068,.5,0x445b69)
+        cube(trim,0,r*(WIDTH-.02),zero+1.423,2*HALF,.07,.241,0x176785)
+        cube(trim,0,r*(WIDTH-.023),zero+1.627,2*HALF,.07,.052,0x52b4b7)
+        for k in range(-7,8):
+            cube(rail,k*1.42,r*(WIDTH-.035),zero*.5,.042,.036,-zero-.03,0x829ca7)
+        for k in (-7.55,-2.6,2.6,7.55):
+            cube(trim,k,r*(WIDTH-.104),zero+2.14,2.32,.112,.881,0x293b4b)
+            u,v=stair(k,r*(WIDTH-.183))
+            city.sign('往中苑' if r==1 else '往东苑',u,zero+2.14,v,2.21,.748,A+(pi if r==1 else 0),'road',
+                      'CENTRAL CAMPUS' if r==1 else 'EAST CAMPUS')
+    for k in range(-4,5):
+        cube(rail,k*2.4,0,-.519,.348,4.9,.136,0x304552)
+        cube(glow,k*2.4,0,-.598,.182,4.41,.033,0xfff3d5)
+    for sign in [-1.,1.]:
+        for i,(a,b,h,step) in enumerate(runs):
+            y=(a+b)*.5*sign
+            l=b-a
+            p=city.rectangle(*stair(y),l+.001,2*WIDTH,A)
+            stone.floor(p,h,0xd0cec8 if step else 0xaaa99d,1.954)
+            if step:
+                cube(trim,sign*a,0,h-.084,.018,WIDTH*2,.168,0x93999b)
+                cube(trim,sign*(a+.046),0,h+.008,.051,WIDTH*2-.32,.012,0x404d54)
+                cube(trim,sign*(a+.098),0,h+.01,.029,WIDTH*2-.32,.012,0xf3e7c2)
+            else:
+                for d in (-.089,.089):cube(trim,y+d,0,h+.005,.127,WIDTH*2-.48,.018,0xeabe6f)
+            for side in (-1,1):
+                r=side*(WIDTH+.114)
+                cube(wall,y,r,(h+.4)*.5,l+.002,.32,.55-h,0xd7d7d3)
+                cube(trim,y,r,.425,l+.012,.385,.152,0x526a79)
+                if step:cube(trim,y,r-side*.183,h+.148,l+.001,.055,.315,0x39647b)
+        for side in (-1,1):
+            r=(WIDTH-.196)*side
+            for j in (0,1):
+                a=HALF+LOW+j*(FLIGHT+MIDDLE)
+                h=zero+j*12*RISE
+                for dh in (.935,.63):
+                    rail.rod(t(a*sign,r,h+dh),t((a+FLIGHT)*sign,r,h+12*RISE+dh),.039,0xbbc2c5,sides=7)
+                    rail.rod(t((a+FLIGHT)*sign,r,h+12*RISE+dh),
+                             t((a+FLIGHT+(MIDDLE if j==0 else .431))*sign,r,h+12*RISE+dh),.039,0xbbc2c5,sides=7)
+                for k in (0,3,6,9,12):
+                    p=(a+k*TREAD)*sign
+                    rail.rod(t(p,r,h+k*RISE),t(p,r,h+k*RISE+.941),.038,0x718591,sides=6)
+            for i in range(9):
+                p=sign*(HALF+RAMP*i/8.)
+                cube(rail,p,side*(WIDTH+.105),.795,.066,.067,.713,0x326676)
+            for dh in (.681,1.11):
+                rail.rod(t(sign*HALF,side*(WIDTH+.105),dh),t(sign*(HALF+RAMP),side*(WIDTH+.105),dh),
+                         .041,0x245667,sides=6)
+        # A continuous standing-seam rain canopy and illuminated blade signs.
+        for k in range(5):
+            s=sign*(HALF+RAMP*k/4.)
+            for r in (-WIDTH-.12,WIDTH+.12):
+                cube(rail,s,r,1.68,.158,.179,2.616,0x426075)
+                cube(trim,s,r,2.77,.265,.274,.373,0xd1dcdd)
+                cube(rail,s,r,3.,.86,.332,.117,0x568496)
+            cube(rail,s,0,3.158,.162,2*WIDTH+.93,.178,0xe2e5e4)
+            cube(glow,s,0,3.037,.083,3.97,.065,0xfff3d5)
+        for k in range(-6,7):
+            r=k*.521
+            cube(trim,sign*(HALF+RAMP*.5),r,3.37-abs(r)*.05,RAMP+1.02,.526,.135,0x53788d if k%3==0 else 0x759dab)
+            cube(trim,sign*(HALF+RAMP*.5),r-.253,3.446-abs(r)*.05,RAMP+1.02,.043,.086,0xa6c2c9)
+        s=sign*(HALF+RAMP+.429)
+        cube(trim,s,0,2.871,.21,6.86,.833,0x164a68)
+        cube(glow,s+sign*.11,0,3.215,.04,6.78,.047,0x8ce3df)
+        x,z=stair(s+sign*.124)
+        city.sign('文畅通道 · 行人楼梯',x,2.852,z,4.04,.599,A-sign*pi/2,'road','WENCHANG   /   PEDESTRIANS')
+        s=sign*(HALF+.148)
+        cube(trim,s,0,-.334,.315,WIDTH*2+.34,.732,0x174863)
+        x,z=stair(s+.171*sign)
+        city.sign('中苑' if sign>0 else '东苑',x,-.328,z,2.37,.546,A-sign*pi/2,'road','CENTRAL' if sign>0 else 'EAST')
+def bake(city):
+    stairs(city)
+    shaft(city)

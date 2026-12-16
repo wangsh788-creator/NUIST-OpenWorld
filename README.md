@@ -1,22 +1,45 @@
-# 宁六路 219 号 · v0.1.0
+# 宁六路 219 号
 
-南京信息工程大学校园开放世界游戏，单机中文版。第一天，16:32 从 S8 线出发，赶在 17:30 前到气象楼南广场和室友合影。
+**南京信息工程大学校园开放世界**　·　Windows x64　·　Unreal Engine 5.9　·　中文单机
 
-**[下载 Windows 版 · 419 MiB](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.1.0/Ningliu219-v0.1.0-Win64.zip)**　·　[完整性校验](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.1.0/Ningliu219-v0.1.0-Win64.zip.sha256)　·　[90 秒实机演示](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.1.0/Ningliu219-v0.1.0.mp4)
+[**下载最新游戏**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/latest)　·　[全部版本](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases)　·　[按键说明](docs/Native.txt)　·　[编译游戏](docs/SourceBuild.md)　·　[校园影像集](docs/Aerials.md)
 
-将游戏完整解压到一个新的可写目录，双击 `宁六路219号/Ningliu.exe`。无需安装虚幻编辑器。打开「新生报到」开始剧情，按 F5 切换自由漫游。车门打开按 F 下车，按 J 自动走到闸机，按 F 刷码。按 K 找车、M 看地图、Tab 打开手机。[查看详细操作说明](docs/Native.txt)
+![下午的气象楼南广场，金色浑天仪背后是楼顶的白色雷达球](Review/gallery/qixwide-clean.webp)
 
-![校园实景](Play/art/LocalPhotos/27.jpg)
+16:32，S8 线的列车开向信息工程大学站。三位室友约你 17:30 在气象楼南广场合影。出站后往西走，可以从东苑南门进校。沿六合大道往北走，能看到九柱门。走错路也没关系，室友会等你。
 
-## 从源码启动
+## 开始游戏
 
-使用 Windows x64、Unreal Engine 5.9 和适配的 MSVC C++ 工具链。先在解压后的源码根目录运行下方命令，随后生成项目文件，编译 NingliuEditor 的 Development Editor / Win64 目标，打开 `Unreal/Ningliu.uproject` 运行。
+在发布页下载文件名以 `-Win64.zip` 结尾的游戏包，完整解压到可写目录，双击 `宁六路219号/Ningliu.exe`。请保留旁边的 `Engine` 和 `Ningliu` 文件夹。可以离线游玩，无需安装编辑器。
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\prepare-source.ps1
-```
+- **新生报到**　登记后按空格快进地铁，开门按 F 下车。按 J 走到闸机，按 F 刷码。按 M 找气象楼，到了广场先下车，靠近室友按 F，按 Enter 合影。
+- **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
+- **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 找教室，K 找电动车。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
 
-此标签保存第一版的 C++ 源码、场景数据及运行资源。安装包保留当时的原始字节，包含 13 张内置照片。源码准备脚本只复制这一版需要的 70 项资源。另有 [49 幅校园影像及原尺寸下载](docs/Aerials.md)。
+## v0.2.0 · 穿过中苑
 
-个人创作，地理、交通、剧情和校内管理均有艺术加工。原创程序采用 [MIT 许可](LICENSE)。地图数据来自 © OpenStreetMap contributors，依据 ODbL 提供。[素材、引擎与第三方许可](docs/Assets.txt)适用于本版本。历史包内关于「仅在本机使用」的文字记录了打包当时的状态，本次由作者公开。
+[Windows 游戏 · 446 MiB](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.2.0/Ningliu219-v0.2.0-Win64.zip)　·　[2 分 30 秒实机演示](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.2.0/Ningliu219-v0.2.0.mp4)　·　[离线导览与 152 张画面](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.2.0/Ningliu219-v0.2.0-Preview.zip)　·　[旧版 v0.1.0](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.1.0)
 
+| ![老校门](Review/gallery/oldgate-clean.webp) | ![气象谷入口](Review/gallery/valley-clean.webp) |
+| --- | --- |
+| 中苑老校门。这里是校内岗，南边还有一道外门。 | 过街到中国气象谷。沿步道穿过六栋楼之间的连廊。 |
+| ![文畅通道人行楼梯](Review/gallery/wcstairs-clean.webp) | ![车行弯道](Review/gallery/wccurve-clean.webp) |
+| 去文德楼南侧，步行走楼梯。 | 车行道从另一侧下坡，过 S 弯再爬坡。 |
+| ![投影课件](Review/gallery/study3roomslide-clean.webp) | ![体育馆主场](Review/gallery/gymbleachers-clean.webp) |
+| 六栋教学楼可进入。按 F 入座，按 G 翻页，L 关灯。 | 进主馆按 H 投篮，自由漫游按 U 开始对练。 |
+
+### 骑行、校门和互动
+
+- 骑车时 A 向左，D 向右。骑手随车身倾斜，速度和地面湿滑程度会影响转弯。树干、墙面和路灯都参与碰撞。
+- 主线中，主角的自有车没有通行证。共享车有校内通行权，外门仍需停好车再步行出校。被拖走的自有车有两条返校支线，在游戏提示变绿时按 X，或按 J 找到抛车点，蓄满力松开 G。
+- 自由漫游可以骑两种车双向过门、闯卡、飞行或传送。主线中动手需长按确认，松手可取消。冲突会触发校内处分或派出所笔录。人物、任务、通行规则与后果均为虚构设计。
+
+## 开发和影像
+
+[构建与独立测试](docs/SourceBuild.md)　·　[开发指南](docs/Development.md)　·　[校园地标](Models/Landmarks/README.md)　·　[场地资料与还原范围](docs/SiteNotes.md)　·　[文件校验](docs/Win64.sha256)
+
+`Unreal/Source/Ningliu` 是游戏代码。`Play` 存放模型、导航、贴图、音效与 49 张相册图片。`Models` 和 `tools` 包含场景生成脚本、地标模型和测试。室内布局与部分道路尺寸根据游戏玩法设计，场地资料页列出了参考来源和设计取舍。
+
+[49 张原尺寸航拍](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/aerial-v1)可单独下载，已移除定位和设备元数据。摄影作品按[影像使用说明](docs/Aerials.md)授权。原创程序采用 [MIT 许可证](LICENSE)。地图数据来自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，适用 ODbL 1.0。引擎、音频及其他组件详见[素材与许可](docs/Assets.txt)。
+
+本项目为个人创作，与学校和运营单位无隶属关系。

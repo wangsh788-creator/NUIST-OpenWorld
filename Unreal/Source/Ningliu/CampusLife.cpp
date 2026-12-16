@@ -381,9 +381,10 @@ bool CampusLife::placeOnRoute(const RouteState& state,double s,double side,doubl
         for(const Cut& cut:city_->cuts){
             const V from=p-cut.center;
             if(from.size2()>6700.)continue;
-            const V axis=right(cut.angle);
-            if(std::abs(direction.dot(axis))>.78&&std::abs(from.dot(axis.cw()))<cut.w&&
-               std::abs(from.dot(axis))<cut.half+cut.slope)hint=cut.level(from.dot(axis));
+            V axis;
+            const V q=cut.local(p,&axis);
+            if(std::abs(direction.dot(axis))>.78&&std::abs(q.z)<cut.w&&
+               std::abs(q.x)<cut.end())hint=cut.level(q.x);
         }
     }
     const LifeBody body=lifeBody(path.kind);
@@ -676,7 +677,18 @@ void CampusLife::plan(const Run& run,const LifeActor& actor,RouteState& s){
     if(!following)slowTo(speed*std::max(0.,encounter-.62));
 }
 
+void CampusLife::pauseActor(uint32_t id,double seconds){
+    for(size_t i=0;i<actors.size()&&i<state_.size();++i)if(actors[i].id==id){
+        if(actors[i].kind==LifeKind::Walker||actors[i].kind==LifeKind::Runner)
+            state_[i].interaction=std::max(state_[i].interaction,seconds);
+        break;
+    }
+}
 void CampusLife::advance(const Run& run,LifeActor& a,RouteState& s,double dt){
+    if(s.interaction>0.){
+        s.interaction=std::max(0.,s.interaction-dt);
+        s.nextLook=s.speedGoal=a.speed=0.;return;
+    }
     const Path& path=network_[s.path];
     const LifeBody body=lifeBody(a.kind);
     const bool ped=lifePed(a.kind);
@@ -795,6 +807,10 @@ void CampusLife::advance(const Run& run,LifeActor& a,RouteState& s,double dt){
                    city_->blocked(dest.p-endOffset,dest.h,body.radius,body.height))heading=dest.ang;
             }
             if(a.kind==LifeKind::Rider&&!city_->scooterFits(dest.p,heading,dest.h))heading=dest.ang;
+            if(a.kind==LifeKind::Rider){
+                const double yaw=turn(heading-a.pose.ang)/std::max(dt,.00001);
+                a.roll=mix(a.roll,riderBank(yaw,a.speed),1.-std::exp(-dt*7.1));
+            }
             a.spin=turn(a.spin+(backing?-dist:dist)/body.wheel);
         }else if(ped){
             a.gait=turn(a.gait+tau*dist/(a.kind==LifeKind::Runner?2.51:1.594));
@@ -810,6 +826,7 @@ void CampusLife::advance(const Run& run,LifeActor& a,RouteState& s,double dt){
         s.direction=-s.direction;s.side=-s.side;s.sideGoal=s.side;
         s.rest=a.kind==LifeKind::Rider?1.68:.84;s.blocked=0.;s.nextLook=0.;
     }
+    if(a.kind==LifeKind::Rider&&a.speed<.13)a.roll=approach(a.roll,0.,dt*3.21);
     a.braking=!ped&&(a.speed<.18||prevSpeed>a.speed+.001);
 }
 

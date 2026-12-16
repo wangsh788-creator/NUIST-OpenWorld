@@ -6,6 +6,13 @@
 #include "CampusLife.h"
 #include "Interior.h"
 #include "BikeFleet.h"
+#include "FreeTravel.h"
+#include "SportsHall.h"
+#include "CampusAction.h"
+#include "MeetingScene.h"
+#include "ImpactView.h"
+#include "CourtPlay.h"
+#include "TeachingScene.h"
 #include "Pathfinder.h"
 #include "NingliuMode.generated.h"
 
@@ -13,7 +20,7 @@ class SEditableTextBox;
 class SWidget;
 class ANingliuMode;
 struct FNLHotspot { FVector2D Pos,Size;int Value=0; };
-enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard };
+enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory };
 struct FNLStudent {
     FString Name=TEXT("林小满");
     int Gender=0,Jacket=0,Hair=0,Pants=0,Bag=0,College=0;
@@ -48,6 +55,48 @@ public:
     TUniquePtr<nl::CampusLife> Life;
     TUniquePtr<nl::Pathfinder> Navigator;
     nl::BikeFleet Bikes;
+    nl::FreeTravel Flight;
+    nl::TeachingPlan School;
+    FNLImpactView Bump;
+    nl::Action Action;
+    nl::ActionInput Gesture;
+    nl::Conduct Record;
+    FNLMeetingScene Meeting;
+    nl::CourtPlay Court;
+    UProceduralMeshComponent* CourtBall=nullptr;
+    bool bCourtHeld=false,bCourtTap=false;
+    void ToggleCourt();
+    void CourtTick(double Dt,nl::Commands& cmd);
+    void DrawCourt();
+    bool CourtCamera(double Dt);
+    FNLRig Partner;
+    void Practice(bool Restart=false);
+    void MeetInput(bool Advance,double Dt);
+    void AfterContact(double Dt);
+    bool ActionsAllowed()const;
+    void SampleContact(FNLRig& Rig,nl::Role Kind,uint32 Id,nl::Pose At);
+    void ActionPose(FNLRig& Rig,nl::Pose At,bool bOpponent=false);
+    void CastPartner();
+    FString RoleName(nl::Role Kind)const;
+    FNLSchoolScene Lessons;
+    bool bElevator=false,bTightCamera=false;
+    int GuidedRoom=-1;
+    double SchoolSeatTime=0.;
+    int SchoolDoor()const;
+    void EnterSchool(int Site);
+    void LeaveSchool(bool ToStreet=true);
+    void SchoolAction(int Code);
+    void SchoolCamera(double Dt);
+    void SchoolUpdate(double Dt,nl::Commands Cmd);
+    FString SchoolName(int Id=-1)const;
+    FString RoomLabel(int Id,bool Short=false)const;
+    FString SchoolHint()const;
+    bool bCarry=true;
+    void EnableFreedom();
+    void FreeWarp(nl::Pose Target,int Vehicle,bool Air=false);
+    void ToggleFlight();
+    void ResetChallenge();
+    void FreeAction(int Code);
     std::vector<nl::V> Route;
     nl::V RouteStart{},RouteGoal{};
     double RouteLength=0,RouteTime=-100,RouteHeight=0,RouteStartH=0;
@@ -63,7 +112,7 @@ public:
     FNLGoal Goal,Pin;
     double Seconds=0,PhaseSeconds=0,ToastTime=0,LastSave=0,WorldTime=0;
     double ViewYaw=0,ViewPitch=-.173,Zoom=1,ViewIdle=0,PhotoFov=62,KeyDelay=0;
-    double Weather=0,TargetWeather=0,AnnouncementTime=0,MapSize=1775,FootClock=0,ImpactDelay=0;
+    double Weather=0,TargetWeather=0,AnnouncementTime=0,MapSize=1775,FootClock=0;
     double DeltaFrame=.016,Passed=0,SoundVolume=.73,HintTime=0,LookStart=0;
     double RailPan=0,RailPitch=.04,CameraPulse=0,Probe=0;
     nl::V MapCenter{-1920,414},MapCursor{},CameraAt{};
@@ -78,7 +127,9 @@ public:
     TArray<FNLHotspot> Clicks;
     TArray<FString> TestShots,AlbumFiles;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> PersonalPhoto;
-    int AlbumTotal()const{return AlbumFiles.Num()+13;}
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> AerialPhoto;
+    static constexpr int AerialCount=49;
+    int AlbumTotal()const{return AlbumFiles.Num()+AerialCount;}
     FString PhotoDirectory()const;
     void SelectPhoto(int Which);
     void RefreshAlbum();
@@ -91,7 +142,7 @@ public:
     bool HasSavedJourney()const;
     void BeginJourney(bool bReplace);
     FString SaveText() const;
-    bool LoadText(const FString& Text);
+    bool LoadText(const FString& Text,bool bValidateOnly=false);
     bool Save(bool bFeedback=false);
     bool Resume();
     void Sandbox();
@@ -110,6 +161,9 @@ public:
     void ParkByGate();
     void Inspect(bool Confirm);
     void RushGate();
+    void SlipGate();
+    void FenceRoute();
+    void LiftBike(bool Release);
     void GateChallenge();
     FString GateName(int Index)const;
     FString TripStation(int Id)const;
@@ -142,7 +196,10 @@ public:
     static constexpr int FilmRate=30;
     void FilmTest();
     void AutomatedTest();
+    void LocationShot(const FString& Shot);
     void SetTestShot(const FString& Shot);
+    bool BeginImpact(int Vehicle,nl::ImpactKind Kind,int Sample=0,double Lead=1.8,double Sweep=0.);
+    void ImpactShot(const FString& Shot);
     void ToggleScreen();
     FString AreaName()const;
     FString Clock()const;

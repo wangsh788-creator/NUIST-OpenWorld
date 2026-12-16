@@ -10,11 +10,147 @@
 #include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
 
+#include "ImpactReview.inl"
+
 // Offscreen QA uses the same player, vehicle and train transitions. It never writes a story slot.
 void ANingliuMode::SetTestShot(const FString& Shot){
     Scenario=Shot;Person=FNLStudent{};bHasSave=false;bGuide=true;
     bPausedStory=false;Zoom=1;RailPan=0;RailPitch=.044;Weather=0;WeatherMode=0;
     Start(false);
+#include "ActionShots.inl"
+    if(Shot.StartsWith(TEXT("impact"))){ImpactShot(Shot);return;}
+    // Each still starts from the real walkable ground or the same flight
+    // controls used by the player. Eye angles follow the local street axes.
+    if(Shot.StartsWith(TEXT("valley"))||Shot.StartsWith(TEXT("central"))||Shot.StartsWith(TEXT("gym"))||Shot.StartsWith(TEXT("wc"))){
+        LocationShot(Shot);return;
+    }
+    if(Shot.StartsWith(TEXT("slip"))||Shot.StartsWith(TEXT("throw"))){
+        SendTo({-1364.,391.},0.);
+        Bikes.choose(*Sim,2,true,ViewYaw);
+        auto& car=Sim->cars[1];const auto p=car.pose;
+        SendTo(p.p-nl::front(p.ang)*1.52,p.ang,p.h);
+        BikeResult(Bikes.interact(*Sim,1));
+        if(Shot.Contains(TEXT("girl")))Person.Gender=1;
+        if(Shot.StartsWith(TEXT("throw"))){
+            FenceRoute();
+            if(!Shot.Contains(TEXT("route"))){
+                car.pose=Bikes.wallGoal;
+                if(!Shot.Contains(TEXT("edge"))){
+                    LiftBike(false);
+                    for(int i=0;i<(Shot.Contains(TEXT("charge"))?32:61);++i)AdvanceGameplay(1./60,{});
+                    if(Shot.Contains(TEXT("air"))||Shot.Contains(TEXT("land"))||Shot.Contains(TEXT("out"))){
+                        LiftBike(true);
+                        for(int i=0;i<(Shot.Contains(TEXT("air"))?50:Shot.Contains(TEXT("land"))?102:135);++i)
+                            AdvanceGameplay(1./60,{});
+                    }
+                }
+            }
+        }else{
+            const auto& g=City.guards[2];
+            car.pose={g.center+g.out*3.59-g.out.cw()*g.cycleLane,.055,(g.out*-1.).yaw()};
+            Sim->duty=Shot.Contains(TEXT("ready"))||Shot.Contains(TEXT("go"))?.05:5.;
+            for(int i=0;i<=120&&!Shot.Contains(TEXT("wait"))&&!Shot.Contains(TEXT("caught"))&&!Sim->watch(2).gap();++i)Sim->duty+=.09;
+            if(Shot.Contains(TEXT("ready"))||Shot.Contains(TEXT("go")))Sim->duty+=.16;
+            if(Shot.Contains(TEXT("caught"))||Shot.Contains(TEXT("go")))SlipGate();
+            if(Shot.Contains(TEXT("go")))for(int i=0;i<72;++i)AdvanceGameplay(1./60,{});
+            if(Shot.Contains(TEXT("deny")))Inspect(false);
+        }
+        if(!Shot.Contains(TEXT("caught"))&&!Shot.Contains(TEXT("out")))ToastTime=0.;
+        ViewYaw=Sim->focus().ang;ViewPitch=-.141;ViewIdle=1.18;Zoom=.87;bViewSet=false;
+        return;
+    }
+    if(Shot.StartsWith(TEXT("lean"))){
+        const bool Shared=Shot.Contains(TEXT("shared"));
+        const int id=Shared?4:1;
+        const double dir=Shot.Contains(TEXT("left"))?-1.:Shot.Contains(TEXT("straight"))?0.:1.;
+        EnableFreedom();
+        Person.Gender=Shot.Contains(TEXT("girl"))?1:0;
+        FreeWarp({nl::hall::world(0,-99.),.055,-nl::hall::angle},id,false);
+        auto& cycle=Sim->cars[id];
+        cycle.speed=7.;cycle.vel=nl::front(cycle.pose.ang)*7.;
+        nl::Commands keys;keys.throttle=1.;keys.steer=dir;
+        for(int step=0;step<34;++step)Sim->tick(1./60.,keys);
+        if(Shot.Contains(TEXT("coast")))for(int step=0;step<96;++step)Sim->tick(1./60.,{});
+        ViewIdle=0.;ViewYaw=cycle.pose.ang;ViewPitch=-.137;Zoom=.685;bFirst=false;
+        if(Shot.Contains(TEXT("side"))){ViewYaw+=1.27;ViewPitch=-.079;Zoom=.595;}
+        if(Shot.Contains(TEXT("front"))){ViewYaw+=nl::halfTurn-.38;ViewPitch=-.067;Zoom=.548;}
+        if(Shot.Contains(TEXT("fp"))){bFirst=true;ViewPitch=-.713;}
+        ToastTime=0.;bViewSet=false;return;
+    }
+    if(Shot.StartsWith(TEXT("study"))){
+        Lessons.LastRoom=-2;Lessons.MovingRoom=-1;
+        const FString which=Shot.Mid(5);
+        int id=which.Len()>0&&FChar::IsDigit(which[0])?FMath::Clamp(int(which[0]-'0'),0,5):0;
+        EnableFreedom();Sim->skytime=which.Contains(TEXT("night"))?1230.:which.Contains(TEXT("dusk"))?1074.:878.;
+        if(which.StartsWith(TEXT("guide"))){Teleport(2);SchoolAction(510);return;}
+        if(which.Contains(TEXT("door"))){
+            auto q=nl::teachingSite(id).outside(which.Contains(TEXT("far"))?7.3:0.);
+            SendTo(q.p,q.ang,q.h);bFirst=which.Contains(TEXT("far"));ViewPitch=bFirst?.131:.019;
+            ToastTime=0;return;
+        }
+        SchoolAction(500+id);
+        const auto& b=School.building();ToastTime=0;
+        auto put=[&](nl::V local,double yaw,double pitch,bool fp){
+            School.pos=local;School.smoothHeight=School.ground(local);School.facing=nl::turn(b.yaw+yaw);
+            ViewYaw=School.facing;ViewPitch=pitch;School.sync(*Sim);bFirst=fp;bViewSet=false;
+        };
+        if(which.Contains(TEXT("lift"))){
+            School.changeLevel(0);
+            if(which.Contains(TEXT("menu"))){put({School.divider(),-.01},0.,.012,true);Interact();}
+            else put({School.divider()+.245,.642},-.20,-.06,true);
+            return;
+        }
+        if(which.Contains(TEXT("hall"))){put({School.stairEnd()+.474,.27},nl::tau*.25,-.063,which.Contains(TEXT("fp")));return;}
+        if(which.Contains(TEXT("stair"))){
+            School.changeLevel(2);School.between=2;
+            put({School.divider()-1.1,which.Contains(TEXT("turn"))?School.landing()+.843:2.18},
+                which.Contains(TEXT("turn"))?1.15:3.07,which.Contains(TEXT("turn"))?-.12:.132,which.Contains(TEXT("fp")));return;
+        }
+        if(which.Contains(TEXT("menu"))){SchoolAction(510);return;}
+        if(which.Contains(TEXT("high")))SchoolAction(520+b.levels-1);
+        if(which.Contains(TEXT("room"))||which.Contains(TEXT("seat"))||which.Contains(TEXT("slide"))||which.Contains(TEXT("board"))){
+            SchoolAction(530);
+            const auto& r=School.rooms[0];
+            if(which.Contains(TEXT("seat"))){
+                int best=-1;double d=999.;
+                for(int i=0;i<int(School.chairs.size());++i){
+                    const auto& c=School.chairs[i];if(c.room||c.person>=0)continue;
+                    const double rank=std::abs(c.p.x-(r.a+r.width()*.577))+std::abs(c.p.z-r.center());
+                    if(rank<d){best=i;d=rank;}
+                }
+                if(best>=0){
+                    School.aisleFor(best,School.pos);
+                    if(!School.sit(best))UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD seat %s"),*Shot);
+                    School.sync(*Sim);ViewYaw=School.facing;ViewPitch=r.laboratory()?-.243:-.067;bFirst=which.Contains(TEXT("fp"));
+                }
+            }
+            if(which.Contains(TEXT("rear")))put({r.b-3.31,r.center()},nl::tau*.25,-.086,true);
+            if(which.Contains(TEXT("board")))put({r.a+4.097,r.center()},-nl::tau*.25,-.041,true);
+            if(which.Contains(TEXT("slide"))){
+                SchoolAction(513);if(which.Contains(TEXT("dim")))SchoolAction(514);
+                if(which.Contains(TEXT("pc")))SchoolAction(513);ToastTime=0.;
+            }
+            if(which.Contains(TEXT("dark"))){SchoolAction(514);ToastTime=0.;}
+            if(which.Contains(TEXT("third"))){bFirst=false;ViewYaw+=.33;ViewPitch=-.219;}
+        }
+        if(which.Contains(TEXT("window"))){
+            auto& r=School.rooms[0];
+            put({r.b-2.91,r.n+.833},.418,-.143,true);
+        }
+        ToastTime=0;return;
+    }
+    if(Shot==TEXT("roam")||Shot==TEXT("freegate")||Shot==TEXT("fly")||Shot==TEXT("takeoff")||Shot==TEXT("nightfly")||Shot==TEXT("beyond")){
+        EnableFreedom();
+        if(Shot==TEXT("freegate")){FreeAction(450);ViewPitch=-.073;return;}
+        if(Shot==TEXT("roam")){Teleport(2);FreeAction(400);return;}
+        if(Shot==TEXT("beyond")){
+            const auto& g=City.guards[0];FreeWarp({g.center+g.out*3.32,.055,g.out.yaw()},11);
+            ViewYaw=nl::turn(g.out.yaw()+nl::halfTurn-.35);ViewPitch=-.123;return;
+        }
+        Sim->skytime=Shot==TEXT("nightfly")?1190.:Shot==TEXT("takeoff")?1083.:847.;
+        FreeWarp({{-1516.8,352.4},68.,-.18},Shot==TEXT("takeoff")?1:-1,true);
+        ViewPitch=-.291;bFirst=Shot!=TEXT("takeoff");return;
+    }
     if(Shot==TEXT("title")||Shot==TEXT("continue")){bHasSave=Shot==TEXT("continue");bGameStarted=false;Open(ENLPage::Home);return;}
     if(Shot==TEXT("confirm")){bHasSave=true;bGameStarted=false;Open(ENLPage::Profile);Act(8);return;}
     if(Shot==TEXT("student")||Shot==TEXT("profile")){
@@ -120,7 +256,7 @@ void ANingliuMode::SetTestShot(const FString& Shot){
         const int id=FCString::Atoi(*Shot.Mid(7));
         if(id<0||id>=int(City.guards.size()))return;
         const auto& post=City.guards[id];
-        bSandbox=true;
+        EnableFreedom();
         const bool inbound=Shot.StartsWith(TEXT("inspect"));
         SendTo(post.center+post.out*6.12,(post.out*-1.).yaw(),.055);
         if(inbound&&!post.internal()){
@@ -141,7 +277,7 @@ void ANingliuMode::SetTestShot(const FString& Shot){
        Shot==TEXT("fence")||Shot==TEXT("fencedusk")||Shot==TEXT("checkpoint")||Shot==TEXT("checkbike")||
        Shot==TEXT("permit")||Shot==TEXT("pushpass")||Shot==TEXT("rush")||Shot==TEXT("rushdone")||
        Shot==TEXT("noleave")||Shot==TEXT("challengemenu")||Shot==TEXT("handoff")){
-        const int id=Shot==TEXT("guardold")?int(City.guards.size())-1:Shot==TEXT("guardnine")?1:2;
+        const int id=Shot==TEXT("guardold")?nl::City::oldGatePost:Shot==TEXT("guardnine")?1:2;
         const auto& post=City.guards[id];
         const auto side=post.out.cw();
         if(Shot.StartsWith(TEXT("guard"))){
@@ -154,18 +290,18 @@ void ANingliuMode::SetTestShot(const FString& Shot){
             SendTo(p,(side*-1.-post.out*.51).yaw(),.055);
             bFirst=true;ViewPitch=-.054;if(Shot==TEXT("fencedusk"))Sim->skytime=1101;
         }else{
-            bSandbox=true;SendTo(post.center+post.out*6.9,(post.out*-1.).yaw(),.055);
+            SendTo(post.center+post.out*6.9,(post.out*-1.).yaw(),.055);
             if(Shot==TEXT("noleave")||Shot==TEXT("checkbike")){
                 bSandbox=false;
                 auto& v=Sim->cars[1];v.pose={post.center+side*post.cycleLane-post.out*3.13,.055,post.out.yaw()};
                 Sim->driving=1;ViewYaw=v.pose.ang;Sim->guardStop=id;
                 if(Shot==TEXT("noleave"))Inspect(false);
             }else{
-                BikeAction(40);const bool shared=Shot==TEXT("permit")||Shot==TEXT("handoff");
+                EnableFreedom();BikeAction(40);const bool shared=Shot==TEXT("permit")||Shot==TEXT("handoff");
                 BikeAction(shared?42:41);
                 if(Shot!=TEXT("challengemenu")){
                     GateChallenge();
-                    if(shared){BikeResult(Bikes.scan(*Sim,ScanId,false));BikeAction(46);}
+                    if(shared&&ScanId>=0){BikeResult(Bikes.scan(*Sim,ScanId,false));BikeAction(46);}
                     if(Shot==TEXT("permit")||Shot==TEXT("checkpoint"))Inspect(false);
                     if(Shot==TEXT("pushpass")){Inspect(false);Act(54);ViewYaw+=1.34;ViewPitch=-.17;}
                     if(Shot.StartsWith(TEXT("rush"))){
@@ -194,7 +330,7 @@ void ANingliuMode::SetTestShot(const FString& Shot){
     }
     else if(Shot==TEXT("oldgate")||Shot==TEXT("shangxian")||Shot==TEXT("garage")||Shot==TEXT("flowers")){
         int n=Shot==TEXT("oldgate")?10:Shot==TEXT("shangxian")?11:Shot==TEXT("garage")?12:13;
-        Teleport(n);bSandbox=true;
+        Teleport(n);EnableFreedom();
         if(Shot==TEXT("flowers"))ViewPitch=.065;
     }
     else if(Shot==TEXT("admin")){SendTo({-1372.91,302.394},-.165806,.06);ViewPitch=.097;bFirst=true;}
@@ -209,7 +345,6 @@ void ANingliuMode::SetTestShot(const FString& Shot){
     }
     else if(Shot==TEXT("rack")||Shot==TEXT("bikes")||Shot==TEXT("shared")||Shot==TEXT("scan")||
         Shot==TEXT("empty")||Shot==TEXT("unlock")||Shot==TEXT("rental")||Shot==TEXT("low")||Shot==TEXT("lost")){
-        bSandbox=true;
         int id=(Shot==TEXT("low"))?14:(Shot==TEXT("unlock")||Shot==TEXT("rental")||Shot==TEXT("lost"))?12:11;
         const auto p=Sim->cars[id].pose;
         const bool menu=Shot==TEXT("bikes")||Shot==TEXT("shared");
@@ -226,7 +361,7 @@ void ANingliuMode::SetTestShot(const FString& Shot){
         }
     }
     else if(Shot==TEXT("tow")||Shot==TEXT("push")||Shot==TEXT("pushside")||Shot==TEXT("towmap")){
-        bSandbox=true;SendTo({-1360.,386.4},2.88,.08);
+        EnableFreedom();SendTo({-1360.,386.4},2.88,.08);
         BikeAction(48);
         if(Shot==TEXT("towmap"))BikeAction(51);
         if(Shot.StartsWith(TEXT("push"))){
@@ -239,7 +374,7 @@ void ANingliuMode::SetTestShot(const FString& Shot){
         }
     }
     else if(Shot==TEXT("maproute")||Shot==TEXT("roammap")){
-        bSandbox=Shot==TEXT("roammap");
+        if(Shot==TEXT("roammap"))EnableFreedom();
         Teleport(0);Pin={{-1527.34,253.46},TEXT("气象楼广场"),.079,true};Open(ENLPage::Map);
         MapCenter={-1357,355};MapSize=610;
     }
@@ -253,7 +388,7 @@ void ANingliuMode::SetTestShot(const FString& Shot){
     else if(Shot==TEXT("west"))Teleport(5);
     else if(Shot==TEXT("exit"))Teleport(0);
     else if(Shot==TEXT("car")||Shot==TEXT("driver")||Shot==TEXT("bus")||Shot==TEXT("bike")){
-        Teleport(0);bSandbox=true;
+        Teleport(0);EnableFreedom();
         if(Shot==TEXT("car")||Shot==TEXT("driver")){
             Sim->driving=0;ViewYaw=Sim->focus().ang;Sim->cars[0].speed=9.3;
             if(Shot==TEXT("driver")){bFirst=true;ViewPitch=-.063;}
@@ -280,13 +415,12 @@ void ANingliuMode::SetTestShot(const FString& Shot){
             if(AlbumFiles.IsEmpty()||!PersonalPhoto){
                 UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD gallery import"));
             }else {
-                Act(26);const bool last=AlbumIndex==AlbumTotal()-1&&!PersonalPhoto;
+                Act(26);const bool last=AlbumIndex==AlbumTotal()-1&&!PersonalPhoto&&AerialPhoto;
                 Act(27);
                 if(!last||AlbumIndex!=0||!PersonalPhoto){UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD gallery wrap"));}
-                else {UE_LOG(LogTemp,Display,TEXT("N219 VERIFY gallery reopened %d screenshots and 13 aerials"),AlbumFiles.Num());}
+                else {UE_LOG(LogTemp,Display,TEXT("N219 VERIFY gallery reopened %d screenshots and 49 aerials"),AlbumFiles.Num());}
             }
         }
-        if(Shot==TEXT("roam")){Sandbox();Open(ENLPage::Phone);}
     }
     if(Shot.StartsWith(TEXT("spot"))&&Shot.Len()==5)Teleport(FCString::Atoi(*Shot.Right(1)));
     ToastTime=0;
@@ -329,4 +463,69 @@ void ANingliuMode::AutomatedTest(){
         FScreenshotRequest::RequestScreenshot(Path,false,false);
         TestFrame=0;++TestIndex;
     }
+}
+
+void ANingliuMode::LocationShot(const FString& Shot){
+    EnableFreedom();Sim->skytime=Shot.Contains(TEXT("night"))?1194.:Shot.Contains(TEXT("dusk"))?1084.:852.;
+    const auto look=[&](nl::V p,nl::V target,double pitch,double altitude=0.){
+        const double ang=(target-p).yaw();
+        if(altitude>0.)FreeWarp({p,altitude,ang},-1,true);
+        else SendTo(p,ang,City.ground(p).h);
+        bFirst=true;ViewPitch=pitch;ToastTime=0;
+    };
+    if(Shot.StartsWith(TEXT("wc"))&&City.cuts.size()>=4){
+        const auto& walk=City.cuts[2];const auto& road=City.cuts[3];
+        const auto at=[&](const nl::Cut& c,double s,double side,double reach,double pitch,int vehicle=-1){
+            const auto p=c.at(s,side),q=c.at(s+reach,side);
+            const double yaw=(q-p).yaw();
+            SendTo(p,yaw,City.ground(p,c.level(s)).h);
+            if(vehicle>=0){
+                auto& v=Sim->cars[vehicle];v.pose=Sim->player;Sim->driving=vehicle;
+                v.pitch=std::atan2(c.level(s+(reach<0?-1.:1.))-c.level(s),1.);
+            }
+            bFirst=!Shot.EndsWith(TEXT("chase"));ViewPitch=pitch;ToastTime=0;
+        };
+        if(Shot==TEXT("wcair"))look({-1773.,336.},{-1736.,392.},-.763,59.);
+        else if(Shot==TEXT("wcabove"))look({-1741.,396.5},{-1739.,433.},-1.329,83.);
+        else if(Shot==TEXT("wcstairs"))at(walk,-29.,.035,14.,-.086);
+        else if(Shot==TEXT("wcstep"))at(walk,-21.28,.96,11.,-.318);
+        else if(Shot==TEXT("wcwalk"))at(walk,-5.23,-.48,8.,-.007);
+        else if(Shot==TEXT("wcexit"))at(walk,7.06,.28,11.,.208);
+        else if(Shot==TEXT("wcstreets"))look({-1745.5,368.4},{-1739.,397.},-.136);
+        else if(Shot==TEXT("wceast"))at(walk,26.7,.9,-14.,-.053);
+        else if(Shot==TEXT("wcroad"))at(road,-61.9,1.82,18.2,-.113);
+        else if(Shot==TEXT("wccurve"))at(road,-43.,1.54,16.,-.165);
+        else if(Shot==TEXT("wcunder"))at(road,-15.69,1.226,12.,-.03);
+        else if(Shot==TEXT("wcportal"))at(road,-29.18,1.53,14.,-.127);
+        else if(Shot==TEXT("wcclimb"))at(road,10.89,.96,14.,.03);
+        else if(Shot==TEXT("wcreverse"))at(road,48.74,-1.15,-15.,-.139);
+        else if(Shot==TEXT("wccar"))at(road,-33.,1.73,13.,-.108,0);
+        else if(Shot==TEXT("wcshuttlechase"))at(road,-38.6,1.77,6.,-.195,2);
+        else if(Shot==TEXT("wcdrivechase"))at(road,37.3,-1.72,-7.,-.194,0);
+        else if(Shot==TEXT("wcmap")){Teleport(16);Open(ENLPage::Map);MapCenter=MapCursor={-1741.,392.};MapSize=233.;}
+        else at(road,-41.53,1.6,15.5,-.194,1);
+        return;
+    }
+    if(Shot==TEXT("valleyold"))look({-1887.6,380.24},{-1885.576,393.448},.079);
+    else if(Shot==TEXT("valleycross"))look({-1883.47,410.12},{-1878.51,441.5},.144);
+    else if(Shot==TEXT("valleyroof"))look({-1750.82,562.8},{-1908.,489.6},-.434,88.);
+    else if(Shot==TEXT("valleyavenue"))look({-1800.3,519.62},{-1841,473.6},.276);
+    else if(Shot==TEXT("valleywalk"))look({-1899.65,489.97},{-1934.7,495.8},.241);
+    else if(Shot==TEXT("valleyhall"))look({-1843.15,458.1},{-1807.,435.8},.205);
+    else if(Shot==TEXT("valleyair"))look({-1951.7,305.9},{-1857.,456.6},-.528,107.);
+    else if(Shot.StartsWith(TEXT("valley")))look({-1879.75,435.7},{-1862.88,451.65},.163);
+    else if(Shot==TEXT("centraldrive"))look({-1934.91,410.82},{-2060.6,431.25},.028);
+    else if(Shot==TEXT("centralroof"))look({-2209.2,503.5},{-1987.,419.2},-.465,101.);
+    else if(Shot==TEXT("centralshops"))look({-2089.87,449.15},{-2091.,514.},.119);
+    else if(Shot==TEXT("centralmarket"))look({-1986.61,418.69},{-1990.,390.},.143);
+    else if(Shot==TEXT("gymroof"))look({-1247.,79.3},{-1330.74,2.35},-.56,81.);
+    else if(Shot==TEXT("gymwide"))look({-1286.68,109.37},{-1326.,49.65},.238);
+    else if(Shot==TEXT("gymdoors"))look({-1319.24,77.78},{-1323.3,51.74},.335);
+    else if(Shot==TEXT("gyminside"))look(nl::hall::world(2.28,-43.69),nl::hall::world(0.,-3.),.019);
+    else if(Shot==TEXT("gymcourt"))look({-1340.6,11.},{-1328.8,3.28},.067);
+    else if(Shot==TEXT("gymbleachers")||Shot==TEXT("gymbleachersnight"))look(nl::hall::world(-27.,-7.35),nl::hall::world(0.,-16.8),-.112);
+    else if(Shot==TEXT("gym7"))look(nl::hall::world(45.,-23.),nl::hall::world(35.,-23.),.153);
+    else if(Shot==TEXT("gymannex"))look({-1341.54,-58.86},{-1334.7,-29.3},.106);
+    else if(Shot==TEXT("gymrear"))look(nl::hall::world(-3.,83.),nl::hall::world(0.,61.),.209);
+    else look({-1315.71,102.5},{-1323.22,51.12},.214);
 }

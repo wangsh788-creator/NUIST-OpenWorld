@@ -13,57 +13,119 @@ namespace {
 FVector Facing(double yaw,double pitch){
     return FVector(std::cos(yaw)*std::cos(pitch),std::sin(yaw)*std::cos(pitch),std::sin(pitch));
 }
-void AdjustRider(FNLRig& R,const nl::Pose& P,double Pitch,double Roll,double Time){
-    double hip=R.Asset==TEXT("female")?.858:.916;
-    auto Seat=P;Seat.p-=nl::front(P.ang)*.267;Seat.h+=.875-hip;
-    R.Pose(Seat,Pitch,Roll);R.Walk(0,0,Time,false,true,false);
+void AdjustRider(FNLRig& R,const nl::Pose& P,double Pitch,double Roll,double Steering,double Time,double shock=0.,double sway=0.){
     const bool f=R.Asset==TEXT("female");
+    const FVector hip(-26.7,0.,87.5-(f?85.8292:91.6));
+    const FRotator orientation(FMath::RadiansToDegrees(Pitch),FMath::RadiansToDegrees(P.ang),FMath::RadiansToDegrees(Roll));
+    R.Root->SetWorldLocationAndRotation(FNLScene::World(P)+orientation.RotateVector(hip),orientation);
+    R.Walk(0,0,Time,false,true,false);
+    // Shoulders follow the turn while the head partially stabilizes.
+    R.Bone(TEXT("torso"),-(f?.194:.135)-.108*std::abs(Steering)-.322*shock,Roll*.122+sway*.266,Steering*.63);
+    R.Bone(TEXT("head"),(f?.158:.113)-.144*shock,-.39*Roll+.092*sway,Steering*.143);
+    const FVector pivot(44.,0.,67.3);
+    const FQuat turn(FVector(-13.9,0.,42.8).GetSafeNormal(),Steering);
     for(int side:{-1,1}){
-        R.Bone(side<0?TEXT("upperArmL"):TEXT("upperArmR"),f?1.157:.889,(f?-.070:-.063)*side,(f?.019:-.005)*side);
-        R.Bone(side<0?TEXT("foreArmL"):TEXT("foreArmR"),f?.065:.487,(f?-.014:.001)*side);
+        const FVector grip(28.85,27.9*side,109.75);
+        const FVector target=pivot+turn.RotateVector(grip-pivot)-hip;
+        R.Reach(side,target,FVector(-.18,.54*side,-1.));
     }
 }
 }
 void ANingliuMode::UpdateVisuals(double Dt){
     if(!bReady)return;
     bool menu=Page==ENLPage::Profile;
+    const bool meeting=Record.inside()&&bGameStarted&&!menu&&Page!=ENLPage::Home;
+    Action.people.clear();
+    const bool indoor=School.active()&&!menu&&Page!=ENLPage::Home&&bGameStarted&&!meeting;
+    Lessons.Draw(*this,indoor);
     bool ride=bRide&&!menu;bool seated=Sim->driving>=0;
     bool storyShot=Page==ENLPage::Photo&&bPausedStory;
     bool seeSelf=menu||(!ride&&(!bFirst||storyShot)&&(Page!=ENLPage::Photo||storyShot)&&(!seated||Sim->cars[Sim->driving].type==nl::Type::Scooter));
+    const bool hands=!seated&&Action.posing()&&(bFirst||(indoor&&bTightCamera))&&!menu&&!ride&&!storyShot&&Page!=ENLPage::Photo;
+    const bool arms=hands||(seated&&bFirst&&!menu&&!ride&&!storyShot&&Page!=ENLPage::Photo&&
+        Sim->cars[Sim->driving].type==nl::Type::Scooter&&!Bikes.pushing(*Sim));
+    seeSelf|=arms;
     nl::Pose focus=ride?Train->car():Sim->focus();
     const int inspection=Page==ENLPage::Inspection?GuardHere():-1;
     const bool nearGuard=inspection>=0&&(focus.p-City.guards[inspection].stand).size2()<14.44;
-    if(nearGuard)seeSelf=false;
-    Scene.AnimateAccess(*Sim,focus,Page==ENLPage::Inspection?WorldTime+PhaseSeconds:WorldTime,!menu&&!ride,inspection);
+    if(meeting||nearGuard||(indoor&&bTightCamera&&!hands))seeSelf=false;
+    Scene.AnimateAccess(*Sim,focus,Page==ENLPage::Inspection?WorldTime+PhaseSeconds:WorldTime,!menu&&!ride,inspection,Bikes.timingPost(*Sim));
+    if(!indoor&&!meeting&&!menu&&!ride&&Page!=ENLPage::Inspection)for(int i=0;i<Scene.OfficerIds.Num();++i){
+        const int index=Scene.OfficerIds[i];
+        const auto stand=City.guards[index].stand;
+        SampleContact(Scene.Officers[i],nl::Role::Guard,index,{stand,City.ground(stand).h+.026,(focus.p-stand).yaw()});
+    }
     for(int j=0;j<2;j++){
         FNLRig& P=People[j];bool vis=seeSelf&&Person.Gender==j;
         bool changed=P.Root->IsVisible()!=vis;P.Show(vis);
         if(!vis)continue;
-        if(changed)Scene.Outfit(P,Person.Jacket,Person.Pants,Person.Hair,Person.Bag,Person.Glasses);
+        if(changed||P.bArmsOnly!=arms){
+            // Hide head and torso for the first-person camera, but retain
+            // the same two linked arms that grip the bar in third person.
+            P.bArmsOnly=arms;
+            for(const auto& Pair:P.Bones)if(Pair.Value->GetAttachParent()==P.Root)
+                Pair.Value->SetVisibility(!arms,true);
+            for(const TCHAR* Part:{TEXT("upperArmL"),TEXT("upperArmR")})
+                if(auto* Joint=P.Bones.FindRef(Part))Joint->SetVisibility(true,true);
+            Scene.Outfit(P,Person.Jacket,Person.Pants,Person.Hair,Person.Bag,Person.Glasses&&!arms);
+        }
+        if(arms)P.TogglePart(TEXT("glasses"),false);
         const bool swim=Sim->inWater&&!menu&&!storyShot&&!seated;
-        P.TogglePart(TEXT("bag"),Person.Bag<5&&!swim);
+        P.TogglePart(TEXT("bag"),Person.Bag<5&&!swim&&!arms&&!Court.active()&&!Action.drill.active());
         if(menu){
             focus={{-1532.7,249.15},.072,nl::halfTurn-.152+.14*std::sin(Seconds*.68)};
             P.Pose(focus);P.Walk(0,0,Seconds);
         }else if(storyShot){
             P.Pose({{-1529.45,253.65},.075,3.01});P.Walk(0,0,Seconds);
+        }else if(indoor&&School.seat>=0){
+            FNLSchoolScene::Sit(P,focus,WorldTime,School.state(School.here()).slide<0);
+        }else if(Bikes.toss.active()){
+            const auto& t=Bikes.toss;
+            const double dip=t.dip(),rise=t.launch(),reach=rise*(1.-nl::ease((t.time()-.17)/.42));
+            const double bend=.68*dip;
+            const double drop=.84*(1.-std::cos(bend));
+            const double watch=std::sin(t.time()*nl::halfTurn);
+            const double brace=nl::ease(t.held/.42);
+            const auto old=seated?focus.p-nl::right(focus.ang)*.526-nl::front(focus.ang)*.078:Sim->player.p;
+            const auto point=old+(t.feet.p-old)*brace;
+            P.Pose({point,t.feet.h,t.feet.ang},0.,0.,-drop);
+            P.Walk(0.,0.,WorldTime);
+            P.Bone(TEXT("torso"),-.18-.347*dip+.095*reach,0.,0.);
+            P.Bone(TEXT("head"),.12+.15*dip+.41*watch,0.,0.);
+            for(const int side:{-1,1}){
+                P.Bone(side<0?TEXT("thighL"):TEXT("thighR"),bend,-.048*side);
+                P.Bone(side<0?TEXT("shinL"):TEXT("shinR"),-2.*bend);
+                P.Bone(side<0?TEXT("footL"):TEXT("footR"),bend);
+                const double release=nl::ease((t.time()-.09)/.43);
+                const auto target=FVector(nl::mix(39.+16.*reach,18.,release),side*(side<0?32.:23.),
+                    nl::mix(68.+27.*t.power()+drop*100.+78.*reach,87.,release));
+                P.Reach(side,target,FVector(-.26,.63*side,-.93));
+            }
         }else if(seated){
             const auto& v=Sim->cars[Sim->driving];
             if(Bikes.pushing(*Sim)){
                 auto walk=focus;
                 walk.p-=nl::right(focus.ang)*.526+nl::front(focus.ang)*.078;
                 P.Pose(walk,0,0,.008);P.Walk(v.spin*.245*nl::tau/1.55,std::abs(v.speed),Seconds);
-                const bool f=j==1;
-                P.Bone(TEXT("torso"),-.083,.045,.075);
-                P.Bone(TEXT("upperArmR"),f?.319:.187,f?-.119:-.099,f?-.213:-.251);
-                P.Bone(TEXT("foreArmR"),f?1.372:1.296,f?-.070:-.055,f?.020:.014);
+                P.Bone(TEXT("torso"),-.094,.047,.045);
+                const FVector pivot(44.,0.,67.3);
+                const auto grip=FQuat(FVector(-13.9,0.,42.8).GetSafeNormal(),v.steer).RotateVector(FVector(28.85,-27.9,109.75)-pivot)+pivot;
+                const auto pole=FVector(-.46,1.,-.82);
+                P.Reach(1,FRotator(FMath::RadiansToDegrees(v.pitch),0.,0.).RotateVector(grip)+FVector(7.8,52.6,-.8),pole);
                 P.Bone(TEXT("head"),.048,-.024,-.06);
-            }else AdjustRider(P,focus,v.pitch,v.roll,Seconds);
+            }else {
+                double pitch=v.pitch,roll=v.roll;
+                if(Bump.vehicle==Sim->driving)Bump.rock(v,pitch,roll);
+                const auto shock=Bump.vehicle==Sim->driving?Bump.compress():0.;
+                AdjustRider(P,focus,pitch,roll,v.steer,Seconds,shock*Bump.front,shock*Bump.side);
+            }
         }else if(swim){
             P.Swim(focus,Sim->cadence,Sim->motion,WorldTime);
         }else{
             double bob=.018*std::sin(Sim->cadence*2.)*nl::clamp(Sim->motion/4.,0.,1.);
             P.Pose(focus,0,0,bob);P.Walk(Sim->cadence,Sim->motion,WorldTime,false,false,!Sim->onFloor);
+            if(Action.posing())ActionPose(P,focus);
+            else if(!indoor&&!Flight.flying)Bump.brace(P,focus);
         }
     }
     if(!ride&&!menu&&!seated&&(bFirst||Page==ENLPage::Photo)&&!storyShot)focus=Sim->player;
@@ -72,6 +134,7 @@ void ANingliuMode::UpdateVisuals(double Dt){
         double angle=storyShot?3.015:(focus.p-p).len()<13?(focus.p-p).yaw():2.86+.22*j;
         auto& A=Roommates[j];A.Show(!menu);
         if(!menu){A.Pose({p,.075,angle});A.Walk(0,0,Seconds+.75*j);}
+        if(!menu&&!meeting&&!ride&&!indoor&&!storyShot)SampleContact(A,nl::Role::Friend,j,{p,.075,angle});
         if(storyShot&&j==2){A.Bone(TEXT("upperArmL"),.16,-2.04);A.Bone(TEXT("foreArmL"),.63,-.55);}
     }
     bool night=Scene.Solar<.69||Weather>.54;
@@ -80,7 +143,16 @@ void ANingliuMode::UpdateVisuals(double Dt){
         const double limit=v.type==nl::Type::Scooter?(Quality==0?68.:Quality==1?108.:143.):400.;
         bool draw=(v.pose.p-focus.p).size2()<limit*limit&&!menu&&!(player&&nearGuard)&&!(storyShot&&(v.pose.p-nl::V{-1527.,253.}).size2()<625.)&&!(player&&(bFirst||Page==ENLPage::Photo)&&v.type!=nl::Type::Scooter);
         Cars[i].Show(draw);if(!draw)continue;
-        Cars[i].Pose(v.pose,v.pitch,v.roll);
+        if(Bikes.toss.id==i){
+            double pitch=0.,roll=0.;
+            const auto pose=Bikes.toss.visual(pitch,roll);
+            Cars[i].Pose(pose,pitch,roll);
+            Cars[i].Wheels(v.spin+Bikes.toss.time()*7.3,0.,false,night);
+            continue;
+        }
+        double pitch=v.pitch,roll=v.roll;
+        if(player&&Bump.vehicle==i)Bump.rock(v,pitch,roll);
+        Cars[i].Pose(v.pose,pitch,roll);
         Cars[i].Wheels(v.spin,v.steer,v.braking&&(player||Bikes.rented(i)),Bikes.rented(i)?night:player&&(night||bLights||v.pose.h<-.33));
     }
     for(int k=0;k<TrainCars.Num();k++){
@@ -92,11 +164,14 @@ void ANingliuMode::UpdateVisuals(double Dt){
             car.Offset(TEXT("doorLB"),FVector(-70.5*Train->door,-5.9*nl::ease(Train->door*4),0));}
         else {car.Pose(rail);car.Doors(Train->door,k==0);}
     }
+    CastPartner();
     double hour=menu?15.45*60:CurrentTime();double tilt=seated?Sim->cars[Sim->driving].pitch:0;
     if(Page==ENLPage::Home){focus={{-1540.,218.},27.,0};hour=17.24*60;}
     Scene.Light(focus,hour,menu?0.:Weather,Seconds,seated,bLights,tilt);
     Scene.Wake(focus,Sim->motion,Sim->cadence,WorldTime,!ride&&!menu&&!storyShot&&!seated&&Sim->inWater&&Page!=ENLPage::Home);
-    if(!(Page==ENLPage::Home||Page==ENLPage::Profile||bRide||storyShot))Ambient(Dt);
+    Meeting.Draw(*this,meeting);
+    Bump.animate(*this);
+    if(!(Page==ENLPage::Home||Page==ENLPage::Profile||bRide||storyShot||meeting))Ambient(Dt);
     else for(auto& Pair:Pools)for(auto& R:Pair.Value)if(R.bVisible){R.Body.Show(false);R.Mount.Show(false);R.bVisible=false;}
 }
 void ANingliuMode::Ambient(double Dt){
@@ -120,7 +195,8 @@ void ANingliuMode::Ambient(double Dt){
         FString mesh=(variant&1)?TEXT("female"):TEXT("male");
         auto& r=Get(mesh+TEXT("Rental"),mesh,FString());
         Scene.Dress(r.Body,variant);
-        AdjustRider(r.Body,bike.pose,bike.pitch,bike.roll,WorldTime);
+        AdjustRider(r.Body,bike.pose,bike.pitch,bike.roll,bike.steer,WorldTime);
+        if(!School.active())SampleContact(r.Body,nl::Role::Rider,uint32(i)|0x80000000u,bike.pose);
     }
     for(const auto& A:Life->actors){
         double distance=(A.pose.p-Sim->focus().p).len();
@@ -131,10 +207,12 @@ void ANingliuMode::Ambient(double Dt){
             auto& R=Get(bike?key+TEXT("B"):key,key,bike?TEXT("bike"):TEXT(""));
             Scene.Dress(R.Body,A.variant);
             if(bike){
-                R.Mount.Pose(A.pose,A.pitch);R.Mount.Wheels(A.spin,A.steer,A.braking,Scene.Solar<.68);
-                AdjustRider(R.Body,A.pose,A.pitch,0,WorldTime);
+                R.Mount.Pose(A.pose,A.pitch,A.roll);R.Mount.Wheels(A.spin,A.steer,A.braking,Scene.Solar<.68);
+                AdjustRider(R.Body,A.pose,A.pitch,A.roll,A.steer,WorldTime);
+                if(!School.active())SampleContact(R.Body,nl::Role::Rider,A.id,A.pose);
             }else{
                 R.Body.Pose(A.pose);R.Body.Walk(A.gait,A.speed,WorldTime+A.variant);
+                if(!School.active())SampleContact(R.Body,nl::Role::Student,A.id,A.pose);
             }
         }else{
             if(distance>(Quality==0?125:210))continue;
@@ -150,6 +228,8 @@ void ANingliuMode::Ambient(double Dt){
 void ANingliuMode::UpdateCamera(double Dt){
     auto* Camera=Scene.Camera;if(!Camera)return;
     auto Set=[&](FVector a,FVector b,double fov,double roll=0.){
+        if(Page==ENLPage::Play&&Bump.vehicle==Sim->driving&&!Flight.flying&&!bRide&&!Record.pending())
+            Bump.lens(a,b,fov,roll,bFirst);
         Scene.View(a,b,fov,roll);SmoothEye=a;bViewSet=true;
     };
     if(Page==ENLPage::Home){
@@ -162,6 +242,28 @@ void ANingliuMode::UpdateCamera(double Dt){
         FVector aim=FNLScene::World(p-nl::right(a)*.82,.974);
         Set(eye,aim,58);return;
     }
+    if(Record.inside()&&bGameStarted){Meeting.Camera(*this,Dt);return;}
+    if(Court.active()&&CourtCamera(Dt))return;
+    if(Action.drill.active()&&!bFirst&&Page!=ENLPage::Photo){
+        const nl::V source=Sim->player.p,other=Action.drill.npc.p;
+        const auto mid=source+(other-source)*.478;
+        const double span=(source-other).len();
+        const double radius=(3.36+nl::clamp(span-.88,0.,7.)*.825)*nl::clamp(Zoom,.88,1.33);
+        const double yaw=ViewYaw-.924;
+        const double pitch=nl::clamp(ViewPitch-.079,-.82,.047);
+        const auto base=Sim->player.h;
+        const auto pivot=nl::Pose{mid,base+1.036,yaw};
+        const auto at=mid-nl::front(yaw)*(radius*std::cos(pitch));
+        const double up=base+1.036-std::sin(pitch)*radius;
+        const double f=City.cameraFraction(pivot,{at,up,yaw},.25);
+        auto eye=FNLScene::World(mid+(at-mid)*f,nl::mix(pivot.h,up,f));
+        if(bViewSet&&f>.997&&FVector::DistSquared(eye,SmoothEye)<425.*425.)
+            eye=FMath::Lerp(SmoothEye,eye,1.-std::exp(-Dt*14.2));
+        const double pulse=std::sin(Action.glance*19.14)*Action.glance;
+        Set(eye,FNLScene::World(mid,pivot.h+.092*pulse),65.-6.2*pulse,pulse*3.2);
+        return;
+    }
+    if(School.active()&&bGameStarted){SchoolCamera(Dt);return;}
     if(bRide){
         auto rail=Train->car();const auto f=nl::front(rail.ang),r=f.cw();
         double t=Seconds-LookStart;
@@ -192,6 +294,25 @@ void ANingliuMode::UpdateCamera(double Dt){
     const auto& focus=Sim->focus();
     bool driving=Sim->driving>=0;auto* v=driving?&Sim->cars[Sim->driving]:nullptr;
     bool bike=driving&&v->type==nl::Type::Scooter,bus=driving&&v->type==nl::Type::Shuttle;
+    if(Bikes.toss.active()){
+        const auto& t=Bikes.toss;
+        const auto d=t.across,r=d.cw();
+        const double u=nl::ease(t.time()),loft=std::sin(nl::halfTurn*t.time());
+        const auto middle=t.feet.p+(t.end.p-t.feet.p)*.42;
+        const auto look=middle+d*(.72*u);
+        const double height=1.73+loft*1.08+.34*u;
+        nl::Pose anchor{t.feet.p,2.32,0};
+        nl::Pose best{t.feet.p-d*4.,3.48,0};double span=-1.;
+        for(double dir:{1.,-1.}){
+            const nl::Pose candidate{t.feet.p-d*(3.4-u*.4)+r*(5.05*dir),3.51+loft*.75,0};
+            const double f=City.cameraFraction(anchor,candidate,.1);
+            if(f>span){best=candidate;span=f;}
+            if(f>.97)break;
+        }
+        const auto eye=anchor.p+(best.p-anchor.p)*span;
+        Set(FNLScene::World(eye,nl::mix(anchor.h,best.h,span)),FNLScene::World(look,height),72.);
+        return;
+    }
     if(Page==ENLPage::Inspection&&GuardHere()>=0){
         const auto& guard=City.guards[GuardHere()];
         const auto toward=City.inspectionAxis(guard,focus.p);
@@ -209,7 +330,7 @@ void ANingliuMode::UpdateCamera(double Dt){
         const double height=nl::clamp(.075+8.32*std::tan(PhotoFov*nl::tau/720.)/aspect,1.36,3.07);
         Set(FNLScene::World(nl::V{-1526.08,266.16},1.64),FNLScene::World(nl::V{-1528.02,253.26},height),PhotoFov);return;
     }
-    if(driving&&ViewIdle>1.25&&std::abs(v->speed)>1.7&&Page!=ENLPage::Photo){
+    if(!Flight.flying&&driving&&ViewIdle>1.25&&std::abs(v->speed)>1.7&&Page!=ENLPage::Photo){
         ViewYaw=nl::turn(ViewYaw+nl::turn(v->pose.ang-ViewYaw)*(1.-std::exp(-Dt*(bFirst?11.:4.7))));
         ViewPitch=nl::mix(ViewPitch,bFirst?-.058:-.173,1-std::exp(-1.9*Dt));
     }
@@ -219,8 +340,9 @@ void ANingliuMode::UpdateCamera(double Dt){
         double bounce=driving?.015*std::sin(WorldTime*9.)*std::abs(v->speed)/35.:.023*std::sin(2.*Sim->cadence)*nl::clamp(Sim->motion/4.,0,1);
         nl::V p=focus.p;
         if(Bikes.pushing(*Sim))p-=forward*.078+forward.cw()*.526;
-        else if(driving)p+=forward*(bike?.06:bus?1.64:.345)+forward.cw()*(bike?0.:bus?-.41:-.333);
-        FVector eye=FNLScene::World(p,focus.h+eyeOffset+bounce);
+        else if(bike)p+=forward*.027+forward.cw()*(.83*std::sin(v->roll));
+        else if(driving)p+=forward*(bus?1.64:.345)+forward.cw()*(bus?-.41:-.333);
+        FVector eye=FNLScene::World(p,focus.h+eyeOffset+bounce+(bike&&!Bikes.pushing(*Sim)?.85*(std::cos(v->roll)-1.):0.));
         if(Sim->inWater&&!driving)eye.Z=-16.+1.9*std::cos(Sim->cadence)+1.2*std::sin(WorldTime*2.42);
         Set(eye,eye+Facing(ViewYaw,ViewPitch+(driving?v->pitch*.78:0))*1250,Page==ENLPage::Photo?PhotoFov:driving?88:84,driving?v->roll*12.:0.);return;
     }
@@ -228,19 +350,40 @@ void ANingliuMode::UpdateCamera(double Dt){
     double cameraLevel=driving?(bus?1.9:bike?1.26:1.47):1.29;
     if(Sim->inWater)cameraLevel=-.205-focus.h;
     double lateral=driving?0:Sim->inWater?.13:.36;
-    const nl::V aim=focus.p+nl::right(ViewYaw)*lateral;
+    const bool contact=!driving&&!Flight.flying&&Page==ENLPage::Play&&Action.posing();
+    const double bump=contact?std::sin(Action.glance*19.14)*Action.glance:0.;
+    if(contact){
+        lateral+=.233*Action.stance;
+        cameraLevel-=.068*Action.stance+.17*Action.slip();
+        distance+=.26*Action.stance-.47*bump;
+    }
+    nl::V aim=focus.p+nl::right(ViewYaw)*lateral;
+    const int watcher=Sim->slipping?Sim->escort:Bikes.timingPost(*Sim);
+    if(watcher>=0){
+        const auto& gate=City.guards[watcher];
+        const double blend=nl::ease((ViewIdle-.35)/.66)*nl::ease((7.-gate.depth(focus.p))/2.65)*
+                           nl::ease((gate.depth(focus.p)+1.25)/2.25);
+        const auto shoulder=nl::right(ViewYaw);
+        const auto offset=nl::clamp((gate.stand-focus.p).dot(shoulder)*.422,-3.8,3.8);
+        aim+=shoulder*(offset*blend);
+        cameraLevel-=.14*blend;
+        const double frame=3.73+std::abs(offset)*.68;
+        distance=nl::mix(distance,std::max(frame,distance),blend);
+    }
     const double aimY=focus.h+cameraLevel;
     const auto offset=nl::front(ViewYaw)*(-std::cos(ViewPitch)*distance);
     double eyeY=aimY-std::sin(ViewPitch)*distance;
     double surface=City.ground(aim+offset,focus.h,.7).h;
     eyeY=std::max(eyeY,std::min(focus.h+.42,surface+.39));
     if(Sim->inWater)eyeY=std::max(.29,eyeY+.66);
-    double f=City.cameraFraction({focus.p,aimY,0},{aim+offset,eyeY,0},.1);
-    nl::V p=focus.p+(aim+offset-focus.p)*f;
-    double h=nl::mix(aimY,eyeY,f);
-    if(focus.h<-.7&&!Sim->inWater)h=std::min(-.86,h);
+    const int passage=Flight.flying?-1:City.ground(focus.p,focus.h).tunnel;
+    const nl::Pose pivot{focus.p,aimY,0};
+    const nl::Pose desired=City.tunnelEye(pivot,{aim+offset,eyeY,0},passage);
+    double f=Flight.flying?1.:City.cameraFraction(pivot,desired,.1);
+    nl::V p=focus.p+(desired.p-focus.p)*f;
+    double h=nl::mix(aimY,desired.h,f);
     FVector Eye=FNLScene::World(p,h);
-    if(bViewSet&&f>.998&&FVector::DistSquared(Eye,SmoothEye)<350.*350.){
+    if(bViewSet&&passage<0&&f>.998&&FVector::DistSquared(Eye,SmoothEye)<350.*350.){
         Eye=FMath::Lerp(SmoothEye,Eye,1.-std::exp(-Dt*(driving?15.8:25.5)));
     }
     double speed=driving?std::abs(v->speed):Sim->motion;

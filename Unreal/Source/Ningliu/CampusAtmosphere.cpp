@@ -1,4 +1,5 @@
 #include "NingliuScene.h"
+#include "SportsHall.h"
 #include "Engine/World.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/SkyLight.h"
@@ -73,6 +74,24 @@ void FNLScene::Sky(){
         Q->SetMobility(EComponentMobility::Movable);Q->SetCastShadows(false);Q->SetAttenuationRadius(1580);
         Q->SetLightColor(FLinearColor(1,.736f,.451f));Q->SetIntensity(0);NearLights.Add(A);
     }
+    // Dedicated court and entrance lights. Keep their positions fixed as
+    // players cross between the two halls, without stealing street lights.
+    const auto addHall=[&](double x,double y,double z,float flux,float radius,FLinearColor tint){
+        auto* A=W->SpawnActor<APointLight>();auto* Q=CastChecked<UPointLightComponent>(A->GetLightComponent());
+        Q->SetMobility(EComponentMobility::Movable);Q->SetCastShadows(false);
+        Q->SetAttenuationRadius(radius*100.f);Q->SetLightColor(tint);Q->SetIntensity(0);
+        A->SetActorLocation(World(nl::hall::world(x,y),z));
+        HallLights.Add(A);HallFlux.Add(flux);
+    };
+    const FLinearColor warmWhite(1.f,.86f,.717f);
+    for(double x:{-16.,0.,16.})for(double y:{-24.,1.})addHall(x,y,11.,18000,21.,FLinearColor(1.f,.97f,.946f));
+    for(double x:{-23.,-7.5,7.5,23.})addHall(x,45.,8.2,13000,16.4f,FLinearColor(.951f,.987f,1.f));
+    for(double x:{-14.45,0.,14.45}){
+        addHall(x,-51.,10.2,6300,12.,warmWhite);
+        addHall(x,-64.1,7.45,4180,9.6f,warmWhite);
+    }
+    for(double x:{-26.,26.})addHall(x,-77.8,5.28,5710,16.,warmWhite);
+    addHall(0.,22.4,3.63,1370,6.,warmWhite);
     for(int i=0;i<2;i++){
         auto* A=W->SpawnActor<ASpotLight>();auto* Q=CastChecked<USpotLightComponent>(A->GetLightComponent());
         Q->SetMobility(EComponentMobility::Movable);Q->SetCastShadows(false);Q->SetAttenuationRadius(4600);
@@ -115,6 +134,12 @@ void FNLScene::Light(const nl::Pose& Focus,double Time,double Rain,double Second
     FVector focusPt=World(Focus);
     if(Seconds-LastLampRefresh>.38||(focusPt-LastFocus).SizeSquared()>1620000){
         LastFocus=focusPt;LastLampRefresh=Seconds;
+        for(int i=0;i<HallLights.Num();++i){
+            auto* L=HallLights[i];
+            const double distance=(L->GetActorLocation()-focusPt).Size()*.01;
+            const double fade=nl::ease((99.-distance)/44.);
+            L->GetLightComponent()->SetIntensity(float(HallFlux[i]*fade*(1.-.73*Solar)));
+        }
         TArray<TPair<float,FVector>,TInlineAllocator<64>> Nearby;
         if(Solar<.92||Rain>.675)for(FVector p:LampPoints){
             double d=(p-focusPt).SizeSquared();if(d<7250.*7250.)Nearby.Emplace(float(d),p);

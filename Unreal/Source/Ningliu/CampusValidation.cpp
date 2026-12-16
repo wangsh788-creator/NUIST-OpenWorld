@@ -1,10 +1,13 @@
 #include "NingliuMode.h"
 #include "Dom/JsonObject.h"
 #include "Components/SceneComponent.h"
+#include "Containers/StringConv.h"
+#include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Misc/Guid.h"
 #include "Sound/SoundWave.h"
+#include "ProceduralMeshComponent.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -192,9 +195,9 @@ void ANingliuMode::ValidateGameplay(){
     const auto oldPlayer=Sim->player;
     const auto oldTrain=Train->position;
     Sandbox();Teleport(0);NewCar(1);
-    expectResult(bRide&&Sim->metro.inside()&&Sim->driving<0,TEXT("cannot teleport out of paid zone"));
+    expectResult(!bRide&&Sim->metro.express&&Sim->driving>=0,TEXT("sandbox leaves paid area and boards bus"));
     SendTo({-1171.5,464.6},-1.42);NewCar(1);
-    expectResult(bSandbox&&Sim->driving==-1,TEXT("shuttle denied at station"));
+    expectResult(bSandbox&&Sim->driving>=0&&!City.inCampusAt(Sim->focus().p,Sim->focus().h),TEXT("shuttle available outside campus"));
     Teleport(2);NewCar(1);
     expectResult(Sim->driving>=0&&Sim->cars[Sim->driving].type==nl::Type::Shuttle&&City.inCampusAt(Sim->focus().p,Sim->focus().h),TEXT("call shuttle at plaza"));
     Teleport(12);NewCar(0);
@@ -247,9 +250,9 @@ void ANingliuMode::ValidateGameplay(){
         const auto a=Sim->focus();
         nl::Commands c;c.throttle=1;c.steer=nl::clamp(nl::turn((nl::BikeFleet::gate-a.p).yaw()-a.ang)*2.25,-1.,1.);
         frame(1./60,c);top=std::max(top,(Sim->focus().p-a.p).len()*60);
-        if(Sim->guardStop>=0&&registrations==0){
+        if(GuardHere()>=0&&Bikes.canRegister(*Sim,GuardHere())&&registrations==0){
             const int post=GuardHere();
-            expectResult(post==Sim->guardStop&&!Bikes.hasPermit(1)&&Bikes.canRegister(*Sim,post),TEXT("mandatory guard inspection"));
+            expectResult(!Bikes.hasPermit(1)&&Bikes.canRegister(*Sim,post),TEXT("optional guard inspection"));
             Inspect(false);expectResult(Page==ENLPage::Inspection,TEXT("open inspection"));
             Act(54);++registrations;
             expectResult(Sim->escort==post&&Page==ENLPage::Play,TEXT("one time escort"));
@@ -276,8 +279,9 @@ void ANingliuMode::ValidateGameplay(){
         nl::Commands walkIn;walkIn.view=ViewYaw;walkIn.throttle=1;walkIn.sprint=true;
         for(int n=0;n<80;++n)frame(1./60,walkIn);
         expectResult(!Sim->metro.inside()&&Sim->metro.blocked&&g.depth(Sim->player.p)>.34,TEXT("paid barrier stops walker"));
+        NewCar(0);expectResult(Sim->driving<0&&!Sim->metro.inside(),TEXT("no vehicle on concourse in story"));
         Sandbox();NewCar(0);
-        expectResult(Sim->driving<0&&!Sim->metro.inside(),TEXT("no vehicle on concourse"));
+        expectResult(Sim->driving>=0&&!Sim->metro.inside()&&Sim->focus().h<1.,TEXT("free transfer from concourse to street vehicle"));
         Sandbox();
         Sim->metro.balance=0;Interact();
         expectResult(Page==ENLPage::TransitCard&&!Sim->metro.live(),TEXT("zero balance cannot arm turnstile"));
@@ -307,10 +311,9 @@ void ANingliuMode::ValidateGameplay(){
         expectResult(Sim->returnBike<0&&Sim->driving==-1,TEXT("no challenges outside sandbox"));
         Sandbox();BikeAction(40);BikeAction(41+shared);Act(56);
         if(shared){
-            expectResult(Page==ENLPage::Scan&&ScanId==Sim->returnBike,TEXT("shared handoff requires scan"));
-            BikeAction(45);for(int n=0;n<60;++n)frame(1./60);BikeAction(46);
+            expectResult(Page==ENLPage::Play&&Bikes.hasPermit(Sim->driving),TEXT("sandbox immediately rides a shared bicycle"));
         }
-        expectResult(Sim->driving>=0&&Sim->driving==Sim->returnBike&&Bikes.pushing(*Sim),TEXT("gate challenge started"));
+        expectResult(Sim->driving>=0&&Sim->driving==Sim->returnBike&&!Bikes.pushing(*Sim),TEXT("gate challenge started"));
         Inspect(false);Act(55);
         expectResult(Page==ENLPage::Play&&Sim->forcing,TEXT("choose rush"));
         for(int n=0;n<180;++n)frame(1./60);
@@ -343,7 +346,7 @@ void ANingliuMode::ValidateGameplay(){
     }
     {
         Start(true);
-        const int id=int(City.guards.size())-1;
+        const int id=nl::City::oldGatePost;
         const auto& post=City.guards[id];
         SendTo(post.center-post.out*3.34,post.out.yaw(),.055);
         Sim->cars[1].pose=Sim->player;Sim->driving=1;Bikes.previous=1;
@@ -370,13 +373,14 @@ void ANingliuMode::ValidateGameplay(){
         BikeAction(40);BikeAction(41+shared);Act(56);
         const int id=Sim->returnBike;
         if(!expectResult(Bikes.valid(id),TEXT("cancel test setup")))continue;
-        if(shared){BikeAction(45);for(int n=0;n<54;++n)frame(1./60);BikeAction(46);}
+        const auto delivery=Sim->cars[id].pose;
         Inspect(false);Act(54);
         expectResult(Sim->escort>=0&&!Bikes.canRush(*Sim,Sim->escort,true),TEXT("push and rush are exclusive"));
         Interact();
         expectResult(Sim->returnBike==-1&&Sim->escort==-1&&Sim->driving<0&&Sim->breaches==0&&Bikes.scanned==-1&&
-            (prior[id].pose.p-Sim->cars[id].pose.p).len()<.001&&prior.size()==Sim->cars.size(),TEXT("abandoned delivery restored exactly once"));
+            (delivery.p-Sim->cars[id].pose.p).len()<.001&&prior.size()==Sim->cars.size(),TEXT("can park delivery outside in free roam"));
         Sandbox();
+        expectResult((prior[id].pose.p-Sim->cars[id].pose.p).len()<.001,TEXT("delivery restored exactly once when returning to story"));
     }
     // Route from both kinds of bike at every outbound stop to legal parking.
     for(int i=0;i<int(City.guards.size());++i)for(int vehicle:{1,4}){
@@ -403,6 +407,11 @@ void ANingliuMode::ValidateGameplay(){
         expectResult(!Pin.IsSet&&Sim->driving==-1&&Bikes.scanned==-1&&
            (vehicle!=1||Bikes.legal(*Sim)),TEXT("marked bay dismount and release"));
     }
+#include "SchoolValidation.inl"
+#include "RiderValidation.inl"
+#include "ReturnValidation.inl"
+#include "ActionValidation.inl"
+#include "ImpactValidation.inl"
     // Exercise the on-disk path with a unique QA directory only.
     VerificationSlots=TestDir/TEXT("TemporarySaves")/FGuid::NewGuid().ToString(EGuidFormats::Digits);
     bHasSave=false;
@@ -447,6 +456,156 @@ void ANingliuMode::ValidateGameplay(){
         wrote=FFileHelper::SaveStringToFile(TEXT("{"),*(VerificationSlots/TEXT("BeforeSandbox.json")));
         expectResult(wrote&&Resume()&&Person.Name==TEXT("小南")&&!bRide,TEXT("recover previous journey independently of sandbox backup"));
         Save(false);
+
+        // All fixtures originate in this test world. In particular, never use
+        // a local player's journey to exercise a legacy save format.
+        const auto encodeFixture=[](const TSharedPtr<FJsonObject>& fields){
+            FString json;
+            FJsonSerializer::Serialize(fields.ToSharedRef(),TJsonWriterFactory<>::Create(&json));
+            return json;
+        };
+        const auto writeFixture=[&](const TCHAR* name,const FString& json){
+            return !json.IsEmpty()&&FFileHelper::SaveStringToFile(json,*(VerificationSlots/name),
+                FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+        };
+        const auto sameBytes=[&](const TCHAR* name,const FString& json){
+            TArray<uint8> bytes;
+            FTCHARToUTF8 utf8(*json);
+            return !json.IsEmpty()&&FFileHelper::LoadFileToArray(bytes,*(VerificationSlots/name))&&
+                bytes.Num()==utf8.Length()&&FMemory::Memcmp(bytes.GetData(),utf8.Get(),bytes.Num())==0;
+        };
+        Act(0);Person.Name=TEXT("迁移样例");Start(true);
+        const FString trainSeed=SaveText();
+        const auto parkedBike=Sim->cars[4].pose;
+        SendTo(parkedBike.p+nl::front(parkedBike.ang)*1.5,parkedBike.ang,parkedBike.h);
+        Sim->driving=Bikes.previous=Bikes.scanned=4;Bikes.slots[4].battery=37.;
+        QuestStep=2;PassedGate=1;Sim->metro.balance=16;Sim->skytime=1017.;
+        const FString bikeSeed=SaveText();
+        FString legacyV3;
+        for(int version:{2,3}){
+            TSharedPtr<FJsonObject> fields;
+            if(!expectResult(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(bikeSeed),fields)&&fields,
+                    TEXT("parse synthetic bike journey")))continue;
+            // This outdoor sample has never entered a classroom or received a notice.
+            for(const TCHAR* key:{TEXT("watchClock"),TEXT("watchAlert"),TEXT("watchCooldown"),TEXT("quietTime"),
+                    TEXT("wallGoal"),TEXT("roomControls")})fields->RemoveField(key);
+            fields->SetNumberField(TEXT("version"),version);
+            fields->SetNumberField(TEXT("photoCount"),10+version);
+            if(version==2){
+                auto vehicles=fields->GetArrayField(TEXT("vehicles"));
+                if(!expectResult(vehicles.Num()==58,TEXT("v3 fleet before projecting v2")))continue;
+                vehicles.SetNum(10);
+                for(const auto& value:vehicles)for(const TCHAR* key:{TEXT("home"),TEXT("speed"),TEXT("slide"),
+                        TEXT("spin"),TEXT("vert"),TEXT("pitch"),TEXT("roll"),TEXT("steer"),TEXT("steerYaw"),
+                        TEXT("brake"),TEXT("air")})value->AsObject()->RemoveField(key);
+                fields->SetArrayField(TEXT("vehicles"),vehicles);fields->RemoveField(TEXT("bikeFleet"));
+                for(const TCHAR* key:{TEXT("fareOrigin"),TEXT("fareBalance"),TEXT("fareBank"),TEXT("fareSite"),
+                        TEXT("farePhase"),TEXT("fareTime"),TEXT("fareSlide"),TEXT("fareLane"),TEXT("fareDir"),
+                        TEXT("fareCrossed"),TEXT("escort"),TEXT("escortSide"),TEXT("lastOrigin"),TEXT("lastExit"),
+                        TEXT("journeys")})fields->RemoveField(key);
+            }
+            const FString archive=encodeFixture(fields);
+            if(version==3)legacyV3=archive;
+            Act(7);
+            if(!expectResult(writeFixture(TEXT("Arrival.json"),archive)&&writeFixture(TEXT("LastGood.json"),archive)&&
+                    writeFixture(TEXT("BeforeSandbox.json"),archive),
+                    TEXT("seed legacy test slots")))continue;
+            // A title-screen excursion must leave even the old schema untouched.
+            Act(29);Act(401);Act(411);Act(433);Act(11);
+            Seconds+=35.;frame(1./60);
+            expectResult(bSandbox&&Flight.flying&&Sim->unrestricted&&Sim->metro.express&&Sim->driving==2&&
+                WeatherMode==3&&!Save(false),TEXT("title roam rejects manual save after autosave interval"));
+            Act(7);
+            expectResult(sameBytes(TEXT("Arrival.json"),archive)&&sameBytes(TEXT("LastGood.json"),archive)&&
+                sameBytes(TEXT("BeforeSandbox.json"),archive),
+                TEXT("title roam preserves original legacy bytes"));
+            Act(1);
+            const auto restoredBike=[&](){
+                return bGameStarted&&!bSandbox&&!Sim->unrestricted&&!Sim->metro.express&&!Flight.flying&&!bRide&&
+                    !School.active()&&!Record.count()&&Sim->cars.size()==58&&Sim->driving==4&&Bikes.scanned==4&&
+                    (Sim->focus().p-parkedBike.p).len()<.001&&Person.Name==TEXT("迁移样例")&&
+                    QuestStep==2&&PassedGate==1&&PhotoCount==10+version&&Sim->skytime==1017.&&WeatherMode==0&&
+                    Sim->metro.balance==(version==2?nl::MetroPass::credit:16)&&(version==2||Bikes.charge(4)==37.);
+            };
+            if(!expectResult(restoredBike(),version==2?TEXT("resume pre-fare v2 bike from disk"):
+                    TEXT("resume pre-interior v3 bike from disk")))continue;
+            const FString migrated=SaveText();
+            Act(12);Act(401);Act(412);Act(425);Act(433);Act(11);
+            Seconds+=35.;frame(1./60);
+            expectResult(bSandbox&&Flight.flying&&Sim->driving==nl::BikeFleet::own&&WeatherMode==3&&
+                sameBytes(TEXT("Arrival.json"),migrated)&&sameBytes(TEXT("LastGood.json"),migrated)&&
+                sameBytes(TEXT("BeforeSandbox.json"),migrated),TEXT("no flight or weather in any story slot"));
+            StoryBackup.Empty();Act(12);
+            expectResult(restoredBike(),TEXT("F5 restores migrated journey without in-memory snapshot"));
+        }
+        TSharedPtr<FJsonObject> railFields;
+        if(expectResult(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(trainSeed),railFields)&&railFields,
+                TEXT("parse synthetic train journey"))){
+            const FString untouched=SaveText();
+            expectResult(LoadText(trainSeed,true)&&SaveText()==untouched,TEXT("validating a passenger does not replace the rider"));
+            railFields->SetNumberField(TEXT("railDoor"),0.);
+            for(auto phase:{nl::S8::Gone,nl::S8::Waiting}){
+                const FString beforeReject=SaveText();
+                railFields->SetNumberField(TEXT("phase"),int(phase));
+                const FString stranded=encodeFixture(railFields);
+                expectResult(!LoadText(stranded,true)&&!LoadText(stranded)&&SaveText()==beforeReject,
+                    phase==nl::S8::Gone?TEXT("reject passenger without train"):TEXT("reject permanent closed-door wait"));
+                expectResult(writeFixture(TEXT("Arrival.json"),stranded)&&writeFixture(TEXT("LastGood.json"),legacyV3)&&
+                    Resume()&&!bRide&&Sim->driving==4&&PhotoCount==13,TEXT("stranded passenger falls back to v3 copy"));
+            }
+        }
+        TSharedPtr<FJsonObject> bayFields;
+        if(expectResult(!legacyV3.IsEmpty()&&FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(legacyV3),bayFields)&&
+                bayFields&&City.guards.size()>9,TEXT("old bay fixture and current guard posts"))){
+            // v0.1.0 bay centres, derived from the previous entrance geometry.
+            const nl::V oldBays[]={{-1706.993868,389.575602},{-1766.569205,398.252824}};
+            for(int post:{8,9}){
+                const auto oldBay=oldBays[post-8],newBay=City.guards[post].bay;
+                auto marker=MakeShared<FJsonObject>();
+                marker->SetNumberField(TEXT("x"),oldBay.x);marker->SetNumberField(TEXT("z"),oldBay.z);
+                marker->SetNumberField(TEXT("height"),.055);marker->SetNumberField(TEXT("bearing"),0.);
+                bayFields->SetObjectField(TEXT("pin"),marker);bayFields->SetStringField(TEXT("pinName"),TEXT("门内停车位"));
+                bayFields->SetNumberField(TEXT("parkingPost"),post);
+                expectResult(LoadText(encodeFixture(bayFields))&&Pin.IsSet&&Pin.ParkingPost==post&&
+                    (Pin.Location-newBay).len()<.001&&std::abs(Pin.Height-City.ground(newBay).h)<.001,
+                    post==8?TEXT("migrate parking post 8"):TEXT("migrate parking post 9"));
+                bayFields->RemoveField(TEXT("parkingPost"));
+                expectResult(LoadText(encodeFixture(bayFields))&&Pin.IsSet&&Pin.ParkingPost<0&&
+                    (Pin.Location-oldBay).len()<.001,TEXT("ordinary pin stays at old coordinates"));
+            }
+            // Still well-formed JSON with both player and vehicles. Only a full
+            // check of the fleet can distinguish it from a usable backup.
+            bayFields->SetStringField(TEXT("bikeFleet"),TEXT("1 58"));
+            const FString incomplete=encodeFixture(bayFields);
+            Act(7);
+            if(expectResult(!LoadText(incomplete,true)&&writeFixture(TEXT("Arrival.json"),incomplete)&&
+                    writeFixture(TEXT("LastGood.json"),legacyV3),TEXT("damaged primary beside usable mirror"))){
+                Act(0);Person.Name=TEXT("新旅程");Act(8);Act(53);
+                expectResult(bRide&&Person.Name==TEXT("新旅程")&&sameBytes(TEXT("PreviousJourney.json"),legacyV3)&&
+                    Resume()&&bRide&&Person.Name==TEXT("新旅程"),TEXT("replace preserves playable mirror and new profile"));
+            }
+        }
+        // Keep a UTF-8 BOM and a distinct payload per slot to catch text re-encoding.
+        Act(7);
+        const TCHAR* damagedNames[]={TEXT("Arrival.json"),TEXT("LastGood.json"),TEXT("BeforeSandbox.json"),TEXT("PreviousJourney.json")};
+        TArray<uint8> damagedBytes[4];
+        bool prepared=true;
+        for(int i=0;i<4;++i){
+            damagedBytes[i]={0xef,0xbb,0xbf,'{','"','v','"',':',uint8('0'+i),'}'};
+            if(!FFileHelper::SaveArrayToFile(damagedBytes[i],*(VerificationSlots/damagedNames[i])))prepared=false;
+        }
+        if(expectResult(prepared&&!Resume(),TEXT("four unreadable slots cannot resume"))){
+            Act(0);Person.Name=TEXT("重新报到");Act(8);Act(53);
+            TArray<FString> folders;
+            IFileManager::Get().FindFiles(folders,*(VerificationSlots/TEXT("Unrecognized-*")),false,true);
+            bool preserved=folders.Num()==1;
+            for(int i=0;preserved&&i<4;++i){
+                TArray<uint8> copy;
+                preserved=FFileHelper::LoadFileToArray(copy,*(VerificationSlots/folders[0]/damagedNames[i]))&&copy==damagedBytes[i];
+            }
+            expectResult(preserved&&Resume()&&bRide&&Person.Name==TEXT("重新报到"),
+                TEXT("unrecognized journeys archived byte for byte before a fresh start"));
+        }
     }
     VerificationSlots.Reset();bHasSave=false;KeyDelay=0;
     expectResult(!HasSavedJourney()&&!Save(false),TEXT("test mode isolated"));
@@ -454,7 +613,9 @@ void ANingliuMode::ValidateGameplay(){
     int sounds=0;
     for(const TCHAR* clip:{TEXT("music"),TEXT("train"),TEXT("campus"),TEXT("rain"),TEXT("bus"),TEXT("car"),TEXT("bike"),
         TEXT("arrive"),TEXT("next"),TEXT("xie"),TEXT("pass"),TEXT("return"),TEXT("door"),TEXT("close"),TEXT("step"),
-        TEXT("step_alt"),TEXT("message"),TEXT("bell"),TEXT("latch"),TEXT("shutter"),TEXT("horn"),TEXT("start"),TEXT("splash"),TEXT("grass")}){
+        TEXT("step_alt"),TEXT("message"),TEXT("bell"),TEXT("latch"),TEXT("shutter"),TEXT("horn"),TEXT("start"),TEXT("splash"),TEXT("grass"),
+        TEXT("swing"),TEXT("touch"),TEXT("guard"),TEXT("stamp"),TEXT("bounce"),TEXT("swish"),
+        TEXT("scuff"),TEXT("timber"),TEXT("panel"),TEXT("masonry")}){
         USoundWave* wave=Scene.Wave(clip,sounds<7);
         if(expectResult(wave&&wave->GetDuration()>.025,clip))++sounds;
     }

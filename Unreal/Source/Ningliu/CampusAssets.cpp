@@ -16,6 +16,7 @@
 #include "MeshDescription.h"
 #include "StaticMeshAttributes.h"
 #include "ProceduralMeshComponent.h"
+#include "TeachingPlan.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
@@ -96,7 +97,7 @@ UStaticMesh* MakeMesh(FNLScene& Scene,const FBuffer& B,UMaterialInterface* Surfa
     if(!S->BuildFromMeshDescriptions(Descriptions,Param))UE_LOG(LogTemp,Warning,TEXT("N219 static mesh build failed"));
     return S;
 }
-void Procedural(FNLScene& Scene,const FBuffer& B,UMaterialInterface* Surface,const FString& Kind,bool bChunk){
+void Procedural(FNLScene& Scene,const FBuffer& B,UMaterialInterface* Surface,const FString& Kind,bool bChunk,bool terrain){
     UProceduralMeshComponent* Piece=NewObject<UProceduralMeshComponent>(Scene.Host);
     Piece->SetupAttachment(Scene.Host->GetRootComponent());
     Piece->SetCanEverAffectNavigation(false);Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -113,6 +114,49 @@ void Procedural(FNLScene& Scene,const FBuffer& B,UMaterialInterface* Surface,con
         Section.SectionLocalBox+=v.Position;
         Section.ProcVertexBuffer.Add(v);
     }
+    // Partition only the wing covering each playable interior. Static
+    // buildings on the same tile and all campus landscaping stay visible.
+    // Do this once on load, never rebuild terrain while walking indoors.
+    if(terrain&&Section.SectionLocalBox.Max.Z>25.&&Kind!=TEXT("paint")&&Kind!=TEXT("distant")){
+        int32 section=1;
+        for(int site=0;site<nl::teachingCount;++site){
+            const auto& b=nl::teachingSite(site);
+            const FVector pivot=FNLScene::World(b.center,0.);
+            const double range=(b.width+b.depth)*52.;
+            if(pivot.X+range<Section.SectionLocalBox.Min.X||pivot.X-range>Section.SectionLocalBox.Max.X||
+               pivot.Y+range<Section.SectionLocalBox.Min.Y||pivot.Y-range>Section.SectionLocalBox.Max.Y)continue;
+            const auto u=nl::right(b.yaw),v=u.cw();
+            auto& indices=Section.ProcIndexBuffer;
+            int32 out=0;
+            FProcMeshSection part;part.bEnableCollision=false;
+            TMap<uint32,uint32> remap;
+            for(int32 i=0;i+2<indices.Num();i+=3){
+                const auto& vertices=Section.ProcVertexBuffer;
+                const FVector mid=(vertices[indices[i]].Position+vertices[indices[i+1]].Position+
+                                   vertices[indices[i+2]].Position)/3.;
+                const nl::V delta={.01*(mid.Y-pivot.Y),-.01*(mid.X-pivot.X)};
+                if(mid.Z>18.&&std::abs(delta.dot(u))<=b.width*.5+.95&&
+                   std::abs(delta.dot(v))<=b.depth*.5+(Kind==TEXT("signboard")?4.2:site==0?1.679:1.11)){
+                    for(int j=0;j<3;++j){
+                        const auto id=indices[i+j];
+                        if(const uint32* exists=remap.Find(id))part.ProcIndexBuffer.Add(*exists);
+                        else{
+                            const uint32 next=part.ProcVertexBuffer.Add(vertices[id]);
+                            part.SectionLocalBox+=vertices[id].Position;
+                            remap.Add(id,next);part.ProcIndexBuffer.Add(next);
+                        }
+                    }
+                }else{
+                    for(int j=0;j<3;++j)indices[out++]=indices[i+j];
+                }
+            }
+            if(!part.ProcIndexBuffer.IsEmpty()){
+                indices.SetNum(out,EAllowShrinking::No);
+                Piece->SetProcMeshSection(section,part);Piece->SetMaterial(section,Surface);
+                Scene.Facades.Add(FNLFacade{Piece,site,section});++section;
+            }
+        }
+    }
     Piece->SetProcMeshSection(0,Section);
     Piece->SetCastShadow(Kind!=TEXT("paint")&&Kind!=TEXT("glass")&&Kind!=TEXT("distant")&&Kind!=TEXT("glow")&&Kind!=TEXT("water")&&Kind!=TEXT("signboard"));
     Piece->SetMaterial(0,Surface);
@@ -124,6 +168,13 @@ void SetupComponent(UPrimitiveComponent* C,USceneComponent* Parent){
     C->SetGenerateOverlapEvents(false);
 }
 bool Editable(const FString& Name){return Name==TEXT("coat")||Name==TEXT("jacket")||Name==TEXT("pants")||Name==TEXT("bag")||Name==TEXT("hair")||Name==TEXT("skin")||Name==TEXT("shoes");}
+}
+void FNLScene::ShowInterior(int Site){
+    if(Site==HiddenFacade)return;
+    for(const auto& facade:Facades)if(facade.Site==Site||facade.Site==HiddenFacade){
+        facade.Part->SetMeshSectionVisible(facade.Section,facade.Site!=Site);
+    }
+    HiddenFacade=Site;
 }
 UTexture2D* FNLScene::Texture(const FString& Name){
     if(UTexture2D** Found=Textures.Find(Name))return *Found;
@@ -219,7 +270,7 @@ bool FNLScene::Pack(const FString& Name,bool bFixed){
         B.SolidPaint=Editable(Paint);
         if(Paint==TEXT("coat"))Kind=Paint;
         auto* Surface=Material(Kind);
-        if(bFixed&&Group==TEXT("world")){Procedural(*this,B,Surface,Kind,!Tile.IsEmpty());continue;}
+        if(bFixed&&Group==TEXT("world")){Procedural(*this,B,Surface,Kind,!Tile.IsEmpty(),(Name==TEXT("terrain")||Name==TEXT("boards")));continue;}
         if(bFixed&&!Instances->HasField(Group))continue;
         UStaticMesh* Mesh=MakeMesh(*this,B,Surface);
         if(bFixed){

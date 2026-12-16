@@ -5,12 +5,17 @@
 *.md text eol=lf
 *.ps1 text eol=lf
 *.cmd text eol=crlf
+docs/Native.txt text eol=lf
+docs/Assets.txt text eol=crlf
+docs/THREE-LICENSE.txt text eol=lf
+*.sha256 text eol=lf
 *.uasset binary
 *.dat binary
 *.bin binary
 *.wav binary
 *.jpg binary
 *.png binary
+*.webp binary
 *.ico binary
 *.osm text eol=lf linguist-generated
 Play/assets/** linguist-generated

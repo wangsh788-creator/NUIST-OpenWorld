@@ -47,11 +47,11 @@ int BikeFleet::startEntry(Run& sim,int post,bool shared,bool sandbox){
 }
 bool BikeFleet::canRegister(const Run& sim,int post)const{
     if(!valid(sim.driving)||post<0||post>=int(sim.city->guards.size())||sim.escort>=0||
-       sim.city->checkpoint(sim.focus())!=post||sim.inWater||std::abs(sim.cars[sim.driving].speed)>1.25)return false;
+       sim.city->checkpoint(sim.focus())!=post||sim.inWater||(!sim.unrestricted&&std::abs(sim.cars[sim.driving].speed)>1.25))return false;
     const auto& g=sim.city->guards[post];
     if(!g.nearby(sim.focus().p,7.))return false;
     if(g.internal())return sim.driving==own&&stage!=2&&sim.city->inCampusAt(sim.focus().p,sim.focus().h);
-    return ((sim.driving==own&&stage==2)||(sim.driving==sim.returnBike&&sim.returnPost==post))&&
+    return ((sim.unrestricted&&sim.driving==own&&stage==2)||(sim.driving==sim.returnBike&&sim.returnPost==post))&&
            !sim.city->scooterFits(sim.focus().p,sim.focus().ang,sim.focus().h);
 }
 bool BikeFleet::registerWalk(Run& sim,int post){
@@ -68,6 +68,7 @@ bool BikeFleet::canRush(const Run& sim,int post,bool sandbox)const{
     const auto& g=sim.city->guards[post];
     if(!g.nearby(sim.focus().p,7.)||std::abs(sim.focus().h)>.6||sim.cars[sim.driving].air)return false;
     const double side=g.depth(sim.focus().p);
+    if(sim.unrestricted)return std::abs(side)>.1;
     if(g.internal())return std::abs(side)>.42&&sim.city->inCampusAt(sim.focus().p,sim.focus().h);
     return side>.1&&((sim.returnBike==sim.driving&&sim.returnPost==post)||
            (sim.driving==own&&stage==2&&!sim.city->inCampusAt(sim.focus().p,sim.focus().h)));

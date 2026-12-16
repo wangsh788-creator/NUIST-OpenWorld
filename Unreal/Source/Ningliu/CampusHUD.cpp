@@ -240,7 +240,7 @@ void ANingliuHUD::DrawHUD(){
             const auto a=p+delta*lo,b=p+delta*hi;
             if((b-a).size2()>.0001)line(a.x,a.z,b.x,b.z,color,pen,alpha);
         };
-        if(!M->bRide&&(full||M->Bikes.valid(driving)||M->GuardHere()>=0)){
+        if(!M->bRide&&(full||M->Bikes.onQuest()||M->Bikes.valid(driving)||M->GuardHere()>=0)){
             for(const auto& span:M->City.fences)
                 segmentOnMap(at(span.a),at(span.b),0x9ad4c6,full?1.9:1.45,full?.79:.69);
             if(size<1850.)for(const auto& post:M->City.guards){
@@ -259,7 +259,7 @@ void ANingliuHUD::DrawHUD(){
             zone(31,x,y,w,h);
             M->MapCursor=tl+nl::V{M->Cursor.X/s-x,M->Cursor.Y/s-y}*(1./step);
             TArray<FVector2D> used;
-            const FString Main=TEXT("|信息工程大学站|图书馆|东苑大门|东苑南门|气象楼|卸甲甸站|逸夫楼|滨江楼|明德楼|东中苑通道|西苑操场|东苑田径场|中苑操场|樱花大道|中苑老校门|老校门|尚贤楼|行政楼|行政楼车库|");
+            const FString Main=TEXT("|信息工程大学站|图书馆|东苑大门|东苑南门|气象楼|卸甲甸站|逸夫楼|滨江楼|明德楼|东中苑通道|西苑操场|东苑田径场|中苑操场|樱花大道|中苑老校门|老校门|体育馆南广场|中国气象谷|文畅隧道|文畅人行通道|尚贤楼|行政楼|行政楼车库|");
             for(int tier=0;tier<2;tier++)for(const auto& a:M->City.labels){
                 nl::V q=at(a.p);if(!inside(q,23.))continue;
                 FString name=UTF8_TO_TCHAR(a.name.c_str());
@@ -361,8 +361,8 @@ void ANingliuHUD::DrawHUD(){
         button(22,x,404,265,49,TEXT("清除标记"),TEXT("右键"));
         if(roam){
             word(TEXT("快速到达"),x,479,20,Ice,true);
-            const TCHAR* names[]={TEXT("地铁口"),TEXT("九柱门"),TEXT("气象楼"),TEXT("图书馆"),TEXT("逸夫楼"),TEXT("滨江楼"),TEXT("通道东口"),TEXT("田径场"),TEXT("西苑"),TEXT("明德楼"),TEXT("老校门"),TEXT("尚贤楼"),TEXT("行政楼车库"),TEXT("门前花坛")};
-            for(int i=0;i<14;i++)button(200+i,x+136*(i%2),505+(i/2)*42,128,36,names[i]);
+            const TCHAR* names[]={TEXT("地铁口"),TEXT("九柱门"),TEXT("气象楼"),TEXT("图书馆"),TEXT("逸夫楼"),TEXT("滨江楼"),TEXT("文达东口"),TEXT("田径场"),TEXT("西苑"),TEXT("明德楼"),TEXT("老校门"),TEXT("尚贤楼"),TEXT("行政楼车库"),TEXT("门前花坛"),TEXT("东苑体育馆"),TEXT("中国气象谷"),TEXT("文畅楼梯"),TEXT("文畅车道")};
+            for(int i=0;i<UE_ARRAY_COUNT(names);i++)button(200+i,x+136*(i%2),497+(i/2)*34,128,30,names[i]);
         }else {
             word(TEXT("今天的约定"),x,510,20,Ice,true);
             word(TEXT("17:30   气象楼南广场"),x,555,19,Ivory,true);
@@ -375,10 +375,9 @@ void ANingliuHUD::DrawHUD(){
     }
     if(page==ENLPage::Album){
         rect(0,0,W,H,BlueBlack);
-        const int ids[]={4,8,9,10,19,22,27,32,35,38,40,43,47};
-        const auto i=M->AlbumIndex;const int jPhoto=i-M->AlbumFiles.Num();
+         const auto i=M->AlbumIndex;const int jPhoto=i-M->AlbumFiles.Num();
         const bool personal=M->AlbumFiles.IsValidIndex(i);
-        auto* photo=personal?M->PersonalPhoto.Get():M->Scene.Texture(FString::Printf(TEXT("LocalPhotos/%02d.jpg"),ids[FMath::Clamp(jPhoto,0,12)]));
+        auto* photo=personal?M->PersonalPhoto.Get():M->AerialPhoto.Get();
         if(photo){
             double aspect=double(photo->GetSizeX())/photo->GetSizeY(),w=std::min(W-230,(H-175)*aspect),h=w/aspect;
             pic(photo,C-w/2,Y-h/2+5,w,h);
@@ -386,7 +385,7 @@ void ANingliuHUD::DrawHUD(){
         const bool group=personal&&M->AlbumFiles[i].EndsWith(TEXT("-group.png"));
         if(!photo)word(TEXT("无法读取这张相片，按左右键继续浏览。"),C,Y,22,Pale,false,.5);
         word(personal?TEXT("我的照片"):TEXT("航拍手记"),56,49,29,Ivory,true);
-        word(personal?(group?TEXT("气象楼南广场     /     室友合影"):TEXT("南信大     /     旅途随拍")):TEXT("南信大     /     校园实拍"),236,52,17,Pale);
+        word(personal?(group?TEXT("气象楼南广场     /     室友合影"):TEXT("南信大     /     旅途随拍")):FString::Printf(TEXT("南信大     /     校园实拍     ·     %02d   /   %02d"),jPhoto+1,M->AerialCount),236,52,17,Pale);
         button(38,W-207,24,154,50,TEXT("返回"),TEXT("Esc"));
         for(int j=0;j<2;j++){
             double u=j?W-68:68;bool a=zone(j?27:26,u-35,Y-100,70,200);
@@ -397,6 +396,9 @@ void ANingliuHUD::DrawHUD(){
         return;
     }
 #include "InspectionHUD.inl"
+#include "RoamHUD.inl"
+#include "ActionHUD.inl"
+#include "TeachingHUD.inl"
 #include "TransitCardHUD.inl"
     if(page==ENLPage::Help){
         rect(0,0,W,H,BlueBlack,.95);
@@ -409,7 +411,7 @@ void ANingliuHUD::DrawHUD(){
         const TCHAR* controls[3][9][2]={
             {{TEXT("WASD"),TEXT("走动或控制载具")},{TEXT("鼠标"),TEXT("环顾四周")},{TEXT("Shift"),TEXT("奔跑")},{TEXT("空格"),TEXT("跳跃、蹬水或手刹")},{TEXT("F"),TEXT("上车、下车或互动")},{TEXT("V"),TEXT("第一 / 第三人称")},{TEXT("滚轮"),TEXT("镜头远近")},{TEXT("H  /  L"),TEXT("鸣笛 / 车灯")},{TEXT("R"),TEXT("复位或返回地铁口")}},
             {{TEXT("空格"),TEXT("快进至车站")},{TEXT("F  /  G"),TEXT("下地铁 / 继续乘坐")},{TEXT("R"),TEXT("在站台换向")},{TEXT("M"),TEXT("校园地图和标记")},{TEXT("Tab"),TEXT("手机与校园相册")},{TEXT("P"),TEXT("相机，点左键拍照")},{TEXT("F2"),TEXT("显示或隐藏界面")},{TEXT("F6  /  F9"),TEXT("存档 / 读取")},{TEXT("Esc"),TEXT("暂停和设置")}},
-            {{TEXT("F5"),TEXT("切换模式，保留旅程")},{TEXT("1"),TEXT("驾驶轿车")},{TEXT("2"),TEXT("驾驶校园小公交")},{TEXT("3  /  K"),TEXT("电动车与校门挑战")},{TEXT("4"),TEXT("再次搭乘 S8")},{TEXT("T"),TEXT("时间前进两小时")},{TEXT("Shift + T"),TEXT("时间倒退两小时")},{TEXT("B  /  0"),TEXT("换天气 / 暂停时间")},{TEXT("Enter"),TEXT("在地图中传送")}}
+            {{TEXT("F5"),TEXT("切换模式，保留旅程")},{TEXT("1"),TEXT("驾驶轿车")},{TEXT("2"),TEXT("驾驶校园小公交")},{TEXT("3  /  5"),TEXT("自有车 / 共享车")},{TEXT("4"),TEXT("再次搭乘 S8")},{TEXT("Q"),TEXT("漫游面板与教学楼")},{TEXT("Z"),TEXT("飞行 / 落地")},{TEXT("B  /  0"),TEXT("换天气 / 暂停时间")},{TEXT("Enter"),TEXT("在地图中传送")}}
         };
         for(int j=0;j<3;j++){
             double u=x+j*408;word(groups[j],u,y+145,27,j==2?Sun:Ice,true);
@@ -419,8 +421,9 @@ void ANingliuHUD::DrawHUD(){
                 word(controls[j][k][1],u+120,v-2,18,Ivory);
             }
         }
-        line(x,y+663,C+595,y+663,Pale,1,.4);
-        word(TEXT("E   门岗查验     X   自由漫游闯卡     J   自动走到闸机     F   刷码进出站     C   交通卡     F11   全屏     F10   退出"),x,y+705,17,Pale);
+        line(x,y+642,C+595,y+642,Pale,1,.4);
+        word(TEXT("体育馆   H  投篮       漫游   U  陪练    左键  连击    右键  防守    右键 + 空格  闪避       主线   长按左键动手会被处理"),x,y+670,17,Amber,false,0,1,false,1190);
+        word(TEXT("K   电动车     E   门岗查验     X   趁隙 / 闯卡     J   自动出站     F   刷码或进楼    Y   教学楼导览    C   交通卡    F11   全屏    F10   退出"),x,y+705,17,Pale,false,0,1,false,1190);
         return;
     }
     if(page==ENLPage::Bikes||page==ENLPage::Scan){
@@ -511,20 +514,21 @@ void ANingliuHUD::DrawHUD(){
             line(c-84,y+284,c-78,y+284,0xff7968,5);
             word(serial,x+16,y+231,14,Pale,true);
             word(!valid?TEXT("暂无空闲车辆"):live?TEXT("使用中"):Range(length),x+391,y+231,15,Ivory,true,1);
-            word(known?FString::Printf(TEXT("电量  %.0f%%"),std::ceil(pct)):TEXT("扫码后查看电量"),x+16,y+365,16,hue,true);
+            word(roam?TEXT("无限续航"):known?FString::Printf(TEXT("电量  %.0f%%"),std::ceil(pct)):TEXT("扫码后查看电量"),x+16,y+365,16,hue,true);
             word(own?TEXT("无通行证"):TEXT("校内运营车"),x+392,y+365,16,own?0xff9b75:Ice,true,1);
             const bool recovering=own&&fleet.onQuest();
-            FString state=own?(recovering?TEXT("偷渡回校"):live?TEXT("骑行中"):fleet.legal(*M->Sim)?TEXT("已停放"):TEXT("有被拖走的风险")):
+            FString state=own?(recovering?TEXT("偷渡回校"):live?TEXT("骑行中"):roam||fleet.legal(*M->Sim)?TEXT("已停放"):TEXT("有被拖走的风险")):
                 FString::Printf(TEXT("共享电动车   /   %d 辆空闲"),FMath::Max(0,fleet.count(false)-(driving>=0&&fleet.valid(driving)&&driving!=nl::BikeFleet::own?1:0)));
             word(state,x,y+426,23,Ivory,true,0,1.,false,408.);
             const bool outside=!M->City.inCampusAt(pose.p,pose.h)&&M->Sim->returnBike!=id;
-            const bool challenge=roam&&!M->bRide&&!M->Sim->metro.inside()&&!fleet.onQuest()&&driving<0;
-            word(recovering?M->QuestLine:outside?TEXT("电动车仅限校内骑行，请步行进校取车。"):own?TEXT("仅限校内，停在 P 标记处或行政楼车库。"):TEXT("仅限校内，扫码后才能查看电量。"),x,y+464,17,Pale,false,0,1.,false,408.);
+            const bool challenge=roam;
+            word(recovering?M->QuestLine:roam?TEXT("免扫码，可在校内外骑行。按 Z 带车飞行。"):outside?TEXT("电动车仅限校内骑行，请步行进校取车。"):own?TEXT("仅限校内，停在 P 标记处或行政楼车库。"):TEXT("仅限校内，扫码后才能查看电量。"),x,y+464,17,Pale,false,0,1.,false,408.);
             const bool locate=M->bRide||M->Sim->metro.inside()||(!close&&(!roam||recovering||outside));
-            const FString action=driving>=0?TEXT("停车下车"):locate?recovering?TEXT("查看取车路线"):outside?TEXT("导航进校找车"):TEXT("导航找车"):own?close?TEXT("使用自有车"):TEXT("调来我的车"):known&&pct>0.?TEXT("解锁骑行"):close?TEXT("打开扫码页"):TEXT("调来共享车并打开扫码页");
-            button(driving>=0?50:43,x,y+503,408,54,action,TEXT("Enter"),true);
+            const bool dismount=driving>=0&&(!roam||driving==id);
+            const FString action=dismount?TEXT("停车下车"):roam&&!recovering?own?TEXT("骑上自有车"):TEXT("骑上共享车"):locate?recovering?TEXT("查看取车路线"):outside?TEXT("导航进校找车"):TEXT("导航找车"):own?close?TEXT("使用自有车"):TEXT("调来我的车"):known&&pct>0.?TEXT("解锁骑行"):close?TEXT("打开扫码页"):TEXT("调来共享车并打开扫码页");
+            button(dismount?50:43,x,y+503,408,54,action,TEXT("Enter"),true);
             button(recovering?51:44,x,y+568,196,50,recovering?TEXT("任务地图"):TEXT("查看位置"),TEXT("G"));
-            if(roam&&own&&!recovering&&!M->bRide&&!M->Sim->metro.inside()&&M->Sim->returnBike<0)button(48,x+210,y+568,198,50,TEXT("体验被拖车"));
+            if(roam&&own)button(48,x+210,y+568,198,50,recovering?TEXT("结束取车体验"):TEXT("偷渡回校"),TEXT("R"));
             else word(TEXT("←   →    切换车辆"),x+408,y+593,16,Ice,false,1);
             if(challenge){
                 button(56,x,y+634,196,50,TEXT("校门挑战"),TEXT("X"));
@@ -575,6 +579,11 @@ void ANingliuHUD::DrawHUD(){
                     pass.journeys>0?TEXT("S8   /   ")+M->TripStation(pass.lastOrigin)+TEXT("  →  ")+M->TripStation(pass.lastExit):
                     FString::Printf(TEXT("今天已拍 %d 张照片"),M->PhotoCount),x,y+561,17,Pale,false,0,1.,false,376.);
             }
+            if(!roam&&M->Record.count()){
+                word(FString::Printf(TEXT("警告处分 %d 次   ·   派出所笔录 %d 次   ·   最近 %02d:%02d"),
+                    M->Record.school,M->Record.visits,int(M->Record.when)/60,int(M->Record.when)%60),
+                    x,y+602,16,Amber,true,0,1.,false,376.);
+            }
             button(57,x,y+640,181,56,TEXT("交通卡"),TEXT("C"));
             button(4,x+195,y+640,181,56,TEXT("收起手机"),TEXT("Tab"));
         }else{
@@ -585,7 +594,7 @@ void ANingliuHUD::DrawHUD(){
             button(5,x,y+189,181,49,TEXT("地图"),TEXT("M"));
             button(2,x+195,y+189,181,49,TEXT("操作指南"),TEXT("F1"));
             button(12,x,y+250,181,49,roam?TEXT("返回旅程"):TEXT("自由漫游"),TEXT("F5"));
-            button(roam?6:11,x+195,y+250,181,49,roam?TEXT("漫游选项"):TEXT("存档"));
+            button(roam?400:11,x+195,y+250,181,49,roam?TEXT("漫游选项"):TEXT("存档"));
             word(TEXT("画面与声音"),x,y+347,21,Ice,true);
             button(16,x,y+381,181,48,TEXT("画质   ")+FString(QualityLabel(M->Quality)));
             button(20,x+195,y+381,181,48,TEXT("全屏"),TEXT("F11"));
@@ -612,7 +621,7 @@ void ANingliuHUD::DrawHUD(){
         word(TEXT("滚轮    变焦          左键 / 空格    拍照          Esc    返回"),C,H-68,17,Ivory,true,.5);
         return;
     }
-    if(M->Weather>.52&&!M->bRide){
+    if(M->Weather>.52&&!M->bRide&&!M->School.active()&&!M->City.covered(pose)){
         double mix=nl::ease((M->Weather-.52)/.48);
         for(int j=0;j<int(320*mix);j++){
             double x=std::fmod(j*1241.25+M->Seconds*122.,W),y=std::fmod(j*781.51+M->Seconds*(876.+j%16*24.),H);
@@ -621,6 +630,7 @@ void ANingliuHUD::DrawHUD(){
     }
     if(!M->bHUD||M->bPhotoDelay)return;
     double margin=39.;
+#include "CourtHUD.inl"
     if(M->bRide){
         rect(margin,margin,449,98,BlueBlack,.84);
         rect(margin,margin,5,98,Sun);
@@ -653,32 +663,47 @@ void ANingliuHUD::DrawHUD(){
         const bool parking=M->Goal.IsSet&&park>=0&&park<int(M->City.guards.size())&&M->Bikes.valid(driving);
         const bool atBay=parking&&M->City.guards[park].inBay(pose.p)&&std::abs(pose.h-.055)<.28;
         word(parking?atBay?TEXT("已到停车位，停稳后按 F 步行"):TEXT("沿橙线到门内蓝色 P 区"):
-            roam&&!M->Bikes.onQuest()&&M->Sim->returnBike<0&&M->StationPath<0&&!M->Sim->metro.inside()?M->AreaName():M->QuestLine,
+            M->QuestLine,
             x+21,y+61,21,Ivory,true,0,1,false,351.);
         double mw=268.,mh=183.,my=H-margin-mh;
         rect(x-3,my-41,mw+6,mh+44,BlueBlack,.91);
         word(M->AreaName(),x+11,my-21,17,Ivory,true,0,1,false,mw-62);
         word(TEXT("M"),x+mw-12,my-21,15,Sun,true,1);
-        localMap(x,my,mw,mh,pose.p,parking?nl::clamp(M->RouteLength*3.2,56.,260.):driving>=0?660.:M->StationPath>=0?133.:345.,false);
+        localMap(x,my,mw,mh,pose.p,M->Bikes.onQuest()?nl::clamp(M->RouteLength*1.79,53.,440.):parking?nl::clamp(M->RouteLength*3.2,58.,460.):driving>=0?660.:M->StationPath>=0?133.:345.,false);
         const bool nearReader=driving<0&&M->City.gateAt(pose,3.85)>=0;
-        if(M->bGuide&&M->Goal.IsSet&&!nearReader&&!atBay&&M->Sim->returnBike<0){
+        if(M->bGuide&&!M->Bikes.toss.active()&&M->Goal.IsSet&&!nearReader&&!atBay&&M->Sim->returnBike<0){
             auto& goal=M->Goal;
             double dist=M->Route.size()>1?M->RouteLength:(goal.Location-pose.p).len();
             FVector2D pos=FVector2D::ZeroVector;
-            bool projected=M->PC()&&M->PC()->ProjectWorldLocationToScreen(FNLScene::World(goal.Location,goal.Height+2.23),pos,true);
+            // On the outside, point at the walk round the fence instead of inviting
+            // the player to reach through it to the bike on the other side.
+            const bool around=M->Bikes.stage==3&&driving<0&&!M->City.inCampusAt(pose.p,pose.h)&&M->Route.size()>2;
+            nl::V destination=goal.Location;
+            if(around)for(size_t j=1;j<M->Route.size();++j){
+                destination=M->Route[j];dist=(destination-pose.p).len();
+                if(dist>2.1)break;
+            }
+            bool projected=M->PC()&&M->PC()->ProjectWorldLocationToScreen(FNLScene::World(destination,goal.Height+2.23),pos,true);
             double u=pos.X/s,v=pos.Y/s;
             if(!projected){
-                double a=nl::turn((goal.Location-pose.p).yaw()-M->ViewYaw);
+                double a=nl::turn((destination-pose.p).yaw()-M->ViewYaw);
                 u=a>0?W-114.:114.;v=Y;
             }
             u=nl::clamp(u,123.,W-123.);v=nl::clamp(v,198.,H-282.);
             diamond(u,v,11.,Sun);
-            FString label=goal.Label+TEXT("   ")+Range(dist);
+            FString label=(around?FString(TEXT("绕行校门")):goal.Label)+TEXT("   ")+Range(dist);
             double w=FMath::Clamp(label.Len()*15.8,126.,239.);
             rect(u-w/2,v-57,w,32,BlueBlack,.87);
             word(label,u,v-42,16,Ivory,true,.5,1.,false,w-12.);
         }
-        if(driving>=0){
+        if(M->Flight.flying){
+            double a=W-margin-208.;
+            rect(a,H-174,208,134,BlueBlack,.91);
+            word(TEXT("飞行高度"),a+16,H-149,16,Ice,true);
+            word(FString::Printf(TEXT("%.1f m"),pose.h),a+16,H-111,29,Ivory,true);
+            line(a+16,H-87,a+192,H-87,Ice,1.,.55);
+            word(FString::Printf(TEXT("巡航 %.1f m/s"),M->Flight.speed),a+16,H-64,16,Ice,true);
+        }else if(driving>=0){
             auto& car=M->Sim->cars[driving];double anchor=W-margin-192.;
             if(M->Bikes.valid(driving)){
                 bool mine=driving==nl::BikeFleet::own;
@@ -687,7 +712,8 @@ void ANingliuHUD::DrawHUD(){
                 const uint32 tint=pct<=8.?0xff946b:mine?Sun:Ice;
                 rect(anchor,H-194,192,36,BlueBlack,.92);
                 word(pushing?TEXT("推行中"):mine?TEXT("自有车"):TEXT("共享车"),anchor+17,H-177,15,tint,true);
-                if(!pushing){
+                if(roam&&!pushing)word(TEXT("无限续航"),anchor+174,H-177,15,Ice,true,1);
+                else if(!pushing){
                     rect(anchor+86,H-180,39,8,Pale,.2);
                     rect(anchor+86,H-180,39*pct/100.,8,tint);
                     word(FString::Printf(TEXT("%.0f%%"),std::ceil(pct)),anchor+174,H-177,15,Ivory,true,1);
@@ -698,7 +724,7 @@ void ANingliuHUD::DrawHUD(){
             word(TEXT("km/h"),anchor+174,H-96,15,Pale,true,1);
             line(anchor+17,H-74,anchor+175,H-74,White,2.,.4);
             line(anchor+17,H-74,anchor+17+158*nl::clamp(std::abs(car.speed)/33.,0.,1.),H-74,Sun,3.);
-            word(car.sunk?TEXT("落水"):car.air?TEXT("腾空"):car.speed<-.2?TEXT("R    倒车"):car.braking?TEXT("制动"):TEXT("D    前进"),anchor+17,H-55,14,Sun,true);
+            word(car.sunk?TEXT("落水"):car.air?TEXT("腾空"):car.speed<-.2?TEXT("倒车中"):car.braking?TEXT("制动"):car.speed>.1?TEXT("前进中"):TEXT("已停稳"),anchor+17,H-55,14,Sun,true);
             word(car.type==nl::Type::Sedan?TEXT("轿车"):car.type==nl::Type::Scooter?TEXT("电动车"):TEXT("小公交"),anchor+174,H-55,14,Pale,false,1.);
         }
     }

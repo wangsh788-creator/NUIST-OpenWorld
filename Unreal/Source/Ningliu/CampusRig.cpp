@@ -5,6 +5,7 @@
 #include "GameFramework/Actor.h"
 namespace {
 FString ParentBone(const FString& Key){
+    if(Key==TEXT("wheelF"))return TEXT("steering");
     if(Key==TEXT("glasses")||Key==TEXT("hair"))return TEXT("head");
     if(Key==TEXT("bag")||Key==TEXT("upperArmR")||Key==TEXT("upperArmL")||Key==TEXT("head"))return TEXT("torso");
     if(Key.StartsWith(TEXT("foreArm")))return TEXT("upperArm")+Key.Right(1);
@@ -114,8 +115,37 @@ void FNLRig::Walk(double Step,double Speed,double Time,bool bSwim,bool bSeat,boo
         Bone(L?TEXT("foreArmL"):TEXT("foreArmR"),fore);
     }
 }
+// Two-link reach in the avatar root's forward/right/up frame (centimetres).
+// The palm offset comes from the relaxed hand in wardrobe.py.
+void FNLRig::Reach(int Side,FVector Target,FVector Pole){
+    USceneComponent* Upper=Bones.FindRef(Side<0?TEXT("upperArmL"):TEXT("upperArmR"));
+    USceneComponent* Fore=Bones.FindRef(Side<0?TEXT("foreArmL"):TEXT("foreArmR"));
+    if(!Upper||!Fore||!Root)return;
+    const bool female=Asset==TEXT("female");
+    const FVector Palm=female?FVector(7.04,1.93*Side,-31.18):FVector(7.29,1.51*Side,-33.3);
+    const FTransform Parent=Upper->GetAttachParent()->GetComponentTransform().GetRelativeTransform(Root->GetComponentTransform());
+    const FVector Shoulder=Parent.TransformPosition(Upper->GetRelativeLocation());
+    const FVector Segment=Fore->GetRelativeLocation();
+    const double A=Segment.Size(),B=Palm.Size();
+    const FVector Dir=(Target-Shoulder).GetSafeNormal();
+    const double D=FMath::Clamp((Target-Shoulder).Size(),FMath::Abs(A-B)+.04,A+B-.025);
+    const double U=(A*A+D*D-B*B)/(2.*D);
+    const double H=FMath::Sqrt(FMath::Max(0.,A*A-U*U));
+    const FVector Elbow=Dir*U+(Pole-Dir*FVector::DotProduct(Pole,Dir)).GetSafeNormal()*H;
+    const FQuat UpperAim=FQuat::FindBetweenNormals(Segment.GetSafeNormal(),Elbow.GetSafeNormal());
+    const FVector LowerAim=UpperAim.UnrotateVector(Dir*D-Elbow);
+    Upper->SetRelativeRotation(Parent.GetRotation().Inverse()*UpperAim);
+    Fore->SetRelativeRotation(FQuat::FindBetweenNormals(Palm.GetSafeNormal(),LowerAim.GetSafeNormal()));
+}
 void FNLRig::Wheels(double Spin,double Steering,bool bBrake,bool bLights){
-    for(auto& Pair:Bones)if(Pair.Key.StartsWith(TEXT("wheel")))Bone(Pair.Key,-Spin,0,Pair.Key.StartsWith(TEXT("wheelF"))?Steering:0);
+    // The tilted steering axis runs through the front hub. Fork, controls,
+    // basket and brake turn together. Wheel spin is relative to the fork.
+    if(auto** Bar=Bones.Find(TEXT("steering"))){
+        const FVector Axis=(Pivots.FindRef(TEXT("steering"))-Pivots.FindRef(TEXT("wheelF"))).GetSafeNormal();
+        (*Bar)->SetRelativeRotation(FQuat(Axis,Steering));
+    }
+    for(auto& Pair:Bones)if(Pair.Key.StartsWith(TEXT("wheel")))
+        Bone(Pair.Key,-Spin,0,Pair.Key.Len()>6&&Pair.Key.StartsWith(TEXT("wheelF"))?Steering:0);
     if(auto** A=Tints.Find(TEXT("headlight")))(*A)->SetScalarParameterValue(TEXT("Emit"),bLights?5.f:.14f);
     if(auto** A=Tints.Find(TEXT("brake")))(*A)->SetScalarParameterValue(TEXT("Emit"),bBrake?5.f:bLights?1.15f:.05f);
 }

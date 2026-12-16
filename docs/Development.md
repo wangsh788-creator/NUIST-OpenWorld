@@ -1,0 +1,148 @@
+# 《宁六路 219 号》开发指南
+
+第一次运行请看[源码构建与测试](SourceBuild.md)。本页说明 v0.2.0 的代码入口、资源生成流程和实机检查方法。所有命令都从仓库根目录执行。
+
+## 校园怎样加载
+
+[工程配置](../Unreal/Config/DefaultEngine.ini)把默认地图设为 `/Engine/Maps/Entry`。[NingliuMode.cpp](../Unreal/Source/Ningliu/NingliuMode.cpp) 在 `BeginPlay` 中加载校园，再创建车辆、列车、行人和导航系统。修改场景时，可以从两类数据入手。
+
+- **可见模型**由 [geometry.py](../tools/geometry.py) 写入 `N219` 格式的 `.bin` 文件，[CampusAssets.cpp](../Unreal/Source/Ningliu/CampusAssets.cpp) 读取网格、材质分组和实例。场景坐标 `(x, y, z)` 依次表示东、上、南，单位为米。换到 UE 后为 `(-z, x, y) × 100` 厘米。
+- **通行和碰撞**由 [navigation.py](../tools/navigation.py) 从 `campus.json` 和 `transit.json` 提取，写入 `NL13` 格式的 `routes.dat`。[City.cpp](../Unreal/Source/Ningliu/City.cpp) 加载道路、障碍、站台和下穿通道。校界还用到源码中的边界点，移动围栏或门岗时要一并检查。
+
+[打包设置](../Unreal/Config/DefaultGame.ini)会烘焙 `/Game/Runtime` 下的材质和音频，并以独立文件形式复制 `Content/Campus`。游戏运行时从这两个位置读取资源。资源改动需要重新打包才能在独立版中生效。
+
+## 按功能找代码和测试
+
+下表列出 [Unreal/Source/Ningliu](../Unreal/Source/Ningliu/) 中的主要文件。独立测试的入口为 `tools/test-名称.cmd`，用于检查模拟逻辑。画面和界面由打包后的实机测试覆盖。
+
+| 功能 | 主要文件 | 独立测试 |
+| --- | --- | --- |
+| 地面、游泳、台阶、下穿通道 | `City.cpp`、`Movement.cpp`、`TunnelProfile.inl` | `sim`、`venues` |
+| 地图、寻路、行人和校内小公交 | `Pathfinder.cpp`、`CampusLife.cpp`、`CampusHUD.cpp` | `navigation`、`day` |
+| 校门、车位和地铁闸机 | `CampusAccess.cpp`、`CampusAccess.inl`、`AccessParking.inl`、`MetroAccess.inl` | `access` |
+| 共享车调度、取车和返校 | `BikeFleet.cpp`、`CampusCycling.cpp`、`ReturnTrip.inl` | `fleet`、`returns` |
+| 教学楼、教室和座位 | `TeachingPlan.cpp`、`TeachingScene.cpp`、`CampusTeaching.cpp` | `academy` |
+| 自由漫游和飞行 | `FreeTravel.h`、`CampusFreedom.cpp` | `roam` |
+| 步行和车辆碰撞反馈 | `Impact.inl`、`ImpactView.cpp` | `impact` |
+| 人物互动、练习和篮球 | `CampusAction.cpp`、`CampusConflict.cpp`、`CourtPlay.cpp`、`CampusBasketball.cpp` | `action`、`court` |
+
+[CampusJourney.cpp](../Unreal/Source/Ningliu/CampusJourney.cpp) 推进主线，[CampusInput.cpp](../Unreal/Source/Ningliu/CampusInput.cpp) 处理输入与拍照。[CampusSave.cpp](../Unreal/Source/Ningliu/CampusSave.cpp) 按 `Arrival.json`、`LastGood.json`、`BeforeSandbox.json`、`PreviousJourney.json` 的顺序尝试恢复主线。自由漫游期间的进度不会写回主线。备份时请同时保留 `Saved/SaveGames` 和 `Saved/Photos`。
+
+## 重建场景与模型
+
+改动模型、地图或标牌时才需要以下步骤。生成脚本会改写仓库中的资源，建议先在单独的工作副本验证。示例使用 Python 3.13、Node.js 24、Microsoft Edge 和 Windows 字体。地铁站文字会从 `C:\Windows\Fonts` 读取微软雅黑粗体和 Arial 粗体。首次安装依赖需要联网。
+
+```powershell
+.\tools\prepare-source.ps1 -MapSources
+py -3.13 -m venv .work\build-env
+$py = (Resolve-Path .\.work\build-env\Scripts\python.exe).Path
+& $py -m pip install -r .\tools\requirements-build.txt
+npm.cmd install --prefix .\.work\tools --no-save --no-package-lock playwright-core@1.66.0
+$env:PYTHONUTF8 = '1'
+```
+
+`-MapSources` 将[三份 OSM 摘录](../data/osm/)复制到 `.work/refs`，供 [source_map.py](../tools/source_map.py) 读取。如果同名文件内容不同，脚本会保留原件并停止。请先备份并移走自己的摘录，再重试。
+
+[模型目录](../Models/)包含建模脚本和 22 份已导出的 JSON。改动脚本后，先运行对应的导出程序。例如 `& $py Models/Avatar/build.py` 会重建两个人物。地铁车厢用 `Models/Metro/build.py`，电动车、轿车和小公交分别用 `Models/Vehicles` 下的 `ebike.py`、`greenhouse.py` 和 `shuttle.py`。16 个地标模型按 [Landmarks](../Models/Landmarks/) 中的对应脚本导出。其中 `gate.py` 生成 `east_gate.json`，`yifu.py` 一次生成逸夫楼和三组学院建筑。部分字牌还会用到华文行楷、楷体或 Consolas。
+
+以下命令读取模型 JSON，生成校园、地铁、地图和标牌，并检查道路与车站。请保留 `build.py` 后面的参数，以便沿用仓库内已有的纹理和影像。
+
+```powershell
+& $py tools/build.py models campus transit
+& $py tools/cartography.py
+& $py tools/stage.py
+& $py tools/check_streets.py
+& $py tools/metro_check.py
+.\tools\prepare-source.ps1 -CheckOnly -MapSources
+```
+
+[stage.py](../tools/stage.py) 生成导航数据和标牌，再调用资源准备脚本同步到 UE。只改两个 JSON 中的碰撞数据时，可单独执行 `& $py tools/navigation.py` 和 `.\tools\prepare-source.ps1`。如果道路形状也有变化，须同步更新地图和场景网格。
+
+### 检查地标通行
+
+同步资源后，可运行以下三条命令，依次检查网格和楼梯、步行通行、老校门车辆通行。后两项使用 `Unreal/Content/Campus/assets/routes.dat` 和游戏的 C++ 模拟代码。
+
+```powershell
+& $py .\Models\Landmarks\verify_sites.py
+& .\Models\Landmarks\test-play.cmd $py
+& $py .\Models\Landmarks\verify_sites.py --drive-gate
+```
+
+这些地标测试优先沿用当前 x64 开发者命令行的 `cl.exe`。若找不到编译器，则依次检查 `NINGLIU_VCVARS`、`vswhere.exe` 和 Visual Studio 18 Build Tools 的默认安装位置。也可按[构建指南](SourceBuild.md#运行独立模拟测试)手动指定 `vcvars64.bat`。临时编译产物位于 `Models/Landmarks/review`。
+
+## 更新音频和材质
+
+沿用上一步的 Python 环境。运行 `& $py tools/audio_build.py --check` 可用[音频脚本](../tools/audio_build.py)检查现有 WAV 和混音。重建五段地铁播报需要 Windows 本地语音 `Microsoft Huihui Desktop`。只更新篮球落地声时，可运行 `& $py tools/audio_build.py bounce`。
+
+改动 WAV 或 [UE 材质脚本](../tools/ue_materials.py) 后，先确认编辑器目标已编译，再执行以下命令。它会重建 7 个材质，并将 `Play/sound` 中列入清单的 34 个 WAV 重新导入为 UE 音频包。其他录音不会导入。增加音效时请同时更新 [prepare-source.ps1](../tools/prepare-source.ps1) 和材质脚本中的音频清单。提交前检查生成的 `.uasset` 和对应的源文件。
+
+```powershell
+.\tools\prepare-source.ps1
+.\tools\ue.ps1 -Task materials
+.\tools\prepare-source.ps1 -CheckOnly
+```
+
+## 检查打包后的游戏
+
+沿用[构建指南](SourceBuild.md)中的 `$game`，或将它设为 `artifacts` 下包含 `Ningliu.exe` 的 Windows 目录。[review.ps1](../tools/review.ps1) 默认使用 `artifacts/Windows`，新一轮检查会自动生成独立编号。
+
+```powershell
+.\tools\review.ps1 -Directory $game -Suite Activities
+.\tools\review.ps1 -Directory $game -Suite Impacts
+```
+
+| `-Suite` | 检查内容 |
+| --- | --- |
+| `Smoke`、`Full` | 快速检查或主线、交通、天气、相册等更多画面 |
+| `Access`、`Posts` | 闸机、校门、岗点和停车位 |
+| `Academy`、`Roam` | 教室、楼梯、电梯、飞行和骑行 |
+| `Architecture`、`Passages` | 气象谷、体育馆和下穿通道 |
+| `Activities`、`Impacts` | 人物互动、篮球，以及步行和车辆碰撞 |
+| `Film` | 以 1920×1080、每秒 30 帧录制 150 秒，共 4,500 帧 |
+
+除 `Film` 外，各组都会执行 [CampusValidation.cpp](../Unreal/Source/Ningliu/CampusValidation.cpp) 中的内置检查，再按 [CampusReview.cpp](../Unreal/Source/Ningliu/CampusReview.cpp) 的场景截图。`Full` 有自己的截图清单，专项画面可按表单独运行。脚本会检查日志、截图数量和文件大小。画面细节可打开截图查看。
+
+检查使用隔离的存档和照片目录。日志位于 `.work/ue-logs/native-编号.log`，截图位于 `Review/Native-编号`。复核已有结果时，指定相同的 `-Take`、`-Suite` 和游戏目录，再加上 `-Inspect`。
+
+### 录制 20 章实机演示
+
+沿用上文的 `$game`，准备 Node.js 和带 libx264、AAC 编码器的 FFmpeg。[编码脚本](../tools/film-encode.ps1)优先使用 `PATH` 中的 `ffmpeg.exe`，也能使用已安装到 `.work/py/imageio_ffmpeg/binaries` 的本机版本。录制前请留出保存 4,500 张 PNG 和视频的空间。脚本会覆盖 `Review/Ningliu219.mp4`，如需保留上一次成片，请先另存。
+
+```powershell
+$take = 'film-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
+.\tools\review.ps1 -Directory $game -Suite Film -Take $take
+.\tools\film-encode.ps1 -Take $take
+```
+
+[CampusFilm.cpp](../Unreal/Source/Ningliu/CampusFilm.cpp) 按固定步长录制画面，将帧序列保存到 `.work/frames-编号`。150 秒是成片时长，实际录制耗时取决于机器性能。[film-audio.cjs](../tools/film-audio.cjs) 使用游戏已有音效混音并写入 20 个章节。编码完成后，脚本会解码核对帧数、时长、章节和 48 kHz 立体声音轨，再把成片复制到 `Review` 并校验 SHA-256。若只需重新编码，保留帧目录并沿用原来的 `$take` 执行最后一条命令。
+
+## 发布前
+
+保留[原创代码许可](../LICENSE)、[影像使用说明](Aerials.md)和[素材署名](Assets.txt)。地图数据来自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，采用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。系统字体、引擎和本地工具链由开发者自行安装。提交时请排除 `Saved`、`.work`、生成的游戏包、测试截图、个人路径和原始照片。
+
+### 生成版本包
+
+在 PowerShell 7 下，在 `$game` 指向刚打包的 `Windows` 文件夹时，运行以下命令。需要 Node.js。`verify-package.cjs` 核对可执行文件、117 个项目资源、引擎文件清单与使用说明，再把本次哈希写入 `.work/Windows.stage.sha256`。`pack-native.ps1` 只打包这 161 个文件，排除存档、个人照片和日志，压缩后逐项解码核验。发布的 v0.2.0 Windows 游戏包另有[逐文件 SHA-256](Win64.sha256)，本地重新编译的文件可能因工具链和打包时间不同而有所变化。
+
+```powershell
+node .\tools\verify-package.cjs --stage "--candidate=$game"
+if ($LASTEXITCODE) { throw '游戏包资源核验失败' }
+.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag v020
+.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag v020 -CheckOnly
+```
+
+### 查看导览
+
+[导览页](../Review/index.html)的 152 张实机图片在 `Review/gallery`。打开页面后可按分类浏览。视频文件单独放在 [v0.2.0 的发行页](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.2.0)，下载 MP4 后用页面上的文件选择框打开，或改名为 `Ningliu219.mp4` 放到 `Review` 下。导览只播放实机画面，游戏本体运行于 Windows。
+
+`node tools/gallery.cjs` 可核对图集名称和尺寸。重建时先移出既有的 `Review/gallery`，再运行下面的命令。请选用没用过的后缀。转码需要带 libwebp 的 FFmpeg。`check-guide.cjs` 需要同目录 MP4、Edge 与前面安装的 Playwright Core。
+
+```powershell
+$suffix = 'demo'
+foreach ($suite in 'Full','Access','Roam','Architecture','Passages','Academy','Activities','Impacts') {
+    $stem = if ($suite -eq 'Full') { 'final' } else { $suite.ToLowerInvariant() }
+    .\tools\review.ps1 -Directory $game -Suite $suite -Take "$stem$suffix"
+}
+node .\tools\gallery.cjs $suffix
+node .\tools\check-guide.cjs
+```

@@ -4,6 +4,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/Guid.h"
 #include "HAL/FileManager.h"
 namespace {
 constexpr auto Current=TEXT("Arrival.json");
@@ -41,6 +42,13 @@ FString ANingliuMode::SaveText() const{
     auto Root=MakeShared<FJsonObject>();
     auto Num=[&](const TCHAR* Key,double Value){Root->SetNumberField(Key,Value);};
     Num(TEXT("version"),3);Root->SetStringField(TEXT("name"),Person.Name);
+    if(!bSandbox&&Record.count()){
+        Num(TEXT("conduct"),int(Record.stage));Num(TEXT("citations"),Record.school);
+        Num(TEXT("visits"),Record.visits);Num(TEXT("involved"),int(Record.whom));
+        Num(TEXT("meetingTime"),Record.when);Num(TEXT("meetingPolice"),Record.police?1:0);
+        Num(TEXT("meetingX"),Record.local.x);Num(TEXT("meetingZ"),Record.local.z);
+        Num(TEXT("meetingYaw"),Record.yaw);
+    }
     Root->SetStringField(TEXT("bikeFleet"),FString(UTF8_TO_TCHAR(Bikes.encode().c_str())));
     Num(TEXT("weather"),Weather);Num(TEXT("weatherMode"),WeatherMode);
     Num(TEXT("zoom"),Zoom);Num(TEXT("camera"),CameraStyle);Num(TEXT("lights"),bLights?1:0);
@@ -64,6 +72,9 @@ FString ANingliuMode::SaveText() const{
     Num(TEXT("farePhase"),int(pass.phase));Num(TEXT("fareTime"),pass.time);
     Num(TEXT("fareSlide"),pass.slide);Num(TEXT("fareCrossed"),pass.crossed?1:0);
     Num(TEXT("escort"),Sim->escort);Num(TEXT("escortSide"),Sim->escortSide);
+    Num(TEXT("watchClock"),Sim->duty);Num(TEXT("watchAlert"),Sim->alerted);Num(TEXT("watchCooldown"),Sim->attention);
+    Num(TEXT("quietTime"),Sim->slipping?Sim->rushLeft:0.);
+    if(Bikes.wallRoute&&Bikes.stage==2)Root->SetObjectField(TEXT("wallGoal"),WritePose(Bikes.wallGoal));
     Num(TEXT("walked"),Sim->metres);Num(TEXT("driven"),Sim->driven);
     Num(TEXT("walkX"),Sim->walking.x);Num(TEXT("walkZ"),Sim->walking.z);
     Num(TEXT("lift"),Sim->lift);Num(TEXT("stride"),Sim->cadence);Num(TEXT("motion"),Sim->motion);
@@ -74,6 +85,19 @@ FString ANingliuMode::SaveText() const{
     Num(TEXT("phase"),int(Train->phase));Num(TEXT("railTime"),Train->time);Num(TEXT("railDur"),Train->duration);
     Num(TEXT("railPosition"),Train->position);Num(TEXT("railDoor"),Train->door);Num(TEXT("railSpeed"),Train->speed);
     Num(TEXT("railStart"),Train->start);Num(TEXT("railEnd"),Train->end);
+    // Optional, so pre-interior v2 and v3 journeys remain readable. Room
+    // controls are stored even after walking back out of a building.
+    if(School.active()){
+        Num(TEXT("schoolSite"),School.site);Num(TEXT("schoolFloor"),School.level);
+        Num(TEXT("schoolSteps"),School.between);Num(TEXT("schoolSeat"),School.seat);
+        Num(TEXT("schoolX"),School.pos.x);Num(TEXT("schoolZ"),School.pos.z);
+        Num(TEXT("aisleX"),School.beforeSeat.x);Num(TEXT("aisleZ"),School.beforeSeat.z);
+        Num(TEXT("roomGoal"),GuidedRoom);
+    }
+    FString switches;
+    for(const auto& v:School.states)switches.AppendChar(TCHAR('0'+v.slide+1+(v.dim?5:0)));
+    while(!switches.IsEmpty()&&switches[switches.Len()-1]==TCHAR('0'))switches.LeftChopInline(1,EAllowShrinking::No);
+    if(!switches.IsEmpty())Root->SetStringField(TEXT("roomControls"),switches);
     Root->SetObjectField(TEXT("player"),WritePose(Sim->player));
     TArray<TSharedPtr<FJsonValue>> Vehicles;
     for(const auto& Car:Sim->cars){
@@ -89,7 +113,7 @@ FString ANingliuMode::SaveText() const{
     Root->SetArrayField(TEXT("vehicles"),Vehicles);
     FString Text;FJsonSerializer::Serialize(Root,TJsonWriterFactory<>::Create(&Text));return Text;
 }
-bool ANingliuMode::LoadText(const FString& Text){
+bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     TSharedPtr<FJsonObject> Root;
     if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Root)||!Root.IsValid())return false;
     auto Num=[&](const TCHAR* Key,double Def=0.){double V=0.;return Root->TryGetNumberField(Key,V)&&FMath::IsFinite(V)?V:Def;};
@@ -118,7 +142,73 @@ bool ANingliuMode::LoadText(const FString& Text){
     }
     FString SavedName;
     if(!Root->TryGetStringField(TEXT("name"),SavedName)||SavedName.TrimStartAndEnd().IsEmpty())return false;
-    if(Num(TEXT("ride"))>0&&Restored->driving>=0)return false;
+    // Waiting has no automatic transition with a passenger aboard. A closed
+    // door or a missing train there would permanently strand a resumed rider.
+    const double ride=Num(TEXT("ride"));
+    if(ride!=0.&&ride!=1.)return false;
+    if(ride==1.){
+        const double phase=Num(TEXT("phase"),-1.);
+        const double door=Num(TEXT("railDoor"),-1.);
+        if(Restored->driving>=0||phase<0.||phase>=double(nl::S8::Gone)||std::floor(phase)!=phase||
+           door<0.||door>1.||(phase==double(nl::S8::Waiting)&&door<=.87))return false;
+    }
+    nl::TeachingPlan inside;
+    FString switches;
+    if(Root->TryGetStringField(TEXT("roomControls"),switches)){
+        if(switches.Len()>int(inside.states.size()))return false;
+        for(int j=0;j<switches.Len();++j){
+            const int code=switches[j]-TCHAR('0');if(code<0||code>9)return false;
+            inside.states[j]={code%5-1,code>=5};
+        }
+    }
+    int guide=-1;
+    if(Root->HasField(TEXT("schoolSite"))){
+        if(Restored->driving>=0||Num(TEXT("ride"))!=0.)return false;
+        const int site=Id(TEXT("schoolSite"),nl::teachingCount,-1);
+        if(site<0||site>=nl::teachingCount)return false;
+        const auto& wing=nl::teachingSite(site);
+        int floor=Id(TEXT("schoolFloor"),wing.levels,-1);
+        if(floor<0||floor>=wing.levels)return false;
+        inside.enter(site,floor);
+        inside.between=int(nl::clamp(Num(TEXT("schoolSteps"),-1.),-1.,8.));
+        const int seat=int(nl::clamp(Num(TEXT("schoolSeat"),-1.),-1.,double(inside.chairs.size())));
+        const auto saved=ReadPose(**P);
+        const nl::V local{Num(TEXT("schoolX"),999.),Num(TEXT("schoolZ"),999.)};
+        if((wing.world(local)-saved.p).size2()>.0001)return false;
+        if(inside.between>=0&&(inside.between+1>=wing.levels||
+            (inside.between!=floor&&inside.between+1!=floor)||seat>=0||
+            local.z<=inside.start||local.x>=inside.stairEnd()))return false;
+        inside.pos=local;
+        if(seat>=0){
+            inside.pos={Num(TEXT("aisleX"),999.),Num(TEXT("aisleZ"),999.)};
+            if(!inside.canStand(inside.pos)||!inside.sit(seat)||(inside.pos-local).size2()>.0001)return false;
+        }else if(!inside.canStand(local))return false;
+        inside.facing=nl::turn(saved.ang);
+        inside.smoothHeight=inside.ground(inside.pos);
+        guide=int(nl::clamp(Num(TEXT("roomGoal"),-1.),-1.,double(inside.rooms.size()-1)));
+    }
+    nl::Conduct report;
+    if(Root->HasField(TEXT("conduct"))){
+        auto field=[&](const TCHAR* Key){
+            const double v=Num(Key,-1.);
+            return v>=0.&&v<10000.&&std::floor(v)==v?int(v):-1;
+        };
+        report.stage=nl::Conduct::Stage(field(TEXT("conduct")));
+        report.school=field(TEXT("citations"));report.visits=field(TEXT("visits"));
+        report.whom=nl::Role(field(TEXT("involved")));
+        report.when=Num(TEXT("meetingTime"),-1.);
+        const int desk=field(TEXT("meetingPolice"));
+        report.police=desk==1;
+        report.local={Num(TEXT("meetingX"),9.),Num(TEXT("meetingZ"),9.)};
+        report.yaw=nl::turn(Num(TEXT("meetingYaw")));
+        if(!report.valid()||desk<0||desk>1||!report.count())return false;
+        if(report.pending()&&(Restored->driving>=0||Num(TEXT("ride"))!=0.||inside.seat>=0||inside.between>=0))return false;
+    }
+    // All checks above build an isolated candidate. Never touch the live
+    // character, UI or mode when inspecting a potential replacement backup.
+    if(bValidateOnly)return true;
+    Bump.reset();Record=report;Court.stop();Action.stop();Gesture={};bCourtTap=bCourtHeld=false;
+    School=std::move(inside);bTightCamera=bElevator=false;GuidedRoom=guide;Lessons.Dirty=true;
     Person.Name=SavedName.Left(12);
     Person.Gender=Id(TEXT("gender"),1);Person.Hair=Id(TEXT("hair"),3);Person.Jacket=Id(TEXT("jacket"),7);Person.Bag=Id(TEXT("bag"),5);
     Person.Pants=Id(TEXT("pants"),3);Person.Glasses=Id(TEXT("glasses"),1)!=0;Person.College=Id(TEXT("college"),9);
@@ -155,8 +245,20 @@ bool ANingliuMode::LoadText(const FString& Text){
         // the exact first or last airborne frame when reading a journey.
         if(!Sim->onFloor&&Player.h>Sim->player.h)Sim->player.h=Player.h;
     }
+    if(School.active())School.sync(*Sim);
     bool movedBus=Sim->normalizeShuttles();
     const int movedBikes=Bikes.normalizeCampus(*Sim);
+    Sim->duty=nl::clamp(Num(TEXT("watchClock")),0.,86400.);
+    Sim->alerted=Root->HasField(TEXT("watchAlert"))?Id(TEXT("watchAlert"),int(City.guards.size())-1,-1):-1;
+    Sim->attention=nl::clamp(Num(TEXT("watchCooldown")),0.,1.65);
+    const TSharedPtr<FJsonObject>* wall=nullptr;
+    if(Bikes.stage==2&&Root->TryGetObjectField(TEXT("wallGoal"),wall)&&wall&&ValidPose(*wall)){
+        const auto dst=ReadPose(**wall);
+        if(City.nearFence(dst.p,2.8,dst.h)&&!City.inCampusAt(dst.p,dst.h)&&
+            !City.blocked(dst.p,dst.h,.38,1.8)){
+            Bikes.wallGoal=dst;Bikes.wallRoute=true;
+        }
+    }
     const int escort=int(nl::clamp(Num(TEXT("escort"),-1.),-1.,double(City.guards.size())-1.));
     const int side=Id(TEXT("escortSide"),1,-1);
     if(escort>=0&&side&&Sim->driving==nl::BikeFleet::own){
@@ -164,6 +266,9 @@ bool ANingliuMode::LoadText(const FString& Text){
         if(g.nearby(Sim->focus().p,8.2)&&((g.internal()&&Bikes.stage!=2&&g.depth(Sim->focus().p)*side>=-2.95)||
            (!g.internal()&&Bikes.stage==2&&side==1))){
             Sim->escort=escort;Sim->escortSide=side;
+            if(!g.internal()&&Bikes.stage==2&&Num(TEXT("quietTime"))>0.){
+                Sim->slipping=true;Sim->rushLeft=nl::clamp(Num(TEXT("quietTime")),.01,7.2);
+            }
         }
     }
     if(Sim->driving>=0)Sim->inWater=Sim->cars[Sim->driving].sunk;
@@ -205,12 +310,18 @@ bool ANingliuMode::LoadText(const FString& Text){
     FString Label;const TSharedPtr<FJsonObject>* Mark=nullptr;
     if(Root->TryGetStringField(TEXT("pinName"),Label)&&Root->TryGetObjectField(TEXT("pin"),Mark)&&Mark&&ValidPose(*Mark)){
         auto pose=ReadPose(**Mark);Pin={pose.p,Label.Left(32),pose.h,true};
-        const int post=Id(TEXT("parkingPost"),int(City.guards.size())-1,-1);
-        if(post>=0&&!City.guards[post].internal()&&(pose.p-City.guards[post].bay).size2()<.01)Pin.ParkingPost=post;
+        // A named bay follows its post when roads are rebuilt. Ordinary map
+        // pins, including older ones with no parkingPost, keep their position.
+        const double bayId=Num(TEXT("parkingPost"),-1.);
+        if(bayId>=0.&&bayId<double(City.guards.size())&&std::floor(bayId)==bayId){
+            const int post=int(bayId);
+            const auto& guard=City.guards[post];
+            if(!guard.internal())Pin={guard.bay,Label.Left(32),City.ground(guard.bay).h,true,post};
+        }
         TrackedBike=Id(TEXT("trackedBike"),int(Sim->cars.size())-1,-1);
     }
     Scene.Quality(Quality);ApplyLook();Life->reset();
-    bSandbox=false;bGameStarted=true;bPausedStory=false;LastSave=Seconds;
+    ToastTime=0.;Flight={};bCarry=true;bSandbox=false;bGameStarted=true;bPausedStory=false;LastSave=Seconds;
     Open(ENLPage::Play);
     if(movedBikes>0)Note(TEXT("原存档中停在校外的电动车已移回校内，按 K 查看位置。"),5.);
     else if(movedBus)Note(TEXT("原存档的小公交已返回校内停靠点。"),5.);
@@ -234,21 +345,34 @@ void ANingliuMode::BeginJourney(bool bReplace){
         ConfirmMessage.Reset();return;
     }
     if(bReplace&&!dir.IsEmpty()){
-        // Start a new file only after the last journey has been preserved.
+        // Preserve the first playable journey, using exactly the resume
+        // validator. A damaged primary must never displace a good fallback.
         FString data;
-        FString prior;
-        for(const TCHAR* name:{Current,LastGood,Backup}){
+        bool allUnreadable=false;
+        for(const TCHAR* name:{Current,LastGood,Backup,PreviousJourney}){
             const FString candidate=dir/name;
             if(!FPaths::FileExists(candidate))continue;
-            if(prior.IsEmpty())prior=candidate;
+            allUnreadable=true;
             FString probe;
-            TSharedPtr<FJsonObject> root;
-            if(FFileHelper::LoadFileToString(probe,*candidate)&&
-               FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(probe),root)&&root&&
-               root->HasField(TEXT("player"))&&root->HasField(TEXT("vehicles"))){prior=candidate;break;}
+            if(!FFileHelper::LoadFileToString(probe,*candidate)||!LoadText(probe,true))continue;
+            if(FCString::Strcmp(name,PreviousJourney)!=0)data=MoveTemp(probe);
+            allUnreadable=false;
+            break;
         }
-        if(!prior.IsEmpty()&&
-           (!FFileHelper::LoadFileToString(data,*prior)||!SafeWrite(dir/PreviousJourney,data))){
+        bool ok=data.IsEmpty()||SafeWrite(dir/PreviousJourney,data);
+        if(allUnreadable){
+            // No recognised version was readable. Keep byte-for-byte originals,
+            // including data from a possible newer version, before replacement.
+            const FString recovered=dir/(TEXT("Unrecognized-")+FGuid::NewGuid().ToString(EGuidFormats::Digits));
+            auto& fs=IFileManager::Get();
+            ok=fs.MakeDirectory(*recovered,true);
+            for(const TCHAR* name:{Current,LastGood,Backup,PreviousJourney}){
+                const FString slot=dir/name;
+                if(!ok||!fs.FileExists(*slot))continue;
+                ok=fs.Copy(*(recovered/name),*slot,false)==COPY_OK;
+            }
+        }
+        if(!ok){
             ConfirmMessage=TEXT("备份未成功，请检查磁盘空间。原存档已保留。");
             return;
         }
@@ -290,12 +414,12 @@ void ANingliuMode::Sandbox(){
             bHasSave|=copy||active;saved=copy&&active;
             LastSave=Seconds;
         }
-        bSandbox=true;bAutoExit=false;TrackedBike=-1;Pin={};RouteMode=-1;
-        Note(saved?TEXT("自由漫游  ·  1 / 2 / 3 叫车，T 调时间，B 切天气。F5 返回原进度。"):TEXT("已在内存保留当前旅程，磁盘备份未完整写入。"),6.1);
+        EnableFreedom();
+        Note(saved?TEXT("自由漫游  ·  Q 漫游面板    Z 飞行    M 传送    F5 返回旅程"):TEXT("已在内存保留当前旅程，磁盘备份未完整写入。"),6.1);
     }else{
         if(!StoryBackup.IsEmpty()&&LoadText(StoryBackup)){Note(TEXT("已恢复进入自由漫游前的旅程。"));return;}
         if(StoryBackup.IsEmpty()&&!bHasSave){
-            bSandbox=false;bGameStarted=false;Open(ENLPage::Profile);return;
+            LeaveSchool(false);Flight.reset();bSandbox=false;bGameStarted=false;Open(ENLPage::Profile);return;
         }
         if(!Resume()){bSandbox=true;Note(TEXT("读取原进度失败，主线文件没有被改动。"));}
     }

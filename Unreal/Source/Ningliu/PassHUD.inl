@@ -1,11 +1,58 @@
 // A single contextual panel under the clock. Fade when leaving a reader.
-if(!M->bRide){
+if(!M->bRide&&!M->Flight.flying){
     using Pass=nl::MetroPass;
     const auto& sim=*M->Sim;
     const auto& pass=sim.metro;
     const int reader=driving<0?M->City.gateAt(pose,3.85):-1;
     const int post=M->GuardHere();
-    if(reader>=0){
+    if(M->Bikes.toss.active()){
+        const auto& toss=M->Bikes.toss;
+        const double x=W-margin-318.,y=margin+67.;
+        const bool ready=toss.power()>=1.;
+        const uint32 hue=ready?0x66f4bd:Sun;
+        rect(x,y,318,120,BlueBlack,.94);rect(x,y,4,120,hue);
+        word(TEXT("越过围墙"),x+20,y+24,17,Ivory,true);
+        word(toss.released?TEXT("已出手"):TEXT("蓄力"),x+298,y+24,15,Pale,false,1);
+        word(toss.released?TEXT("落地后去另一侧取车"):ready?TEXT("松开 G 抛车"):TEXT("按住 G 抬车"),x+20,y+62,23,hue,true);
+        rect(x+20,y+92,278,7,0x415867);
+        rect(x+20,y+92,278*(toss.released?toss.time():toss.power()),7,hue);
+        const auto mark=[&](nl::V p,double z,double size,uint32 color){
+            FVector2D v;
+            if(M->PC()&&M->PC()->ProjectWorldLocationToScreen(FNLScene::World(p,z),v,true))
+                diamond(v.X/s,v.Y/s,size,color,.89);
+        };
+        if(!toss.released){
+            for(int j=2;j<26;++j){
+                const auto q=toss.midair(double(j)/26.);
+                mark(q.p,q.h+.28,j%3==0?3.1:1.8,hue);
+            }
+        }
+        if(toss.time()<.79)mark(toss.end.p,toss.end.h+.2,7.,Ice);
+    }else if(M->Bikes.timingPost(sim)>=0||sim.slipping){
+        const int index=sim.slipping?sim.escort:M->Bikes.timingPost(sim);
+        const auto watch=sim.watch(index);
+        const bool caught=sim.attention>0.&&sim.alerted==index;
+        const bool open=watch.gap();
+        const double x=W-margin-346.,y=margin+67.;
+        const uint32 hue=caught?0xff906e:open||sim.slipping?0x63f3b9:Sun;
+        rect(x,y,346,152,BlueBlack,.95);rect(x,y,4,152,hue);
+        word(M->GateName(index),x+20,y+25,17,Ivory,true);
+        word(TEXT("无通行证"),x+326,y+25,15,Pale,false,1);
+        word(sim.slipping?TEXT("趁现在，推过去！"):caught?TEXT("被发现了"):open?TEXT("保安转身了"):TEXT("保安正在看你"),
+            x+20,y+64,24,hue,true);
+        if(!sim.slipping&&!caught)badge(roam?TEXT("Shift + X"):TEXT("X"),x+244,y+48,82,31,hue,Ink);
+        rect(x+21,y+94,304,7,0x486274);
+        rect(x+21+304*watch.start,y+94,304*(watch.finish-watch.start),7,0x47e4a6);
+        rect(x+19+304*watch.cycle,y+90,4,15,Ivory);
+        word(sim.slipping?TEXT("保持方向，进校后恢复动力"):caught?TEXT("等他移开视线再试"):roam?TEXT("绿色时按 Shift + X，或直接按 X"):TEXT("光标进入绿色区域时按 X"),
+            x+20,y+127,16,Ivory,false,0,1.,false,304.);
+    }else if(reader>=0&&roam){
+        const double x=W-margin-312.,y=margin+67.;
+        rect(x,y,312,108,BlueBlack,.93);rect(x,y,4,108,Ice);
+        badge(TEXT("S8"),x+19,y+16,39,24,Ice,Ink);
+        word(TEXT("漫游免票    /    双向通行"),x+74,y+28,17,Ivory,true);
+        word(pass.live()?TEXT("乘车码已识别，直接通过"):TEXT("自动开闸    ·    F 体验刷码"),x+19,y+73,19,Ice,true);
+    }else if(reader>=0){
         const auto& bank=M->City.gates[reader];
         const auto depth=bank.depth(pose.p);
         const double u=bank.across(pose.p);
@@ -60,7 +107,7 @@ if(!M->bRide){
         word(M->GateName(post),x+20,y+23,17,Ivory,true);
         word(TEXT("保安执勤"),x+286,y+23,15,Pale,false,1);
         word(sim.forcing?TEXT("强行通过中"):approved?TEXT("单次推行已登记"):!mounted?TEXT("步行可通过"):
-             permit?TEXT("共享车   /   限校内"):TEXT("自有车   /   无通行证"),x+20,y+56,21,hue,true);
+             roam?TEXT("自由漫游   /   双向通行"):permit?TEXT("共享车   /   限校内"):TEXT("自有车   /   无通行证"),x+20,y+56,21,hue,true);
         word(!mounted?TEXT("E   咨询保安"):sim.forcing?TEXT("A / D   控制方向"):approved?TEXT("W   推行通过"):
             rush?TEXT("E   正常查验         X   闯卡"):local&&permit?TEXT("车辆已核验，请通行"):
             TEXT("E   查验通行证       F   下车"),x+20,y+91,16,Ivory);

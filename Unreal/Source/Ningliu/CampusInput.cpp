@@ -12,6 +12,8 @@ namespace {
 double WrapHour(double Minutes){return std::fmod(Minutes+1440.,1440.);}
 }
 void ANingliuMode::Act(int Code){
+    if(Code>=500&&Code<600){SchoolAction(Code);return;}
+    if(Code>=400&&Code<500){FreeAction(Code);return;}
     if(Code==0){Person=FNLStudent{};bGameStarted=false;Open(ENLPage::Profile);}
     if(Code==1){if(!Resume())Note(TEXT("暂时没有可以读取的旅程。"));}
     if(Code==2)Open(ENLPage::Help);
@@ -64,15 +66,12 @@ void ANingliuMode::Act(int Code){
         if(NeedsExit())return;
         if(!bSandbox){Note(TEXT("自由漫游中可以传送。按 F5 切换。"));return;}
         if(!Pin.IsSet){Note(TEXT("先在地图上点选目的地。"));return;}
-        for(int j=0;j<260;j++){
-            nl::V q=Pin.Location+nl::front(j*2.4)*(std::sqrt(double(j))*2.4);
-            auto f=City.ground(q,Pin.Height,.72);
-            if(f.wet||City.paidSite({q,f.h})>=0||City.blocked(q,f.h,.37,1.8))continue;
-            bool busy=false;
-            for(const auto& v:Sim->cars)if(!v.sunk&&v.overlaps(q,f.h,.31)){busy=true;break;}
-            if(!busy){SendTo(q,ViewYaw,f.h);Pin={};return;}
-        }
-        Note(TEXT("附近没有可落脚的平地。"));
+        const bool fly=Flight.flying;
+        const auto from=Sim->focus();
+        const int vehicle=bCarry?Sim->driving:-1;
+        nl::Pose target={Pin.Location,fly?from.h:Pin.Height,ViewYaw};
+        FreeWarp(target,vehicle,fly);Pin={};
+        Note(Flight.flying?TEXT("已飞抵标记处  ·  Z 落地"):vehicle>=0?TEXT("已携带载具抵达"):TEXT("已到达标记附近"),2.2);
     }
     if(Code==24){bGuide=!bGuide;}
     if(Code==25){if(bSandbox)Sim->clockRate=Sim->clockRate>0?0:.1;}
@@ -84,9 +83,9 @@ void ANingliuMode::Act(int Code){
         bGameStarted=false;
         Start(true);
         StoryBackup.Empty();
-        bSandbox=true;
+        EnableFreedom();
         SendTo({-1171.4,464.45},-1.37);
-        Note(TEXT("自由漫游  ·  按 1 / 2 / 3 叫车，M 打开地图，F5 回到旅程。"),6.2);
+        Note(TEXT("自由漫游  ·  Q 漫游面板    Z 自由飞行    M 传送    F5 返回旅程"),6.2);
     }
     if(Code==30){Open(ENLPage::Play);if(bRide)Interact();}
     if(Code==31){
@@ -94,14 +93,20 @@ void ANingliuMode::Act(int Code){
         double best=MapSize*.019;
         for(const auto& p:City.labels){
             double d=(p.p-w).len();
-            if(d<best){best=d;Pin={p.p,FString(UTF8_TO_TCHAR(p.name.c_str())),p.kind=="tunnel"?-4.4:.05,true};}
+            if(d<best){best=d;Pin={p.p,FString(UTF8_TO_TCHAR(p.name.c_str())),p.kind=="tunnel"?City.ground(p.p,-4.4).h:.05,true};}
+        }
+        for(int i=0;i<nl::teachingCount;++i){
+            const auto at=nl::teachingSite(i).outside();
+            if(Pin.Label==SchoolName(i)||(at.p-w).len()<std::min(22.,MapSize*.018)){
+                Pin={at.p,SchoolName(i),at.h,true};break;
+            }
         }
         Note(FString(TEXT("目的地  ·  "))+Pin.Label,1.65);
     }
     if(Code==32)Open(ENLPage::Play);
     if(Code==33){if(bSandbox)NewCar(0);}
     if(Code==34){if(bSandbox)NewCar(1);}
-    if(Code==35){if(bSandbox)BikeAction(40);}
+    if(Code==35){if(bSandbox)NewCar(2);}
     if(Code==36){bHUD=!bHUD;}
     if(Code==37)Open(ENLPage::Pause);
     if(Code==38){
@@ -111,10 +116,11 @@ void ANingliuMode::Act(int Code){
     if(Code>=40&&Code<=51)BikeAction(Code);
     if(Code>=100&&Code<108)Profile(Code-100,1);
     if(Code>=110&&Code<118)Profile(Code-110,-1);
-    if(Code>=200&&Code<214)Teleport(Code-200);
+    if(Code>=200&&Code<218)Teleport(Code-200);
     if(Code>=300&&Code<310){Pin={};Teleport(Code-300);}
 }
 void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
+    Gesture={};bCourtHeld=bCourtTap=false;
     auto* Controller=PC(); if(!Controller||bTest||bInputName||KeyDelay>0)return;
     auto press=[&](FKey K){return Controller->WasInputKeyJustPressed(K);};
     auto hold=[&](FKey K){return Controller->IsInputKeyDown(K);};
@@ -126,12 +132,61 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     const bool click=press(EKeys::LeftMouseButton);
     if(press(EKeys::F11)){ToggleScreen();return;}
     if(press(EKeys::F10)){Act(3);return;}
+    if(Page==ENLPage::Play&&Record.pending()){
+        if(press(EKeys::F5)){Sandbox();return;}
+        if(press(EKeys::F6)){Save(true);return;}
+        if(press(EKeys::F2))bHUD=!bHUD;
+        Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
+        if(press(EKeys::F)||confirm||click)MeetInput(true,Dt);
+        return;
+    }
+    if(Page==ENLPage::Play&&Bikes.toss.active()){
+        if(press(EKeys::F5)){Sandbox();return;}
+        if(press(EKeys::F2))bHUD=!bHUD;
+        if(!Bikes.toss.released){
+            if(back||press(EKeys::RightMouseButton)){Bikes.toss={};Note(TEXT("已放下车。"),1.35);return;}
+            if(!hold(EKeys::G))LiftBike(true);
+        }else if(back)Open(ENLPage::Pause);
+        return;
+    }
+    if(bSandbox&&bGameStarted&&Page!=ENLPage::Photo&&press(EKeys::Q)){
+        if(Page==ENLPage::Roam)Open(ENLPage::Play);else FreeAction(400);return;
+    }
     if(Page!=ENLPage::Play&&Page!=ENLPage::Photo){
         float px=0,py=0;
         if(Controller->GetMousePosition(px,py)){LastCursor=Cursor;Cursor=FVector2D(px,py);}
         Hover=-1;for(const auto& Zone:Clicks)if(Cursor.X>=Zone.Pos.X&&Cursor.Y>=Zone.Pos.Y&&Cursor.X<=Zone.Pos.X+Zone.Size.X&&Cursor.Y<=Zone.Pos.Y+Zone.Size.Y)Hover=Zone.Value;
         if(click&&Hover>=0){Act(Hover);return;}
-        if(Page==ENLPage::Home){
+        if(Page==ENLPage::Directory){
+            if(back||press(EKeys::Y)){Open(ENLPage::Play);return;}
+            if(press(EKeys::F5)){Sandbox();return;}
+            const FKey digits[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight};
+            for(int i=0;i<8;++i)if(press(digits[i])){
+                if(School.active()){
+                    const int level=i+1-int(School.building().displayLevel(0));
+                    if(level>=0&&level<School.building().levels)SchoolAction(520+level);
+                }else if(i<nl::teachingCount)SchoolAction((bSandbox?500:560)+i);
+                return;
+            }
+            if(School.active()&&press(EKeys::R)){LeaveSchool();return;}
+            if(confirm&&Hover>=0)Act(Hover);
+        }else if(Page==ENLPage::Roam){
+            if(back||confirm)Open(ENLPage::Play);
+            else if(press(EKeys::F5))Sandbox();
+            else if(press(EKeys::K))BikeAction(40);
+            else if(press(EKeys::M))Open(ENLPage::Map);
+            else if(press(EKeys::Z))ToggleFlight();
+            else if(press(EKeys::T))Act(hold(EKeys::LeftShift)?15:14);
+            else if(press(EKeys::Zero))Act(25);
+            else if(press(EKeys::B))Act(13);
+            else if(press(EKeys::One))NewCar(0);
+            else if(press(EKeys::Two))NewCar(1);
+            else if(press(EKeys::Three))NewCar(2);
+            else if(press(EKeys::Five))NewCar(3);
+            else if(press(EKeys::Four))FreeAction(414);
+            else if(press(EKeys::H))FreeAction(453);
+            else if(press(EKeys::U))FreeAction(452);
+        }else if(Page==ENLPage::Home){
             if(press(EKeys::F5)){Act(29);return;}
             TArray<int> Options{0};if(bHasSave)Options.Insert(1,0);Options.Append({29,2,3});
             int i=Options.IndexOfByKey(PageChoice);
@@ -169,7 +224,11 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(Page==ENLPage::Bikes){
                 if(prev||next)BikeSelect=1-BikeSelect;
                 if(press(EKeys::X)&&bSandbox){Act(56);return;}
-                if(confirm||press(EKeys::F))BikeAction(Sim->driving>=0?50:43);
+                if(press(EKeys::R)&&bSandbox&&BikeSelect==0){BikeAction(48);return;}
+                if(confirm||press(EKeys::F)){
+                    const auto id=BikeSelect?Bikes.nearest(*Sim):nl::BikeFleet::own;
+                    BikeAction(Sim->driving>=0&&(!bSandbox||Sim->driving==id)?50:43);
+                }
                 if(press(EKeys::G))BikeAction(44);
             }else if(confirm){
                 if(ScanEnd>0)return;
@@ -187,6 +246,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(press(EKeys::F1))Open(ENLPage::Help);
             if(press(EKeys::F5))Sandbox();
         }else if(Page==ENLPage::Phone){
+            if(press(EKeys::F6)){Act(11);return;}
             if(press(EKeys::C)){Act(57);return;}
             if(press(EKeys::K)){BikeAction(40);return;}
             if(press(EKeys::P)){Act(10);return;}
@@ -244,17 +304,50 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         if(press(EKeys::T))Act(hold(EKeys::LeftShift)?15:14);
         if(press(EKeys::B))Act(13);
         if(press(EKeys::Zero))Act(25);
-        if(press(EKeys::One))NewCar(0);
-        if(press(EKeys::Two))NewCar(1);
-        if(press(EKeys::Three)){BikeAction(40);return;}
-        if(press(EKeys::Four)){
-            if(NeedsExit())return;
-            if(!Sim->metro.funded()){Act(57);Note(TEXT("余额不足，请按 R 模拟充值。"));return;}
-            ParkDriving();Sim->metro.board();bAutoExit=false;Train->begin();bRide=true;RailPan=0;CameraStyle=0;StationPath=-1;Sim->driving=-1;Scene.Sound(TEXT("next"),.7*SoundVolume);}
+        if(press(EKeys::One)){NewCar(0);return;}
+        if(press(EKeys::Two)){NewCar(1);return;}
+        if(press(EKeys::Three)){NewCar(2);return;}
+        if(press(EKeys::Four)){FreeAction(414);return;}
+        if(press(EKeys::Five)){NewCar(3);return;}
+        if(press(EKeys::Z)){ToggleFlight();return;}
     }
-    if(press(EKeys::V)){
+    if(press(EKeys::V)&&!Court.active()){
         if(bRide){CameraStyle=(CameraStyle+1)%3;RailPan=0;RailPitch=.04;}
         else {bFirst=!bFirst;ViewPitch=-.079;bViewSet=false;ViewYaw=Sim->focus().ang;}
+    }
+    if(!bRide&&!Flight.flying&&Sim->driving<0&&!School.active()&&(Court.active()||Action.drill.active()||nl::hall::floor(Sim->player))){
+        if(press(EKeys::H)){Action.stop();ToggleCourt();return;}
+        if(press(EKeys::U)&&bSandbox){Court.stop();Practice();return;}
+        if(Action.drill.over()&&confirm){Practice(true);return;}
+    }
+    if(Court.active()){
+        bCourtTap=click;bCourtHeld=hold(EKeys::LeftMouseButton);
+        Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
+        Cmd.sprint=hold(EKeys::LeftShift);Cmd.view=ViewYaw;return;
+    }
+    if(ActionsAllowed()){
+        Gesture={click,hold(EKeys::LeftMouseButton),hold(EKeys::RightMouseButton),ViewYaw};
+        if(click||Gesture.guard)bAutoExit=false;
+        if(!bSandbox&&click&&!Action.marked)Note(TEXT("主线中需面向近处的人并长按左键。动手会受到处理。"),2.7);
+    }
+    if(press(EKeys::Y)){SchoolAction(510);return;}
+    if(School.active()){
+        if(press(EKeys::R)){LeaveSchool();return;}
+        if(press(EKeys::F)||press(EKeys::E)){Interact();return;}
+        if(press(EKeys::G)){SchoolAction(513);return;}
+        if(press(EKeys::L)){SchoolAction(514);return;}
+        if(School.seat>=0&&(press(EKeys::A)||press(EKeys::D))){SchoolAction(press(EKeys::A)?515:516);return;}
+        if(press(EKeys::SpaceBar)&&School.seat>=0){SchoolAction(512);return;}
+        Cmd.jump=press(EKeys::SpaceBar);
+        Zoom=nl::clamp(Zoom-scroll*.12,.61,2.3);
+        Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
+        Cmd.sprint=hold(EKeys::LeftShift)||hold(EKeys::RightShift);Cmd.view=ViewYaw;
+        return;
+    }
+    if(!bRide&&!Flight.flying){
+        if(press(EKeys::X)&&Bikes.returning(*Sim)&&(!bSandbox||hold(EKeys::LeftShift))){SlipGate();return;}
+        if(press(EKeys::J)&&Bikes.returning(*Sim)){FenceRoute();return;}
+        if(press(EKeys::G)&&(Bikes.returning(*Sim)||Bikes.mayToss(*Sim))){LiftBike(false);return;}
     }
     if(press(EKeys::X)&&bSandbox&&GuardHere()>=0){RushGate();return;}
     if(press(EKeys::E)&&GuardHere()>=0){Inspect(false);return;}
@@ -269,13 +362,17 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         return;
     }
     if(press(EKeys::R)){
+        if(Flight.flying){ToggleFlight();return;}
         if(Sim->driving>=0){
             Sim->restoreVehicle();ViewYaw=Sim->focus().ang;bViewSet=false;Note(TEXT("载具已回到停放点。"));
         }else ResetOnFoot();
     }
     if(press(EKeys::L))bLights=!bLights;
     if(press(EKeys::H)&&Sim->driving>=0)Scene.Sound(TEXT("horn"),SoundVolume*.44);
-    Zoom=nl::clamp(Zoom-scroll*.12,.61,2.3);
+    if(Flight.flying){
+        Flight.ascend=(hold(EKeys::SpaceBar)?1.:0.)-(hold(EKeys::LeftControl)||hold(EKeys::RightControl)?1.:0.);
+        Flight.speed=nl::clamp(Flight.speed*std::pow(1.25,scroll),1.5,70.);
+    }else Zoom=nl::clamp(Zoom-scroll*.12,.61,2.3);
     Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
     Cmd.sprint=hold(EKeys::LeftShift)||hold(EKeys::RightShift);Cmd.jump=press(EKeys::SpaceBar);Cmd.brake=hold(EKeys::SpaceBar);
     Cmd.view=ViewYaw;
