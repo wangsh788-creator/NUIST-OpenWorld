@@ -54,6 +54,11 @@ FString ANingliuMode::SaveText() const{
     Num(TEXT("zoom"),Zoom);Num(TEXT("camera"),CameraStyle);Num(TEXT("lights"),bLights?1:0);
     Num(TEXT("railPan"),RailPan);Num(TEXT("railPitch"),RailPitch);Num(TEXT("rideElapsed"),Seconds-LookStart);
     Num(TEXT("trackedBike"),TrackedBike);
+    if(bReturnLater&&Bikes.onQuest())Num(TEXT("recoveryLater"),1);
+    if(Pin.IsSet&&Pin.ParkingPost>=0&&AfterParking.IsSet){
+        Root->SetStringField(TEXT("walkPinName"),AfterParking.Label);
+        Root->SetObjectField(TEXT("walkPin"),WritePose({AfterParking.Location,AfterParking.Height,0}));
+    }
     if(Pin.IsSet){
         if(Pin.ParkingPost>=0)Root->SetNumberField(TEXT("parkingPost"),Pin.ParkingPost);
         Root->SetStringField(TEXT("pinName"),Pin.Label);Root->SetObjectField(TEXT("pin"),WritePose({Pin.Location,Pin.Height,0}));
@@ -301,7 +306,8 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     }
     bGuide=Num(TEXT("guide"),1.)>.5;
     SoundVolume=nl::clamp(Num(TEXT("volume"),.73),0.,1.);bMusic=Id(TEXT("music"),1)!=0;Quality=Id(TEXT("quality"),2);
-    ViewYaw=Num(TEXT("angle"));ViewPitch=Num(TEXT("pitch"));ViewIdle=0;Pin={};Goal={};WeatherMode=0;
+    ViewYaw=Num(TEXT("angle"));ViewPitch=Num(TEXT("pitch"));ViewIdle=0;ClearPin();Goal={};WeatherMode=0;
+    bReturnLater=Bikes.onQuest()&&Sim->driving!=nl::BikeFleet::own&&Id(TEXT("recoveryLater"),1)>0;
     bAutoExit=false;AutoLastIndex=RouteMode=TrackedBike=ScanId=-1;ScanEnd=0;Route.clear();bPhotoDelay=false;
     Zoom=nl::clamp(Num(TEXT("zoom"),1),.61,2.3);CameraStyle=Id(TEXT("camera"),2);
     Weather=TargetWeather=nl::clamp(Num(TEXT("weather")),0,1);WeatherMode=Id(TEXT("weatherMode"),3);
@@ -318,7 +324,11 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
             const auto& guard=City.guards[post];
             if(!guard.internal())Pin={guard.bay,Label.Left(32),City.ground(guard.bay).h,true,post};
         }
-        TrackedBike=Id(TEXT("trackedBike"),int(Sim->cars.size())-1,-1);
+        if(Pin.ParkingPost<0)TrackedBike=Id(TEXT("trackedBike"),int(Sim->cars.size())-1,-1);
+        else if(Root->TryGetStringField(TEXT("walkPinName"),Label)&&Root->TryGetObjectField(TEXT("walkPin"),Mark)&&Mark&&ValidPose(*Mark)){
+            const auto foot=ReadPose(**Mark);
+            AfterParking={foot.p,Label.Left(32),foot.h,true};
+        }
     }
     Scene.Quality(Quality);ApplyLook();Life->reset();
     ToastTime=0.;Flight={};bCarry=true;bSandbox=false;bGameStarted=true;bPausedStory=false;LastSave=Seconds;
@@ -421,7 +431,12 @@ void ANingliuMode::Sandbox(){
         if(StoryBackup.IsEmpty()&&!bHasSave){
             LeaveSchool(false);Flight.reset();bSandbox=false;bGameStarted=false;Open(ENLPage::Profile);return;
         }
-        if(!Resume()){bSandbox=true;Note(TEXT("读取原进度失败，主线文件没有被改动。"));}
+        if(!Resume()){
+            if(StoryBackup.IsEmpty()){
+                LeaveSchool(false);Flight.reset();bSandbox=false;bGameStarted=false;Open(ENLPage::Home);
+                Note(TEXT("存档无法读取，可选新生报到。原文件仍保留。"),7.);
+            }else {bSandbox=true;Note(TEXT("读取原进度失败，主线文件没有被改动。"));}
+        }
     }
 }
 

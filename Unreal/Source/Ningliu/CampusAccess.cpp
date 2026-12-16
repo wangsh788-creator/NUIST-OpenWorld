@@ -158,7 +158,7 @@ void ANingliuMode::UpdateAccess(){
 
 bool ANingliuMode::CanMarkBay(int Post)const{
     return Sim&&Post>=0&&Post<int(City.guards.size())&&!City.guards[Post].internal()&&
-        Bikes.valid(Sim->driving)&&!Bikes.crossing(*Sim)&&!Bikes.onQuest()&&
+        Bikes.valid(Sim->driving)&&!Bikes.crossing(*Sim)&&!TrackingRecovery()&&
         City.scooterFits(Sim->focus().p,Sim->focus().ang,Sim->focus().h);
 }
 void ANingliuMode::ParkByGate(){
@@ -166,7 +166,8 @@ void ANingliuMode::ParkByGate(){
     if(Page!=ENLPage::Inspection||!CanMarkBay(post))return;
     const auto& g=City.guards[post];
     const auto pos=g.bay;
-    TrackedBike=StationPath=RouteMode=-1;
+    if(Pin.ParkingPost<0)AfterParking=TrackedBike<0?Pin:FNLGoal{};
+    Transfer.reset();bFoundBike=false;TrackedBike=StationPath=RouteMode=-1;
     Pin={pos,TEXT("门内停车位"),City.ground(pos).h,true,post};Goal=Pin;
     Open(ENLPage::Play);RouteUpdate();
     Scene.Sound(TEXT("message"),.21*SoundVolume,1.17);
@@ -199,7 +200,7 @@ void ANingliuMode::GateChallenge(){
     for(const int index:indices){
         const int id=Bikes.startEntry(*Sim,index,BikeSelect==1,bSandbox);
         if(id<0)continue;
-        Pin={};Goal={};bAutoExit=false;StationPath=TrackedBike=RouteMode=-1;
+        ClearPin();Goal={};bAutoExit=false;StationPath=TrackedBike=RouteMode=-1;
         ViewYaw=Sim->player.ang;ViewPitch=-.13;ViewIdle=2.;bFirst=false;bViewSet=false;
         Life->reset();Train->phase=nl::S8::Gone;
         BikeResult(Bikes.interact(*Sim,id));

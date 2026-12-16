@@ -13,6 +13,10 @@ set "compiler=cl /nologo /O2 /MT /EHsc /std:c++20 /utf-8 /W4 /I%src% /Fo%obj%\"
 if errorlevel 1 exit /b 1
 %obj%\navigation.exe
 if errorlevel 1 exit /b 1
+%compiler% /Fe%obj%\parkride.exe tools\test_parkride.cpp %obj%\Pathfinder.obj %obj%\City.obj
+if errorlevel 1 exit /b 1
+%obj%\parkride.exe
+if errorlevel 1 exit /b 1
 %compiler% /Fe%obj%\shuttle.exe tools\test_shuttle.cpp %src%\CampusLife.cpp %src%\Movement.cpp %obj%\City.obj
 if errorlevel 1 exit /b 1
 %obj%\shuttle.exe

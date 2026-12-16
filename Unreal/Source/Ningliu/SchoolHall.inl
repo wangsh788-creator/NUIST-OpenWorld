@@ -158,15 +158,18 @@ void panels(Geometry& g,const nl::TeachingPlan& p,const nl::StudyRoom& r){
 void entrance(Geometry& g,const nl::TeachingPlan& p,bool outside){
     const auto& b=p.building();const auto& t=g.theme;
     const double w=b.auditorium()?2.49:b.east?3.22:5.91;
-    const double skins[]={1.776,.279,.265,.524,.816,.692};
-    const double x=b.axis,d=(b.east?p.innerW():p.innerD())+(outside?skins[p.site]:.073);
+    // Distance from TeachingSite::threshold to the glazing in terrain.bin,
+    // or to the matching door centre for the two locally built portals.
+    static constexpr double skins[nl::teachingCount]={1.491,.026,.026,.304,.456,.472};
+    const double x=b.axis,d=outside?(b.east?b.width:b.depth)*.5+skins[p.site]
+                                   :(b.east?p.innerW():p.innerD())+.073;
     const double h=std::min(3.17,b.rise-.494);
     const int direction=outside?(b.east?1:0):(b.east?3:2);
     auto rect=[&](double u,double v,double z,double width,double depth,double height,uint32 c,Finish mat=Matte){
         if(b.east)g.box(d+v,u,z,depth,width,height,c,mat);
         else g.box(u,d+v,z,width,depth,height,c,mat);
     };
-    auto sign=[&](int id,double u,double v,double z,double width,double height,Finish mat){
+    auto sign=[&](auto id,double u,double v,double z,double width,double height,Finish mat){
         if(b.east)g.art(id,d+v,u,z,width,height,direction,mat);
         else g.art(id,u,d+v,z,width,height,direction,mat);
     };
@@ -181,8 +184,6 @@ void entrance(Geometry& g,const nl::TeachingPlan& p,bool outside){
         for(double s:{-1.,1.})rect(x+s*.111,(outside?1:-1)*.086,.75,.038,.097,.694,Aluminium,Steel);
     }
     if(outside){
-        // Match the existing metal mullions on the surveyed frontages.
-        const double offset=p.site==0?.127:p.site==4?-.029:.144;
         if(replace){
             rect(x,-.078,-.044,w+.063,.104,h+.04,0x263847);
             rect(x,-.036,h-.02,w+.52,1.461,.164,t.base);
@@ -192,12 +193,25 @@ void entrance(Geometry& g,const nl::TeachingPlan& p,bool outside){
             rect(x,2.511,-.036,w+.86,1.428,.038,0x9c978f,Flooring);
             for(int i:{-1,1})rect(x+(w*.5+.109)*i,-.154,-.053,.226,.56,h+.054,0x595756);
         }
-        // A small illuminated enamel plate on the jamb marks open buildings.
-        const double ux=x+(p.site==0?.791:p.site==4?1.91:w*.5-.382);
-        rect(ux,offset-.093,1.36,.442,.178,.286,Charcoal);
-        rect(ux,offset,1.33,.604,.074,.353,t.base);
-        sign(12+p.site,ux,offset+.041,1.507,.577,.299,Panel);
-        rect(ux,offset+.01,1.279,.388,.042,.027,0x81e5c2,Luminous);
+        // One inset sign spans the centre pair of doors. Its case seats on
+        // the glazing and projects past the metal transom on the older wings.
+        const auto uv=tile(18+p.site);
+        const double midU=.5*(uv.l+uv.r),midV=.5*(uv.t+uv.b),gap=3.5/4096.;
+        // At Yifu the landing is only 36 cm from the glass. Both the header
+        // and the decals need to fit a narrower field of view at the door.
+        const bool close=p.site==4;
+        const double width=close?1.70:1.93,height=width*.24,bottom=2.425-height*.5-.022;
+        rect(x,.065,bottom,width+.044,.14,height+.044,Charcoal);
+        sign(UVRect{uv.l,uv.t,uv.r,midV-gap},x,.139,2.425,width,height,Panel);
+        rect(x,.112,bottom-.017,width*.85,.031,.018,0xffdf9e,Luminous);
+
+        // At eye level the header is out of frame in first person. Apply
+        // one decal to each leaf, clear of the centre stile and pull handles.
+        const double pane=(replace?.018:0.)+.003;
+        const double z=close?1.572:1.666,sw=close?.136:.215,sh=close?.066:.102;
+        const double right=(b.east?-1.:1.)*(close?.127:.165);
+        sign(UVRect{uv.l,midV+gap,midU-gap,uv.b},x-right,pane,z,sw,sh,Panel);
+        sign(UVRect{midU+gap,midV+gap,uv.r,uv.b},x+right,pane,z,sw,sh,Panel);
         return;
     }
     rect(x,-.22,.009,w*.83,1.167,.017,t.accent);

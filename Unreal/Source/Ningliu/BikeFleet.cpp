@@ -163,7 +163,7 @@ int BikeFleet::normalizeCampus(Run& sim){
     return changed;
 }
 bool BikeFleet::allowed(const Run& sim,int id)const{
-    if(!valid(id))return false;
+    if(!valid(id)||id>=int(sim.cars.size())||sim.cars[id].type!=Type::Scooter)return false;
     if(sim.unrestricted||recovering(id)||id==sim.returnBike)return true;
     const auto& q=sim.cars[id].pose;
     return sim.city->inCampusAt(sim.player.p,sim.player.h)&&sim.city->scooterFits(q.p,q.ang,q.h);
@@ -175,27 +175,54 @@ int BikeFleet::count(bool used)const{
     return total;
 }
 bool BikeFleet::inRange(const Run& sim,int id)const{
-    if(!valid(id)||sim.driving>=0)return false;
-    const auto& car=sim.cars[id];
-    if(car.sunk||std::abs(sim.player.h-car.pose.h)>1.59||
-       sim.city->fenceBetween(sim.player.p,car.pose.p,sim.player.h))return false;
-    V q=sim.player.p-car.pose.p,f=front(car.pose.ang);
-    return (q-f*clamp(q.dot(f),-.53,.53)).len()<2.35+.34;
+    return valid(id)&&!toss.active()&&std::isfinite(sim.vehicleGap(id));
 }
-int BikeFleet::nearest(const Run& sim,int except)const{
-    if(valid(sim.driving)&&sim.driving!=own)return sim.driving;
-    if(sim.returnBike!=except&&sim.returnBike!=own&&valid(sim.returnBike))return sim.returnBike;
-    int id=-1;double best=1.e20;
+bool BikeFleet::selectable(const Run& sim,int id)const{
+    if(!valid(id)||id>=int(sim.cars.size())||rented(id)||id==toss.id)return false;
+    const auto& bike=sim.cars[id];
+    if(bike.type!=Type::Scooter||bike.sunk||bike.air)return false;
+    // Only a scan or the player's own ride can reveal a flat battery.
+    if(sim.unrestricted)return true;
+    if(knownEmpty(id))return false;
+    return recovering(id)||id==sim.returnBike||sim.city->scooterFits(bike.pose.p,bike.pose.ang,bike.pose.h);
+}
+bool BikeFleet::canInteract(const Run& sim,int id)const{
+    return inRange(sim,id)&&!rented(id)&&(sim.unrestricted||!knownEmpty(id))&&allowed(sim,id);
+}
+int BikeFleet::interactionTarget(const Run& sim,int preferred)const{
+    if(sim.driving>=0||toss.active())return -1;
+    if(canInteract(sim,preferred))return preferred;
+    // Never swap a marked bike for its neighbour while the player is walking
+    // to it. A distant recovery task must not force the player to finish it.
+    const bool pinned=selectable(sim,preferred)&&!(preferred==own&&onQuest());
+    if(!pinned){
+        for(int id:{sim.returnBike,pending,scanned,onQuest()?own:-1})
+            if(canInteract(sim,id))return id;
+    }
+    int hit=-1;double closest=std::numeric_limits<double>::infinity();
+    for(int i=0;i<int(sim.cars.size());++i){
+        const bool bike=sim.cars[i].type==Type::Scooter;
+        if(bike&&(pinned||!valid(i)||rented(i)||(!sim.unrestricted&&knownEmpty(i))))continue;
+        const double gap=sim.vehicleGap(i);
+        if(gap<closest&&(!bike||allowed(sim,i))){hit=i;closest=gap;}
+    }
+    return hit;
+}
+int BikeFleet::nearest(const Run& sim,int except,int preferred)const{
+    auto eligible=[&](int i){return i!=except&&i!=own&&selectable(sim,i);};
+    if(valid(sim.driving)&&sim.driving!=own&&sim.driving!=except)return sim.driving;
+    if(eligible(preferred))return preferred;
+    if(eligible(sim.returnBike))return sim.returnBike;
+    int id=-1,nearby=-1;double best=1.e20,closest=std::numeric_limits<double>::infinity();
     for(int i=0;i<int(slots.size());++i){
-        if(i==except||i==own||!valid(i)||rented(i)||sim.cars[i].sunk)continue;
-        // An unscanned flat battery is as selectable as a full one.
-        if(!sim.unrestricted&&i==scanned&&charge(i)<=0)continue;
+        if(!eligible(i))continue;
         const auto& pos=sim.cars[i].pose;
-        if(!sim.unrestricted&&!sim.city->scooterFits(pos.p,pos.ang,pos.h))continue;
+        const double gap=sim.vehicleGap(i);
+        if(gap<closest&&allowed(sim,i)){nearby=i;closest=gap;}
         const double d=(pos.p-sim.focus().p).size2()+std::abs(pos.h-sim.focus().h)*4.;
         if(d<best){id=i;best=d;}
     }
-    return id;
+    return nearby>=0?nearby:id;
 }
 V BikeFleet::goal(const Run& sim)const{
     if(sim.driving!=own)return sim.cars[own].pose.p;
@@ -251,9 +278,9 @@ const char* BikeFleet::mount(Run& sim,int id){
     if(!inRange(sim,id))return "locate";
     if(rented(id))return "inUse";
     if(!allowed(sim,id))return "campusOnly";
-    if(!sim.unrestricted&&id!=own&&scanned!=id){pending=id;return "needScan";}
-    if(!sim.unrestricted&&id!=own&&charge(id)<=0.)return "emptyBike";
-    if(sim.unrestricted){slots[id].battery=100.;if(id!=own)scanned=id;}
+    if(!sim.unrestricted&&knownEmpty(id)){pending=scanned=id;return "emptyBike";}
+    if(!sim.unrestricted&&id!=own&&scanned!=id){pending=id;scanned=-1;return "needScan";}
+    if(sim.unrestricted){slots[id].battery=100.;slots[id].knownFlat=false;if(id!=own)scanned=id;}
     sim.driving=id;sim.walking={};sim.motion=sim.lift=0;sim.inWater=false;sim.onFloor=true;
     auto& v=sim.cars[id];v.braking=false;
     pending=-1;previous=id;slots[id].ride=0;
@@ -268,10 +295,9 @@ const char* BikeFleet::interact(Run& sim,int id){
     if(rented(id))return "inUse";
     if(!allowed(sim,id))return "campusOnly";
     if(!inRange(sim,id))return id==own&&stage==1?"towed":"locate";
-    if(!sim.unrestricted&&id!=own&&scanned!=id){pending=id;scanned=-1;return "needScan";}
     return mount(sim,id);
 }
-const char* BikeFleet::choose(Run& sim,int kind,bool summon,double yaw){
+const char* BikeFleet::choose(Run& sim,int kind,bool summon,double yaw,int preferred){
     if(kind==2){
         if(!summon)return "none";
         if(onQuest()||sim.returnBike>=0)return "towed";
@@ -287,7 +313,7 @@ const char* BikeFleet::choose(Run& sim,int kind,bool summon,double yaw){
         if(valid(sim.driving)&&((kind==0)==(sim.driving==own)))return "enter";
         return "blocked";
     }
-    const int id=kind==0?own:nearest(sim,kind==3?scanned:-1);
+    const int id=kind==0?own:nearest(sim,kind==3?scanned:-1,preferred);
     if(id<0)return "none";
     if(!sim.unrestricted&&!recovering(id)&&sim.returnBike!=id&&!sim.city->inCampusAt(sim.player.p,sim.player.h))return "campusOnly";
     if(!inRange(sim,id)){
@@ -307,6 +333,7 @@ const char* BikeFleet::scan(Run& sim,int id,bool unlock){
     if(!inRange(sim,id))return "locate";
     if(unlock)return mount(sim,id);
     scanned=id;pending=id;
+    slots[id].knownFlat=charge(id)<=0.;
     return charge(id)>0.?"scanned":"emptyBike";
 }
 void BikeFleet::departed(Run& sim,int id){
@@ -385,6 +412,7 @@ void BikeFleet::replenish(Run& sim){
     if(service>=0){
         auto& b=slots[service];
         b.battery=std::floor(73.+rand01()*28.);
+        b.knownFlat=false;
         b.rest=0.;
     }
     if(pick>=0){
@@ -449,7 +477,7 @@ void BikeFleet::tick(Run& sim,double dt,bool away){
             double was=b.battery;
             b.battery=std::max(0.,b.battery-amount/40.);
             if(was>8.&&b.battery<=8.)event=3;
-            if(was>0.&&b.battery<=0.)event=4;
+            if(was>0.&&b.battery<=0.){b.knownFlat=true;event=4;}
         }else if(!sim.unrestricted)b.battery=std::max(1.,b.battery-amount/260.);
     }else if(sim.driving<0&&sim.cars[own].sunk)parked(sim.cars[own],sim.cars[own].home);
     grace=std::max(0.,grace-dt);
@@ -564,6 +592,7 @@ bool BikeFleet::decode(const std::string& str,const Run& sim){
         auto& b=result.slots[i];if(!b.active)continue;
         if(sim.cars[i].type!=Type::Scooter)return false;
         b.battery=take(0,100.);b.borrowed=take(0,60.);b.rest=take(0,86400.);
+        b.knownFlat=i==result.scanned&&b.battery<=0.;
         b.ride=take(0,1.e12);
         if(b.borrowed>0&&(i==own||i==sim.driving||b.battery<=0))return false;
     }

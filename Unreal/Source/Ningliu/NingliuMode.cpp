@@ -134,7 +134,7 @@ void ANingliuMode::Start(bool bSkip){
     bAutoExit=false;AutoLastIndex=-1;RouteMode=-1;Route.clear();TrackedBike=ScanId=-1;ScanEnd=0;
     bPausedStory=false;bPhotoDelay=false;
     Zoom=1;MapSize=1775;RouteLength=0;
-    Goal={};Pin={};StoryBackup.Empty();Toast.Empty();PhotoFile.Empty();
+    Goal={};ClearPin();bReturnLater=false;StoryBackup.Empty();Toast.Empty();PhotoFile.Empty();
     bRide=true;bGameStarted=true;bSandbox=false;bFast=false;bFirst=false;bHUD=true;bLights=false;
     bIntroAnnounced=false;ViewIdle=0;ViewYaw=.25;ViewPitch=-.156;RailPan=0;RailPitch=.044;
     Weather=0;TargetWeather=0;WeatherMode=0;LastSave=Seconds;
@@ -192,7 +192,7 @@ void ANingliuMode::Board(int Target,int Direction){
     Sim->metro.board(Sim->metro.origin);
     ParkDriving();bAutoExit=false;StationPath=-1;TrackedBike=-1;
     bRide=true;Train->begin(true,Target,Direction);RailPan=0;RailPitch=.037;CameraStyle=0;
-    Train->tick(.1,true);Train->tick(1.7,true);Train->leave();bViewSet=false;Pin={};LookStart=Seconds;
+    Train->tick(.1,true);Train->tick(1.7,true);Train->leave();bViewSet=false;ClearPin();LookStart=Seconds;
     Scene.Sound(TEXT("close"),.57*SoundVolume);
 }
 bool ANingliuMode::NearStory()const{return Sim&&nl::V(Sim->focus().p-nl::V{-1527.39,253.4}).len()<12.7&&Sim->focus().h<4;}
@@ -231,10 +231,8 @@ void ANingliuMode::Interact(){
     }
     bool was=Sim->driving>=0;
     if(!was&&TapFare())return;
-    const int old=Sim->driving,nearId=was?-1:Sim->closestCar();
-    if(!was&&NearStory()&&QuestStep<3&&!bSandbox&&!Bikes.onQuest()){
-        Open(ENLPage::Photo);PhotoFov=61;bPausedStory=true;return;
-    }
+    const int old=Sim->driving,nearId=was?-1:Bikes.interactionTarget(*Sim,TrackedBike);
+    if(!was&&CanMeetFriends()&&(QuestStep<3||nearId<0)){Act(10);return;}
     if(!was&&Bikes.valid(nearId)){BikeResult(Bikes.interact(*Sim,nearId));return;}
     if(IsAtStation()&&!was&&nearId<0){
         double d0=(City.stations[0].p-Sim->player.p).len();int site=d0<60?0:1;
@@ -245,11 +243,12 @@ void ANingliuMode::Interact(){
         }
         Board(site,site?-1:1);return;
     }
-    if(Sim->interact()){
+    if(Sim->interact(nearId)){
         bViewSet=false;ViewIdle=5;ViewPitch=-.178;ViewYaw=Sim->focus().ang;
         Scene.Sound(was?TEXT("latch"):TEXT("start"),.59*SoundVolume);
         if(!was)Note(TEXT("W 加速   S 制动 / 倒车   空格 手刹   V 切换视角   F 下车"),5.8);
-        else if(Bikes.valid(old)){Bikes.departed(*Sim,old);BikeNotice();if(!bSandbox)Save(false);}
+        else if(Bikes.valid(old)){Bikes.departed(*Sim,old);BikeNotice();ResumeWalk();if(!bSandbox)Save(false);}
+        else if(HasTransfer())ResumeWalk();
         else Note(TEXT("已停车  ·  F 可再次上车"),2.);
     }else if(bSandbox&&was)FreeWarp(Sim->focus(),-1);
     else if(bSandbox)Note(TEXT("按 Q 选择地点和载具，按 Z 自由飞行。"));
@@ -286,7 +285,7 @@ void ANingliuMode::Teleport(int Id){
     if(i==14)ViewPitch=.264;
     if(i==15)ViewPitch=.105;
     if(i==16||i==17)ViewPitch=-.065;
-    Pin={};Note(TEXT("自由漫游  ·  已到达选定地点"));
+    ClearPin();Note(TEXT("自由漫游  ·  已到达选定地点"));
 }
 void ANingliuMode::ToggleScreen(){
     if(GEngine&&GEngine->GameViewport)GEngine->GameViewport->HandleToggleFullscreenCommand();

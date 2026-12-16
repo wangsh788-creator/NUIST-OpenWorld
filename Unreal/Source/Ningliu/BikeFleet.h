@@ -7,6 +7,7 @@ namespace nl {
 struct BikeStatus {
     double battery=100,borrowed=0,rest=0,ride=0;
     bool active=false;
+    bool knownFlat=false; // Session-only observations. The v1 save format stays unchanged.
 };
 struct BikeFleet {
     static constexpr int own=1;
@@ -27,7 +28,7 @@ struct BikeFleet {
     void before(Run& sim,Commands& keys);
     void departed(Run& sim,int id);
     const char* interact(Run& sim,int id);
-    const char* choose(Run& sim,int kind,bool summon,double yaw);
+    const char* choose(Run& sim,int kind,bool summon,double yaw,int preferred=-1);
     const char* scan(Run& sim,int id,bool unlock);
     bool valid(int id)const{return id>=0&&id<int(slots.size())&&slots[id].active;}
     bool rented(int id)const{return valid(id)&&id!=own&&slots[id].borrowed>0;}
@@ -53,7 +54,13 @@ struct BikeFleet {
     bool canRegister(const Run& sim,int post)const;
     bool registerWalk(Run& sim,int post);
     bool legal(const Run& sim)const;
-    int nearest(const Run& sim,int except=-1)const;
+    bool knownEmpty(int id)const{
+        return valid(id)&&id!=own&&(scanned==id||slots[id].knownFlat)&&charge(id)<=0.;
+    }
+    bool selectable(const Run& sim,int id)const; // Can be marked on the map, even from afar.
+    bool canInteract(const Run& sim,int id)const; // An available bike physically in reach.
+    int interactionTarget(const Run& sim,int preferred=-1)const; // Bikes, sedans and shuttles.
+    int nearest(const Run& sim,int except=-1,int preferred=-1)const;
     V goal(const Run& sim)const;
     double charge(int id)const{return valid(id)?slots[id].battery:0.;}
     int count(bool used)const;

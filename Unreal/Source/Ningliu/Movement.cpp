@@ -46,24 +46,39 @@ bool Run::normalizeShuttles(){
     }
     return movedDriver;
 }
+double Run::vehicleGap(int id,double reach)const{
+    constexpr double away=std::numeric_limits<double>::infinity();
+    if(driving>=0||inWater||!onFloor||id<0||id>=int(cars.size()))return away;
+    const auto& v=cars[id];
+    if(v.sunk||v.air||std::abs(player.h-v.pose.h)>(v.type==Type::Scooter?.8:1.59))return away;
+    const V dir=front(v.pose.ang),q=player.p-v.pose.p;
+    const double len=v.halfLength()-v.halfWidth();
+    const V nearPoint=v.pose.p+dir*clamp(q.dot(dir),-len,len);
+    const double gap=(player.p-nearPoint).len()-v.halfWidth();
+    if(!(gap<reach)||city->fenceBetween(player.p,v.pose.p,player.h))return away;
+    // Reach the lock on a scooter or the adjacent section of a longer vehicle.
+    // A short segment through a wall must not count as an arrival on either side.
+    const V contactPoint=v.type==Type::Scooter?v.pose.p:nearPoint;
+    if(city->cameraFraction({player.p,player.h+1.05,0.},{contactPoint,v.pose.h+1.05,0.},0.)<1.)return away;
+    return gap;
+}
 int Run::closestCar(double reach)const{
     int hit=-1;double closest=reach;
     for(int i=0;i<(int)cars.size();i++){
-        const auto& v=cars[i];
-        if(v.sunk||std::abs(player.h-v.pose.h)>1.59||city->fenceBetween(player.p,v.pose.p,player.h))continue;
-        V dir=front(v.pose.ang),q=player.p-v.pose.p;
-        double len=v.halfLength()-v.halfWidth();
-        double gap=(q-dir*clamp(q.dot(dir),-len,len)).len()-v.halfWidth();
+        const double gap=vehicleGap(i,closest);
         if(gap<closest){closest=gap;hit=i;}
     }
     return hit;
 }
 bool Run::interact(){
+    return interact(driving<0?closestCar():-1);
+}
+bool Run::interact(int id){
     if(driving<0){
-        int n=closestCar();if(n<0)return false;
-        const auto& t=cars[n];
+        if(!std::isfinite(vehicleGap(id)))return false;
+        const auto& t=cars[id];
         if(!unrestricted&&t.type==Type::Scooter&&(!city->inCampusAt(player.p,player.h)||!city->scooterFits(t.pose.p,t.pose.ang,t.pose.h)))return false;
-        driving=n;walking={};motion=0;lift=0;inWater=false;impact=0;contact={};return true;
+        driving=id;walking={};motion=0;lift=0;inWater=false;impact=0;contact={};return true;
     }
     Vehicle& v=cars[driving];if(!unrestricted&&std::abs(v.speed)>4.2)return false;
     V r=right(v.pose.ang),f=front(v.pose.ang);

@@ -84,13 +84,15 @@ FString ANingliuMode::Hint()const{
     }
     if(Sim->driving>=0){
         if(Sim->inWater)return TEXT("F   游上岸         R   恢复载具");
-        if(Bikes.valid(Sim->driving)&&!Bikes.crossing(*Sim)&&!Bikes.onQuest()){
+        if(HasTransfer()&&Sim->cars[Sim->driving].type==nl::Type::Shuttle)
+            return AtStop()?TEXT("已到换乘点   ·   停稳后按 F 步行"):TEXT("沿路线驶向换乘点     M   查看步行段");
+        if(Bikes.valid(Sim->driving)&&!Bikes.crossing(*Sim)&&!TrackingRecovery()){
             const auto& pos=Sim->focus();
             if(std::abs(pos.h-.055)<.28)
                 for(const auto& g:City.guards)if(g.inBay(pos.p))
                     return std::abs(Sim->cars[Sim->driving].speed)>1.25?TEXT("已到停车位   ·   空格   刹车"):
                         Bikes.hasPermit(Sim->driving)?TEXT("P   校内停车位      F   还车步行"):TEXT("P   校内停车位      F   停好自有车");
-            if(Pin.IsSet&&Pin.ParkingPost>=0)return TEXT("沿路线到蓝色 P 区停车      S   倒车      M   地图");
+            if((Pin.IsSet&&Pin.ParkingPost>=0)||HasTransfer())return TEXT("沿路线到蓝色 P 区停车      S   倒车      M   地图");
         }
         if(GuardHere()>=0&&Bikes.valid(Sim->driving)){
             if(Sim->forcing)return TEXT("正在闯卡       A / D   转向       空格   刹车");
@@ -115,8 +117,8 @@ FString ANingliuMode::Hint()const{
     }
     if(pass.inside()&&StationPath<0&&!IsAtStation())return TEXT("沿楼梯上站台      R   返回站厅");
     if(GuardHere()>=0)return TEXT("E   咨询门岗保安      步行可直接通行");
-    if(NearStory()&&QuestStep<3&&!bSandbox&&!Bikes.onQuest())return TEXT("F   和室友合影       K   电动车");
-    const int cycle=Sim->closestCar();
+    const int cycle=Bikes.interactionTarget(*Sim,TrackedBike);
+    if(CanMeetFriends()&&(QuestStep<3||cycle<0))return QuestStep<3?TEXT("F   和室友合影       K   电动车"):TEXT("F   重拍室友合影       K   电动车");
     if(Bikes.valid(cycle)){
         if(cycle==nl::BikeFleet::own)return Bikes.stage==1?TEXT("F   取回自有电动车"):TEXT("F   使用自有车        K   电动车");
         if(Bikes.rented(cycle))return TEXT("有人正在骑这辆车       K   找其他车辆");
@@ -126,7 +128,7 @@ FString ANingliuMode::Hint()const{
     }
     if(StationPath>=0)return bAutoExit?TEXT("自动出站中       J / WASD   停止"):TEXT("J   自动出站        R   返回路标或换站台");
     if(IsAtStation()&&StationPath<0)return TEXT("F   乘车       R   切换站台");
-    int id=Sim->closestCar();
+    const int id=cycle;
     if(id>=0){
         auto t=Sim->cars[id].type;
         return t==nl::Type::Sedan?TEXT("F   驾驶轿车"):t==nl::Type::Shuttle?TEXT("F   驾驶校园小公交"):TEXT("F   骑电动车");
@@ -142,13 +144,19 @@ void ANingliuMode::UpdateMission(){
     if(School.active()){QuestLine=RoomLabel(School.here());return;}
     if(bRide){QuestLine=RouteHint();return;}
     auto f=Sim->focus();auto p=f.p;
-    if(Pin.IsSet&&Pin.ParkingPost>=0&&(!Bikes.valid(Sim->driving)||Bikes.onQuest())){Pin={};RouteMode=-1;}
+    if(!Bikes.onQuest()||Sim->driving==nl::BikeFleet::own)bReturnLater=false;
+    if(Pin.IsSet&&Pin.ParkingPost>=0&&(!Bikes.valid(Sim->driving)||TrackingRecovery()))ResumeWalk();
     if(TrackedBike>=0&&Pin.IsSet){
-        if(!Bikes.valid(TrackedBike)||Bikes.rented(TrackedBike)){
-            TrackedBike=-1;Pin={};Note(TEXT("刚才标记的车被别人骑走了，按 K 换一辆。"),4.);
+        if(!Bikes.selectable(*Sim,TrackedBike)){
+            const bool flat=Bikes.knownEmpty(TrackedBike);
+            ClearPin();
+            if(Page!=ENLPage::Scan)Note(flat?TEXT("这辆车没电了，按 K 换一辆。"):TEXT("标记的车暂时不可用，按 K 换一辆。"),3.5);
         }else {
-            Pin.Location=Sim->cars[TrackedBike].pose.p;
-            if((Pin.Location-p).len()<1.9&&std::abs(f.h-Pin.Height)<1.5){Pin={};TrackedBike=-1;Note(TEXT("已找到电动车，按 F 使用。"));}
+            const auto& bike=Sim->cars[TrackedBike].pose;
+            Pin.Location=bike.p;Pin.Height=bike.h;
+            const bool found=Sim->driving<0&&Bikes.canInteract(*Sim,TrackedBike);
+            if(found&&!bFoundBike&&Page==ENLPage::Play&&!CanMeetFriends())Note(TEXT("已找到标记的电动车，按 F 使用。"));
+            bFoundBike=found;
         }
     }
     const auto& pass=Sim->metro;
@@ -181,7 +189,7 @@ void ANingliuMode::UpdateMission(){
         QuestLine=Bikes.toss.released?TEXT("车过墙，人走门"):TEXT("松开 G 把车抛过围墙");
         return;
     }
-    if(Bikes.onQuest()&&StationPath<0){
+    if(TrackingRecovery()&&StationPath<0){
         const bool beside=Sim->driving==nl::BikeFleet::own;
         const auto target=Bikes.goal(*Sim);
         if(!beside){
@@ -282,6 +290,8 @@ void ANingliuMode::UpdateMission(){
     }
     if(Pin.IsSet&&StationPath<0&&!pass.inside()){
         Goal=Pin;
+        if(TrackedBike>=0)QuestLine=bFoundBike?TEXT("车就在旁边，按 F 使用"):TEXT("找车  ·  ")+Pin.Label;
+        else if(Pin.ParkingPost<0)QuestLine=TEXT("前往")+Pin.Label;
     }
 }
 void ANingliuMode::UpdateAudio(double Dt){
@@ -386,7 +396,13 @@ void ANingliuMode::Tick(float DeltaSeconds){
     const double delta=bFilm?1./FilmRate:nl::clamp(DeltaSeconds,.00001,.1);
     DeltaFrame=nl::mix(DeltaFrame,double(DeltaSeconds),.043);
     Seconds+=delta;PhaseSeconds+=delta;KeyDelay-=delta;ToastTime-=delta;AnnouncementTime-=delta;
-    if(bPhotoDelay)FinishPhoto();
+    if(bPhotoDelay){
+        auto* photoInput=bTest?nullptr:PC();
+        const bool cancelPhoto=photoInput&&photoInput->WasInputKeyJustPressed(EKeys::Escape);
+        FinishPhoto(cancelPhoto?EPhotoFinish::Cancel:EPhotoFinish::Poll);
+        // Do not reuse a shutter, skip or cancel key on the newly visible page.
+        if(!bPhotoDelay)KeyDelay=std::max(KeyDelay,.06);
+    }
     if(bTest)AutomatedTest();
     nl::Commands cmd;if(!bPhotoDelay)ReadInput(delta,cmd);
     if(!bTest)AdvanceGameplay(delta,cmd);

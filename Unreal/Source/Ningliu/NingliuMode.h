@@ -14,6 +14,7 @@
 #include "CourtPlay.h"
 #include "TeachingScene.h"
 #include "Pathfinder.h"
+#include "ParkRide.h"
 #include "NingliuMode.generated.h"
 
 class SEditableTextBox;
@@ -109,7 +110,20 @@ public:
     ENLPage Page=ENLPage::Home,Previous=ENLPage::Play;
     FNLStudent Person;
     FString Status,Toast,QuestLine,PhotoFile,Scenario,TestDir;
-    FNLGoal Goal,Pin;
+    FNLGoal Goal,Pin,AfterParking;
+    nl::ParkRide Transfer;
+    bool bFoundBike=false,bReturnLater=false;
+    bool TrackingRecovery()const{return Bikes.onQuest()&&!bReturnLater;}
+    bool CanPauseRecovery()const{
+        return !bSandbox&&Sim&&Bikes.onQuest()&&Sim->driving!=nl::BikeFleet::own&&
+            Sim->escort<0&&!Bikes.toss.active()&&!Record.inside();
+    }
+    int SharedChoice()const{return Bikes.nearest(*Sim,-1,TrackedBike);}
+    void ClearPin();
+    void ResumeWalk();
+    void TrackRecovery(bool Active);
+    bool AtStop()const;
+    bool HasTransfer()const{return Transfer.post>=0&&Goal.IsSet&&Goal.ParkingPost==Transfer.post;}
     double Seconds=0,PhaseSeconds=0,ToastTime=0,LastSave=0,WorldTime=0;
     double ViewYaw=0,ViewPitch=-.173,Zoom=1,ViewIdle=0,PhotoFov=62,KeyDelay=0;
     double Weather=0,TargetWeather=0,AnnouncementTime=0,MapSize=1775,FootClock=0;
@@ -171,8 +185,13 @@ public:
     void SendTo(nl::V P,double Heading,double H=.065);
     void Teleport(int Id);
     void NewCar(int Type);
+    enum class EPhotoFinish : uint8 { Poll,Cancel,SkipImage };
+    FString PhotoProblem,PhotoPending;
+    bool CanSkipPhoto()const{
+        return Page==ENLPage::Photo&&!bPhotoDelay&&!PhotoProblem.IsEmpty()&&bPausedStory&&QuestStep<3&&CanMeetFriends();
+    }
     void Capture();
-    void FinishPhoto();
+    void FinishPhoto(EPhotoFinish How=EPhotoFinish::Poll);
     void BikeAction(int Id);
     void BikeResult(const char* Result);
     void BikeNotice();
@@ -209,6 +228,9 @@ public:
     bool IsAtStation()const;
     bool OnMainMap()const{return Page==ENLPage::Map;}
     bool NearStory()const;
+    bool CanMeetFriends()const{
+        return Sim&&!bSandbox&&!bRide&&Sim->driving<0&&!School.active()&&!Bikes.toss.active()&&NearStory();
+    }
     double CurrentTime()const{return Sim?Sim->skytime:992;}
     // The story starts at 16:32. Only the sandbox can change the clock.
     // Do not re-open the appointment window when local time wraps at midnight.

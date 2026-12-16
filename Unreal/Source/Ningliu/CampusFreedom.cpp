@@ -3,7 +3,8 @@
 void ANingliuMode::EnableFreedom(){
     Bump.reset();Court.stop();bCourtTap=bCourtHeld=false;Action.stop();Gesture={};Record={};
     bSandbox=true;Sim->enableRoam();Flight={};bCarry=true;
-    TrackedBike=RouteMode=ScanId=-1;ScanEnd=0;Pin={};Goal={};bAutoExit=false;
+    const FNLGoal destination=Pin.ParkingPost>=0?AfterParking:TrackedBike<0?Pin:FNLGoal{};
+    ClearPin();Pin=destination;bReturnLater=false;ScanId=-1;ScanEnd=0;Goal={};bAutoExit=false;
     ResetChallenge();
     if(Bikes.valid(Sim->driving))Bikes.slots[Sim->driving].battery=100.;
     if(Page!=ENLPage::Play)Open(ENLPage::Play);
@@ -53,7 +54,7 @@ void ANingliuMode::NewCar(int Type){
     if(!bSandbox||Type<0||Type>3)return;
     int id=-1;
     if(Type==2)id=nl::BikeFleet::own;
-    else if(Type==3)id=Bikes.nearest(*Sim);
+    else if(Type==3)id=SharedChoice();
     else for(int j=0;j<int(Sim->cars.size());++j)if(int(Sim->cars[j].type)==Type){id=j;break;}
     if(id<0){Note(TEXT("这一辆正在使用中，请换一辆。"));return;}
     auto p=bRide?Train->car():Sim->focus();

@@ -85,6 +85,116 @@ void fleetTests(const City& map){
     require(std::abs(car.speed)<.0001,"empty scooter cannot accelerate");
     s.roundTrip();
 }
+void targeting(const City& map){
+    // Use a real three-bike rack. The selected lock is one space away from
+    // the physically closest vehicle; only the selected id should be scanned.
+    Session initial(map);
+    constexpr int first=10,selected=11;
+    {
+        auto s=initial;auto& r=s.sim;auto& f=s.fleet;
+        s.beside(first);
+        require(r.closestCar()==first&&f.nearest(r)==first,"nearest rack bike");
+        require(f.charge(selected)==0.&&!f.knownEmpty(selected)&&f.canInteract(r,selected),"unknown flat is still approachable");
+        require(f.nearest(r,-1,selected)==selected&&f.interactionTarget(r,selected)==selected,"pin beats closer bike");
+        require(f.choose(r,1,false,0.,selected)==std::string_view("needScan")&&f.pending==selected,"K and F select same lock");
+        require(f.interactionTarget(r)==selected,"pending scan stays on target");
+        require(f.scan(r,selected,false)==std::string_view("emptyBike")&&f.knownEmpty(selected),"first scan reveals flat");
+        require(!f.selectable(r,selected)&&!f.canInteract(r,selected)&&f.interactionTarget(r,selected)==first,"do not reselect scanned flat");
+        auto saved=f.encode();auto loaded=initial.fleet;
+        require(loaded.decode(saved,r)&&loaded.encode()==saved&&loaded.knownEmpty(selected),"legacy scan restores known flat");
+        require(f.choose(r,3,false,0.,first)==std::string_view("needScan")&&f.pending==first,"change to specified alternative");
+        s.beside(selected);
+        require(f.knownEmpty(selected)&&f.nearest(r)!=selected&&f.interactionTarget(r)==first,"switching locks remembers empty neighbour");
+        require(f.scan(r,first,false)==std::string_view("scanned")&&f.interactionTarget(r)==first,"scanned target before adjacent bike");
+        auto race=s;
+        race.fleet.slots[first].borrowed=3.;
+        require(race.fleet.interactionTarget(race.sim,first)!=first&&
+                race.fleet.scan(race.sim,first,true)==std::string_view("inUse")&&race.sim.driving<0,"bike taken between scan and unlock");
+        race.fleet.tick(race.sim,.01);
+        require(race.fleet.pending<0&&race.fleet.scanned<0,"rental clears pending and scanned lock");
+        require(race.fleet.interact(race.sim,selected)==std::string_view("emptyBike")&&
+                race.fleet.scanned==selected,"empty response always identifies the matching lock");
+        require(f.interact(r,f.interactionTarget(r))==std::string_view("enter")&&r.driving==first,"same lock unlocked");
+        require(f.interactionTarget(r)==-1&&!f.canInteract(r,first)&&r.interact(-1)&&r.driving<0,"explicit no target still permits dismount");
+        f.departed(r,first);
+        f.slots[selected].battery=68.;
+        require(!f.knownEmpty(selected)&&f.selectable(r,selected),"serviced bike becomes selectable");
+        s.roundTrip();
+    }
+    {
+        auto s=initial;auto& r=s.sim;auto& f=s.fleet;
+        s.beside(first);
+        require(!r.interact(-1)&&!r.interact(int(r.cars.size()))&&r.driving<0,"no target cannot fall back to closest");
+        require(!f.selectable(r,-1)&&!f.canInteract(r,999)&&f.nearest(r,first,first)!=first,"invalid and excluded pins");
+        f.slots[first].borrowed=6.;
+        require(f.interactionTarget(r,first)!=first&&f.nearest(r,-1,first)!=first&&!f.canInteract(r,first),"newly rented bike not offered");
+        require(f.interact(r,first)==std::string_view("inUse")&&r.driving<0,"rental race rechecked at input");
+        f.slots[first].borrowed=0.;
+        r.cars[selected].pose.h+=3.5;
+        require(!f.canInteract(r,selected)&&f.interactionTarget(r,selected)<0,"another floor cannot steal an adjacent scan");
+        require(f.interact(r,selected)==std::string_view("locate")&&!r.interact(selected),"no unlock across floors");
+        r.cars[selected].pose=initial.sim.cars[selected].pose;
+        r.cars[selected].sunk=true;
+        require(!f.selectable(r,selected)&&!f.canInteract(r,selected),"submerged bike skipped");
+        r.cars[selected].sunk=false;r.onFloor=false;
+        require(f.interactionTarget(r)<0&&!f.canInteract(r,first),"no midair arrival");
+        r.onFloor=true;r.inWater=true;
+        require(f.interactionTarget(r)<0&&!f.canInteract(r,first),"no underwater arrival");
+    }
+    for(int id:{0,2}){
+        auto s=initial;auto& r=s.sim;auto& f=s.fleet;
+        const auto& car=r.cars[id];const V side=right(car.pose.ang);
+        r.enableRoam();r.place(car.pose.p+side*(car.halfWidth()+1.15),car.pose.ang,car.pose.h);
+        r.cars[first].pose={r.player.p+side*.84,r.player.h,car.pose.ang};
+        f.slots[first].borrowed=5.;
+        require(r.closestCar()==first&&f.interactionTarget(r)==id,"rented bike cannot mask car or bus");
+        require(f.interactionTarget(r,selected)==id&&r.interact(id)&&r.driving==id,"pin elsewhere keeps exact car or bus usable");
+        require(r.interact(-1)&&r.driving<0,"exact car or bus exit");
+    }
+    {
+        auto s=initial;auto& r=s.sim;auto& f=s.fleet;
+        s.beside(first);
+        require(f.choose(r,2,true,0.)==std::string_view("towed")&&f.stage==1,"recovery started");
+        require(f.interactionTarget(r,BikeFleet::own)==first&&f.canInteract(r,first),"distant tow leaves other bikes usable");
+        f.interact(r,first);f.scan(r,first,false);
+        require(f.scan(r,first,true)==std::string_view("enter")&&r.driving==first&&f.stage==1,"shared ride does not cancel tow");
+        require(r.interact(-1),"dismount during tow");f.departed(r,first);
+        s.beside(BikeFleet::own);
+        require(f.selectable(r,BikeFleet::own)&&f.interactionTarget(r)==BikeFleet::own,"recovery still works outside campus");
+        require(f.interact(r,BikeFleet::own)==std::string_view("enter")&&f.stage==2,"resume recovery");
+    }
+    {
+        auto s=initial;auto& r=s.sim;auto& f=s.fleet;
+        s.beside(selected);f.scan(r,selected,false);r.enableRoam();
+        require(f.canInteract(r,selected)&&f.interactionTarget(r,selected)==selected,"free ride can use a known flat");
+        require(f.interact(r,selected)==std::string_view("enter")&&f.charge(selected)==100.,"free ride replenishes the same bike");
+    }
+    // Find real short cross-sections with clear endpoints on either side.
+    // Free roam removes the campus rule while keeping physical barriers.
+    auto barrier=[&](V a,V b,bool rail){
+        if((a-b).len()<2.)return false;
+        const V mid=(a+b)*.5,n=(b-a).unit().cw(),from=mid-n*1.1,to=mid+n*1.1;
+        if(map.fenceBetween(from,to,.055)!=rail||!map.blocked(mid,1.05,.12,.2))return false;
+        for(V p:{from,to}){
+            if(std::abs(map.ground(p).h-.055)>.1||map.blocked(p,.055,.35,1.74))return false;
+        }
+        auto s=initial;auto& r=s.sim;auto& f=s.fleet;
+        r.enableRoam();r.place(from,n.yaw(),.055);
+        r.cars[first].pose={to,.055,n.yaw()};
+        require(f.selectable(r,first)&&!f.canInteract(r,first)&&f.interactionTarget(r,first)!=first,"blocked pin is not an arrival");
+        require(!r.interact(first)&&f.interact(r,first)==std::string_view("locate")&&r.driving<0,"F cannot pass through barrier");
+        return true;
+    };
+    bool fence=false,wall=false;
+    for(const auto& span:map.fences)if((fence=barrier(span.a,span.b,true)))break;
+    for(const auto& solid:map.blocks){
+        if(solid.bottom>1.||solid.top<1.3||solid.outline.pts.empty())continue;
+        V prev=solid.outline.pts.back();
+        for(V p:solid.outline.pts){if((wall=barrier(prev,p,false)))break;prev=p;}
+        if(wall)break;
+    }
+    require(fence&&wall,"exercised physical fence and wall");
+}
 void autoTow(const City& map){
     int first=0,late=0;
     for(int seed=0;seed<24;seed++){
@@ -279,7 +389,7 @@ int main(){
     std::ifstream in("Unreal/Content/Campus/assets/routes.dat",std::ios::binary);
     std::vector<uint8_t> data((std::istreambuf_iterator<char>(in)),{});
     City town;if(!town.load(data.data(),data.size()))return 2;
-    fleetTests(town);neighbours(town);autoTow(town);
+    fleetTests(town);targeting(town);neighbours(town);autoTow(town);
     sustainedRentals(town,{-1174.4,459.1},.2,0);
     sustainedRentals(town,{-2373.1,465.7},1./30.,0x983817a1u);
     for(double dt:{.2,.1,1./30.,1./60.,1./144.}){returnToCampus(town,dt);swim(town,dt);}

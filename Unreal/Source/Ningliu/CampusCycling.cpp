@@ -46,13 +46,23 @@ void ANingliuMode::BikeNotice(){
         Scene.Sound(TEXT("latch"),SoundVolume*.38,.77);
     }
     if((code>=5&&code<=8)||code==15||code==18){
-        RouteMode=-1;
+        bReturnLater=false;RouteMode=-1;
         if(!bSandbox)Save(false);
     }
 }
 void ANingliuMode::MarkBike(int Id){
     if(!Bikes.valid(Id)){Note(TEXT("附近暂时没有可用车辆。"));return;}
-    if(Bikes.onQuest()){Open(ENLPage::Map);MapCenter=Bikes.goal(*Sim);MapSize=530;return;}
+    if(Bikes.onQuest()){
+        if(Id==nl::BikeFleet::own){
+            if(bReturnLater)TrackRecovery(true);
+            Open(ENLPage::Map);MapCenter=Bikes.goal(*Sim);MapSize=530;return;
+        }
+        if(!bSandbox&&TrackingRecovery()){
+            if(!CanPauseRecovery()){Note(TEXT("先停稳自有车，按 F 下车后可以换车。"));return;}
+            TrackRecovery(false);
+        }
+    }
+    ClearPin();
     const auto& p=Sim->cars[Id].pose;
     Pin={p.p,Id==nl::BikeFleet::own?TEXT("自有电动车"):TEXT("共享电动车"),p.h,true};
     TrackedBike=Id;RouteMode=-1;
@@ -65,7 +75,9 @@ void ANingliuMode::MarkBike(int Id){
 void ANingliuMode::BikeResult(const char* Result){
     const FString value(UTF8_TO_TCHAR(Result));
     if(value==TEXT("enter")){
-        if(TrackedBike>=0)Pin={};
+        if(TrackedBike>=0)ClearPin();
+        if(Sim->driving==nl::BikeFleet::own)bReturnLater=false;
+        else if(!bSandbox&&Bikes.onQuest())bReturnLater=true;
         TrackedBike=-1;bAutoExit=false;StationPath=-1;
         ViewYaw=Sim->focus().ang;ViewPitch=-.174;ViewIdle=3;Zoom=1;bFirst=false;
         Open(ENLPage::Play);
@@ -80,10 +92,10 @@ void ANingliuMode::BikeResult(const char* Result){
         if(Page!=ENLPage::Scan)Open(ENLPage::Scan);
         Scene.Sound(TEXT("message"),.32*SoundVolume);
     }else if(value==TEXT("campusOnly")){
-        if(!bRide&&Sim->driving<0)MarkBike(BikeSelect==1?Bikes.nearest(*Sim):nl::BikeFleet::own);
+        if(!bRide&&Sim->driving<0)MarkBike(BikeSelect==1?SharedChoice():nl::BikeFleet::own);
         Note(TEXT("电动车只在校内使用。已标出车位，请步行进校取车。"),4.);
     }else if(value==TEXT("locate")){
-        MarkBike(BikeSelect==1?Bikes.nearest(*Sim):nl::BikeFleet::own);
+        MarkBike(BikeSelect==1?SharedChoice():nl::BikeFleet::own);
     }else if(value==TEXT("inUse")){
         Note(TEXT("有人先一步骑走了，换一辆吧。"),3.5);
     }else if(value==TEXT("towed")){
@@ -96,11 +108,18 @@ void ANingliuMode::BikeResult(const char* Result){
 }
 void ANingliuMode::BikeAction(int Id){
     if(!Sim)return;
+    if(Id==48&&!bSandbox){
+        if(CanPauseRecovery()){
+            TrackRecovery(bReturnLater);Open(ENLPage::Play);
+            Note(bReturnLater?TEXT("稍后取车  ·  K 选自有车，按 R 继续"):TEXT("已恢复取车路线，按 M 查看地图。"),4.);
+        }else if(Bikes.onQuest())Note(TEXT("先按 F 放下车，再切换取车路线。"));
+        return;
+    }
     if(School.active()&&(Id==43||Id==45||Id==46||Id==47||Id==48)){
         if(bSandbox){if(Id==48)LeaveSchool();else {NewCar(Id==47||BikeSelect?3:2);return;}}
-        else {MarkBike(BikeSelect?Bikes.nearest(*Sim):nl::BikeFleet::own);Note(TEXT("已在校园地图中标出车辆，按 R 出楼取车。"));return;}
+        else {MarkBike(BikeSelect?SharedChoice():nl::BikeFleet::own);Note(TEXT("已在校园地图中标出车辆，按 R 出楼取车。"));return;}
     }
-    const auto selected=[&](){return BikeSelect==0?nl::BikeFleet::own:Bikes.nearest(*Sim);};
+    const auto selected=[&](){return BikeSelect==0?nl::BikeFleet::own:SharedChoice();};
     switch(Id){
     case 40: Open(ENLPage::Bikes);ScanEnd=0;ToastTime=0;return;
     case 41: case 42: BikeSelect=Id-41;return;
@@ -111,10 +130,10 @@ void ANingliuMode::BikeAction(int Id){
         if(Id==47){
             int alternative=Bikes.nearest(*Sim,ScanId);
             if(alternative<0){Note(TEXT("附近暂时没有别的共享车。"));return;}
-            const char* result=Bikes.choose(*Sim,3,bSandbox,ViewYaw);
+            const char* result=Bikes.choose(*Sim,3,bSandbox,ViewYaw,alternative);
             if(FCStringAnsi::Strcmp(result,"locate")==0)MarkBike(alternative);
             else BikeResult(result);
-        }else BikeResult(Bikes.choose(*Sim,BikeSelect,bSandbox,ViewYaw));return;
+        }else BikeResult(Bikes.choose(*Sim,BikeSelect,bSandbox,ViewYaw,selected()));return;
     case 44: MarkBike(selected());return;
     case 45:
         if(ScanEnd>0||!Bikes.valid(ScanId)||Sim->driving>=0||bRide)return;
@@ -137,34 +156,77 @@ void ANingliuMode::BikeAction(int Id){
         return;
     case 49: Open(ENLPage::Bikes);BikeSelect=1;ScanEnd=0;return;
     case 50: if(Sim->driving>=0){Open(ENLPage::Play);Interact();}return;
-    case 51: Open(ENLPage::Map);MapCenter=Bikes.goal(*Sim);MapSize=445.;return;
+    case 51: if(bReturnLater)TrackRecovery(true);Open(ENLPage::Map);MapCenter=Bikes.goal(*Sim);MapSize=445.;return;
     default:return;
     }
 }
+void ANingliuMode::ClearPin(){
+    TrackedBike=-1;bFoundBike=false;Pin={};AfterParking={};
+    Transfer.reset();RouteMode=-1;Route.clear();RouteLength=0;
+}
+void ANingliuMode::ResumeWalk(){
+    const bool manual=Pin.IsSet&&Pin.ParkingPost>=0;
+    if(!manual&&!HasTransfer())return;
+    if(manual){Pin=AfterParking;AfterParking={};}
+    Transfer.reset();RouteMode=-1;Route.clear();
+    if(Pin.IsSet)Note(TEXT("步行前往")+Pin.Label+TEXT("  ·  M 查看路线"),3.6);
+}
+void ANingliuMode::TrackRecovery(bool Active){
+    if(!CanPauseRecovery())return;
+    bReturnLater=!Active;
+    if(Active&&TrackedBike>=0)ClearPin();
+    if(Pin.ParkingPost>=0)ResumeWalk();
+    Transfer.reset();RouteMode=-1;UpdateMission();
+    if(!bTest||!VerificationSlots.IsEmpty())Save(false);
+}
+bool ANingliuMode::AtStop()const{
+    if(!Goal.IsSet||Goal.ParkingPost<0||Goal.ParkingPost>=int(City.guards.size())||!Sim||Sim->driving<0)return false;
+    const auto on=Sim->focus();
+    if(std::abs(on.h-Goal.Height)>.45)return false;
+    if(Bikes.valid(Sim->driving))return City.guards[Goal.ParkingPost].inBay(on.p);
+    return HasTransfer()&&Sim->cars[Sim->driving].type==nl::Type::Shuttle&&(Goal.Location-on.p).len()<5.7;
+}
 void ANingliuMode::RouteUpdate(){
-    if(!Sim||!Navigator||bRide||School.active()||Flight.flying||!Goal.IsSet){
-        Route.clear();RouteMode=-1;RouteLength=0.;return;
+    if(!Sim||!Navigator||bRide||School.active()||Flight.flying||!Goal.IsSet||bFoundBike){
+        Route.clear();RouteMode=-1;RouteLength=0.;Transfer.reset();return;
     }
     const nl::Pose from=Sim->focus();
     const bool drive=Sim->driving>=0&&!Bikes.crossing(*Sim);
     const bool bus=drive&&!bSandbox&&Sim->cars[Sim->driving].type==nl::Type::Shuttle;
     const bool scooter=drive&&!bSandbox&&Bikes.valid(Sim->driving);
     const int mode=bus?2:scooter?3:drive?1:0;
-    if(mode!=RouteMode||(RouteGoal-Goal.Location).size2()>.15||std::abs(RouteHeight-Goal.Height)>.15||
-       (Seconds-RouteTime>.32&&((from.p-RouteStart).size2()>(drive?44.:11.)||std::abs(from.h-RouteStartH)>.59))){
+    // Cache against the final destination, not the intermediate stop displayed
+    // on the HUD. Changing floors, seats or waypoints invalidates both legs.
+    const bool change=mode!=RouteMode||(RouteGoal-Goal.Location).size2()>.15||std::abs(RouteHeight-Goal.Height)>.15;
+    if(change||(Seconds-RouteTime>.32&&((from.p-RouteStart).size2()>(drive?44.:11.)||std::abs(from.h-RouteStartH)>.59))){
+        if(change)Transfer.reset();
         RouteMode=mode;RouteTime=Seconds;RouteStart=from.p;RouteStartH=from.h;
         RouteGoal=Goal.Location;RouteHeight=Goal.Height;
-        Route=Navigator->path(from.p,Goal.Location,drive,from.h,Goal.Height,bus,scooter);
+        const nl::Pose dest={RouteGoal,RouteHeight,0};
+        if((bus||scooter)&&Goal.ParkingPost<0&&City.inCampusAt(from.p,from.h)&&
+           !City.inCampusAt(dest.p,City.ground(dest.p,dest.h,.43).h)&&
+           Transfer.plan(City,*Navigator,from,dest,bus)){
+            Route=Transfer.ride;
+        }else{
+            Transfer.reset();
+            Route=drive?Navigator->path(from.p,Goal.Location,true,from.h,Goal.Height,bus,scooter):
+                nl::ParkRide::walking(City,*Navigator,from,dest);
+        }
+    }
+    if(Transfer.post>=0){
+        Goal={Transfer.stop.p,bus?TEXT("校车换乘点"):TEXT("门内停车位"),Transfer.stop.h,true,Transfer.post};
+        QuestLine=TEXT("停车后步行至")+ (Pin.IsSet?Pin.Label:FString(TEXT("目的地")));
     }
     if(Route.size()>1){
         Route.front()=from.p;RouteLength=nl::Pathfinder::length(Route);
     }else RouteLength=(Goal.Location-from.p).len();
-    // A pin may be in the middle of a closed building. A usable entrance is
-    // a better stopping point than sending the player through a solid wall.
-    if(Pin.IsSet&&Pin.ParkingPost<0&&!Bikes.onQuest()&&TrackedBike<0&&Page==ENLPage::Play&&
-       (Pin.Location-Goal.Location).size2()<.002&&RouteLength<(drive?6.5:3.2)&&
-       (Route.empty()||(Route.back()-from.p).len()<(drive?6.5:3.2))){
-        Pin={};Goal={};RouteMode=-1;Route.clear();Note(TEXT("已到达标记附近。"),2.5);
+    // Never mark a destination behind a barrier or on another floor as reached
+    // just because the map coordinates overlap. An authored entrance is valid.
+    const double radius=drive?6.5:3.2;
+    if(Pin.IsSet&&Pin.ParkingPost<0&&!TrackingRecovery()&&TrackedBike<0&&Page==ENLPage::Play&&
+       (Pin.Location-Goal.Location).size2()<.002&&RouteLength<radius&&std::abs(from.h-Goal.Height)<1.15&&
+       ((Route.size()>1&&(Route.back()-from.p).len()<radius)||(from.p-Goal.Location).len()<.55)){
+        ClearPin();Goal={};Note(TEXT("已到达标记附近。"),2.5);
     }
 }
 void ANingliuMode::ExitAssist(double Dt,nl::Commands& C){

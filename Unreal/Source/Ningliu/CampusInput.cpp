@@ -44,7 +44,7 @@ void ANingliuMode::Act(int Code){
     if(Code==53&&bConfirmJourney){BeginJourney(true);return;}
     if(Code==9)Open(ENLPage::Home);
     if(Code==10){
-        bPausedStory=!bRide&&Sim->driving<0&&!bSandbox&&!Bikes.onQuest()&&NearStory()&&QuestStep<3;
+        PhotoProblem.Reset();bPausedStory=CanMeetFriends();
         PhotoFov=bPausedStory?61:62;Open(ENLPage::Photo);
     }
     if(Code==11)Save(true);
@@ -61,7 +61,7 @@ void ANingliuMode::Act(int Code){
     if(Code==19)Open(ENLPage::Album);
     if(Code==20)ToggleScreen();
     if(Code==21){if(bGameStarted)Open(ENLPage::Pause);else Open(ENLPage::Home);}
-    if(Code==22){TrackedBike=-1;Pin={};Note(TEXT("已清除目的地。"));}
+    if(Code==22){ClearPin();Note(TEXT("已清除目的地。"));}
     if(Code==23){
         if(NeedsExit())return;
         if(!bSandbox){Note(TEXT("自由漫游中可以传送。按 F5 切换。"));return;}
@@ -70,7 +70,7 @@ void ANingliuMode::Act(int Code){
         const auto from=Sim->focus();
         const int vehicle=bCarry?Sim->driving:-1;
         nl::Pose target={Pin.Location,fly?from.h:Pin.Height,ViewYaw};
-        FreeWarp(target,vehicle,fly);Pin={};
+        FreeWarp(target,vehicle,fly);ClearPin();
         Note(Flight.flying?TEXT("已飞抵标记处  ·  Z 落地"):vehicle>=0?TEXT("已携带载具抵达"):TEXT("已到达标记附近"),2.2);
     }
     if(Code==24){bGuide=!bGuide;}
@@ -89,7 +89,8 @@ void ANingliuMode::Act(int Code){
     }
     if(Code==30){Open(ENLPage::Play);if(bRide)Interact();}
     if(Code==31){
-        TrackedBike=-1;auto w=MapCursor;Pin={w,TEXT("自选地点"),.05,true};
+        if(TrackingRecovery()&&CanPauseRecovery())TrackRecovery(false);
+        ClearPin();auto w=MapCursor;Pin={w,TEXT("自选地点"),.05,true};
         double best=MapSize*.019;
         for(const auto& p:City.labels){
             double d=(p.p-w).len();
@@ -117,7 +118,7 @@ void ANingliuMode::Act(int Code){
     if(Code>=100&&Code<108)Profile(Code-100,1);
     if(Code>=110&&Code<118)Profile(Code-110,-1);
     if(Code>=200&&Code<218)Teleport(Code-200);
-    if(Code>=300&&Code<310){Pin={};Teleport(Code-300);}
+    if(Code>=300&&Code<310){ClearPin();Teleport(Code-300);}
 }
 void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     Gesture={};bCourtHeld=bCourtTap=false;
@@ -224,9 +225,9 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(Page==ENLPage::Bikes){
                 if(prev||next)BikeSelect=1-BikeSelect;
                 if(press(EKeys::X)&&bSandbox){Act(56);return;}
-                if(press(EKeys::R)&&bSandbox&&BikeSelect==0){BikeAction(48);return;}
+                if(press(EKeys::R)&&(bSandbox||Bikes.onQuest())&&BikeSelect==0){BikeAction(48);return;}
                 if(confirm||press(EKeys::F)){
-                    const auto id=BikeSelect?Bikes.nearest(*Sim):nl::BikeFleet::own;
+                    const auto id=BikeSelect?SharedChoice():nl::BikeFleet::own;
                     BikeAction(Sim->driving>=0&&(!bSandbox||Sim->driving==id)?50:43);
                 }
                 if(press(EKeys::G))BikeAction(44);
@@ -259,7 +260,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(bSandbox&&press(EKeys::B))Act(13);
         }else if(Page==ENLPage::Map){
             if(back||press(EKeys::M)){Open(ENLPage::Play);return;}
-            if(press(EKeys::RightMouseButton)){Pin={};TrackedBike=-1;}
+            if(press(EKeys::RightMouseButton))ClearPin();
             if(scroll||press(EKeys::Equals)||press(EKeys::Hyphen))MapSize=nl::clamp(MapSize*((scroll>0||press(EKeys::Equals))?.78:1.28),225,4050);
             MapCenter+=nl::V{axis(EKeys::D,EKeys::A),axis(EKeys::S,EKeys::W)}*(Dt*MapSize*.54);
             MapCenter.x=nl::clamp(MapCenter.x,-3300,100);MapCenter.z=nl::clamp(MapCenter.z,-1090,1720);
@@ -280,7 +281,8 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         ViewYaw=nl::turn(ViewYaw+dx*sensitivity);ViewPitch=nl::clamp(ViewPitch+dy*sensitivity,-1.28,1.18);
     }
     if(Page==ENLPage::Photo){
-        if(back||press(EKeys::P)||press(EKeys::RightMouseButton)){bPausedStory=false;Open(ENLPage::Play);return;}
+        if(back||press(EKeys::P)||press(EKeys::RightMouseButton)){FinishPhoto(EPhotoFinish::Cancel);return;}
+        if(press(EKeys::Y)&&CanSkipPhoto()){FinishPhoto(EPhotoFinish::SkipImage);return;}
         PhotoFov=nl::clamp(PhotoFov-scroll*5.,24.,89.);
         if(confirm||click||press(EKeys::SpaceBar))Capture();
         return;
@@ -378,28 +380,91 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     Cmd.view=ViewYaw;
 }
 void ANingliuMode::Capture(){
-    if(Page!=ENLPage::Photo||bPhotoDelay||FScreenshotRequest::IsScreenshotRequested())return;
+    if(Page!=ENLPage::Photo||bPhotoDelay)return;
+    PhotoProblem.Reset();PhotoFile.Reset();
+    if(FScreenshotRequest::IsScreenshotRequested()){
+        PhotoProblem=TEXT("相机正忙，请稍后重试。");return;
+    }
     const FString Dir=PhotoDirectory();
-    IFileManager::Get().MakeDirectory(*Dir,true);
-    PhotoFile=FPaths::ConvertRelativePathToFull(Dir/(TEXT("NUIST-")+FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S-%s"))+(bPausedStory?TEXT("-group.png"):TEXT(".png"))));
-    // Keep both the camera and all four poses alive until the back buffer is copied.
-    bPhotoDelay=true;PhotoRequestTime=Seconds;
-    FScreenshotRequest::RequestScreenshot(PhotoFile,false,false);
+    auto& files=IFileManager::Get();
+    if(!files.DirectoryExists(*Dir)&&!files.MakeDirectory(*Dir,true)){
+        PhotoProblem=TEXT("无法创建相册，请检查存储空间和文件夹写入权限。");return;
+    }
+    const FString stem=Dir/(TEXT("NUIST-")+FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S-%s")));
+    const TCHAR* suffix=bPausedStory?TEXT("-group.png"):TEXT(".png");
+    PhotoFile=stem+suffix;
+    if(files.FileExists(*PhotoFile))PhotoFile=stem+TEXT("-")+FGuid::NewGuid().ToString(EGuidFormats::Digits)+suffix;
+    // Only publish a verified image under the album's NUIST-*.png pattern.
+    PhotoPending=Dir/(TEXT("Pending-")+FGuid::NewGuid().ToString(EGuidFormats::Digits)+TEXT(".png"));
+    bPhotoDelay=true;PhotoRequestTime=FPlatformTime::Seconds();
+    FScreenshotRequest::RequestScreenshot(PhotoPending,false,false);
     Scene.Sound(TEXT("shutter"),SoundVolume*.75);
 }
-void ANingliuMode::FinishPhoto(){
-    if(!bPhotoDelay||FScreenshotRequest::IsScreenshotRequested()||Seconds<=PhotoRequestTime)return;
-    if(IFileManager::Get().FileSize(*PhotoFile)<128){
-        if(Seconds-PhotoRequestTime<1.35)return;
-        bPhotoDelay=false;Note(TEXT("未能写入照片，请检查本机存储空间后再试。"),4.);
+void ANingliuMode::FinishPhoto(EPhotoFinish How){
+    const bool skip=How==EPhotoFinish::SkipImage;
+    if(skip&&!CanSkipPhoto())return;
+    if(How==EPhotoFinish::Poll&&!bPhotoDelay)return;
+    const bool cancel=How==EPhotoFinish::Cancel||Page!=ENLPage::Photo;
+    const double elapsed=FPlatformTime::Seconds()-PhotoRequestTime;
+    auto discardPending=[&](){
+        if(!PhotoPending.IsEmpty())IFileManager::Get().Delete(*PhotoPending,false,false,true);
+        PhotoPending.Reset();
+    };
+    // The renderer shares this global request with other screenshot clients.
+    // A stalled request must time out even when the game clock is paused.
+    if(bPhotoDelay&&FScreenshotRequest::IsScreenshotRequested()&&FScreenshotRequest::GetFilename()==PhotoPending){
+        if(!cancel&&elapsed<5.)return;
+        FScreenshotRequest::Reset();
+        GAreScreenMessagesEnabled=GScreenMessagesRestoreState;
+        if(!cancel){
+            discardPending();bPhotoDelay=false;PhotoProblem=TEXT("拍照超时，请重试。");return;
+        }
+    }
+    if(cancel){
+        if(bPhotoDelay)Note(TEXT("已取消本次拍照。"));
+        discardPending();bPhotoDelay=false;bPausedStory=false;PhotoProblem.Reset();PhotoFile.Reset();
+        if(Page==ENLPage::Photo)Open(ENLPage::Play);
         return;
     }
-    bPhotoDelay=false;PhotoCount++;
-    UE_LOG(LogTemp,Display,TEXT("N219 PHOTO saved=%s group=%d"),*PhotoFile,bPausedStory?1:0);
-    if(bPausedStory&&NearStory()&&!bSandbox){
-        QuestStep=3;Note(!LateForPhoto()?TEXT("合影已保存  ·  到校第一天完成，继续自由探索吧。"):TEXT("四个人都到齐了  ·  晚一点也没关系。合影已保存。"),7.);
-        Pin={};Goal={};Save(false);
-    }else Note(TEXT("照片已保存  ·  按 Tab 打开校园相册"),3.4);
-    bPausedStory=false;Open(ENLPage::Play);
+    if(!skip){
+        // A full disk can leave a large but truncated file. Check the PNG
+        // signature and final IEND chunk without loading the full screenshot.
+        auto completePng=[&](){
+            if(PhotoPending.IsEmpty()||IFileManager::Get().FileSize(*PhotoPending)<128)return false;
+            TUniquePtr<FArchive> file(IFileManager::Get().CreateFileReader(*PhotoPending,FILEREAD_Silent));
+            if(!file||file->TotalSize()<128)return false;
+            constexpr uint8 signature[]={137,80,78,71,13,10,26,10};
+            constexpr uint8 endChunk[]={0,0,0,0,73,69,78,68,174,66,96,130};
+            uint8 first[sizeof(signature)]={},last[sizeof(endChunk)]={};
+            file->Serialize(first,sizeof(first));
+            file->Seek(file->TotalSize()-int64(sizeof(last)));file->Serialize(last,sizeof(last));
+            return !file->IsError()&&!FMemory::Memcmp(first,signature,sizeof(first))&&!FMemory::Memcmp(last,endChunk,sizeof(last));
+        };
+        if(!completePng()){
+            if(elapsed<1.35)return;
+            discardPending();bPhotoDelay=false;PhotoProblem=TEXT("照片未能完整写入，请检查存储空间和写入权限。");return;
+        }
+        if(!IFileManager::Get().Move(*PhotoFile,*PhotoPending,false,false,false,true)){
+            discardPending();bPhotoDelay=false;PhotoProblem=TEXT("无法保存到相册，请检查写入权限后重试。");return;
+        }
+        PhotoPending.Reset();
+        PhotoCount=FMath::Min(PhotoCount+1,99999);
+        UE_LOG(LogTemp,Display,TEXT("N219 PHOTO saved=%s group=%d"),*FPaths::GetCleanFilename(PhotoFile),bPausedStory?1:0);
+    }
+    const bool group=bPausedStory&&CanMeetFriends();
+    const bool firstGroup=group&&QuestStep<3;
+    bPhotoDelay=false;bPausedStory=false;PhotoProblem.Reset();Open(ENLPage::Play);
+    if(!group){Note(TEXT("照片已保存  ·  按 Tab 打开校园相册"),3.4);return;}
+    if(firstGroup){
+        QuestStep=3;
+        if(TrackedBike<0&&Pin.IsSet&&(Pin.Location-Sim->player.p).len()<13.){Pin={};RouteMode=-1;}
+    }
+    UpdateMission();
+    if(!Save(false)){
+        Note(skip?TEXT("合影已完成，未保存照片。旅程存档失败，请按 F6 重试。"):
+                  TEXT("合影照片已保存。旅程存档失败，请按 F6 重试。"),8.);
+    }else if(skip)Note(TEXT("合影已完成，旅程已保存。本次未保存照片，仍可在室友旁按 P 重拍。"),7.);
+    else if(!firstGroup)Note(TEXT("室友合影已重拍  ·  按 Tab 打开校园相册"),4.);
+    else Note(!LateForPhoto()?TEXT("合影已保存  ·  到校第一天完成，继续自由探索吧。"):TEXT("四个人都到齐了  ·  晚一点也没关系。合影已保存。"),7.);
 }
 

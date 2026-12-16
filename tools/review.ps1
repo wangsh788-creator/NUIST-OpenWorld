@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
- [ValidateSet('Smoke','Full','Access','Posts','Academy','Roam','Architecture','Passages','Activities','Impacts','Film')][string]$Suite='Smoke',
+ [ValidateSet('Smoke','Full','Access','Posts','Academy','Roam','Architecture','Passages','Activities','Impacts','Wayfinding','Film')][string]$Suite='Smoke',
  [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Take=('qa-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff')),
  [string]$Directory='artifacts/Windows',
  [switch]$Inspect
@@ -50,6 +50,10 @@ if($Suite -eq 'Passages'){
 if($Suite -eq 'Activities'){
  $x=1600;$y=900
  $shots='teacherdesk,teachernote,teachernotesigned,policedesk,policenote,conduct,holdwarn,stopped,strike,strikestumble,spar,sparhit,sparguard,sparfirst,sparwin,sparlose,spargirldodge,basket0,basket1,basketgirl2,basket3,basket4,basketnight5,help,aerial48,basketgirl1-clean,basket2-clean,basket4-clean,sparhit-clean,teacherdesk-clean,policenote-clean,aerial00,aerial27,shutter,memories'
+}
+if($Suite -eq 'Wayfinding'){
+ $x=1600;$y=900
+ $shots='waymap,waylongmap,waypark,waywalkmap,waypause,waylater,waypair,wayphoto,wayphotofail,study0doorfar,study0door,study0doorfirst,study1doorfar,study1door,study1doorfirst,study2doorfar,study2door,study2doorfirst,study3doorfar,study3door,study3doorfirst,study4doorfar,study4door,study4doorfirst,study5doorfar,study5door,study5doorfirst,findparking,parkedshared,parkedbike,slipwait,throwroute,shared,empty,unlock,scan,shutter,memories'
 }
 if($Suite -eq 'Impacts'){
  $x=1600;$y=900

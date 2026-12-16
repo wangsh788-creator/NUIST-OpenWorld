@@ -6,6 +6,7 @@ from pathlib import Path
 from functools import lru_cache
 from math import sin,cos,pi,exp
 import shutil
+import sys
 import random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -166,6 +167,22 @@ for i in range(2):
 names=['尚贤楼','明德楼','文德楼','南阶教室','逸夫楼','滨江楼']
 english=['SHANGXIAN','MINGDE','WENDE','SOUTH AUDITORIUM','YIFU','BINJIANG']
 colors=['#21565b','#204366','#763e32','#7d382f','#385648','#17516c']
+def entrance_sign(d,site):
+    # Tiles 18–23. One transom above two independent decals on the door leaves.
+    # The east landing of Wende is one storey above the lower approach.
+    level='2F' if site==2 else '1F'
+    hue=colors[site]
+    def centre(x,y,text,size,colour,slot=1):
+        f=face(size,slot)
+        l,t,r,b=d.textbbox((0,0),text,font=f)
+        d.text((round(x-(l+r)*.5),round(y-(t+b)*.5)),text,font=f,fill=colour)
+    d.rectangle((384,0,511,127),'#f3d69b')
+    name=names[site]
+    centre(192,64,' '.join(name) if len(name)==3 else name,83,cream)
+    centre(448,64,level,90,'#192e39',4)
+    d.rectangle((0,128,511,255),'#e9eee5')
+    centre(128,192,name,65 if len(name)==3 else 53,hue)
+    centre(384,192,level+' 入口',57,hue)
 for i in range(24):
     hue=colors[i%6]
     im,d,p=cell(12+i,cream if i<6 or 12<=i<18 else hue)
@@ -175,10 +192,7 @@ for i in range(24):
         ink(d,(256,126),'  '.join(names[i]),72,hue,2,'mm',441)
         ink(d,(256,209),english[i],24,hue,4,'mm')
     elif i<12:
-        ink(d,(28,45),'校园导览     /     '+names[i-6],29,cream,1)
-        ink(d,(30,107),'←  楼梯    ·    电梯',29,turq,1)
-        d.line((30,156,478,156),'#6e9c9d',2)
-        ink(d,(30,198),'教室    /    数字实验室      →',26,cream,0)
+        entrance_sign(d,i-6)
     elif i<18:
         d.rectangle((0,0,512,44),hue)
         ink(d,(17,20),['一周课表','天气记录   /   观测园','自习室开放时间','实验室使用须知','课程安排','新生报到周'][i-12],23,cream,1)
@@ -384,5 +398,6 @@ stamp(im,p,2.)
 
 out=ROOT/'Play/art/academy.png'
 paper.save(out,compress_level=8)
-shutil.copyfile(out,ROOT/'Unreal/Content/Campus/art/academy.png')
+if '--play-only' not in sys.argv[1:]:
+    shutil.copyfile(out,ROOT/'Unreal/Content/Campus/art/academy.png')
 print(out,out.stat().st_size)

@@ -88,13 +88,17 @@ struct Geometry {
         face(C,B,bn,cs,edge,mat,{},grad);face(A,D,ds,an,edge,mat,{},grad);
     }
     // 0 faces south, 1 east, 2 north, 3 west.
-    void art(int id,double x,double v,double h,double w,double height,int direction,Finish style=Letter,
+    void art(UVRect uv,double x,double v,double h,double w,double height,int direction,Finish style=Letter,
              uint32 color=White,double open=1.){
         const FVector p(x,v,h),r=(direction==0?FVector(1,0,0):direction==1?FVector(0,-1,0):
                                direction==2?FVector(-1,0,0):FVector(0,1,0))*(w*.5);
         const FVector top(0,0,height*.5),base(0,0,height*(.5-open));
-        auto uv=tile(id);uv.b=nl::mix(uv.t,uv.b,open);
+        uv.b=nl::mix(uv.t,uv.b,open);
         face(p-r+top,p+r+top,p+r+base,p-r+base,color,style,uv);
+    }
+    void art(int id,double x,double v,double h,double w,double height,int direction,Finish style=Letter,
+             uint32 color=White,double open=1.){
+        art(tile(id),x,v,h,w,height,direction,style,color,open);
     }
     void paper(int id,double x,double v,double h,double w,double d,uint32 color=White,double yaw=0.){
         const FVector p(x,v,h),u(std::sin(yaw)*w*.5,-std::cos(yaw)*w*.5,0.),z(std::cos(yaw)*d*.5,std::sin(yaw)*d*.5,0.);

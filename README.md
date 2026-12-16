@@ -16,6 +16,14 @@
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 找教室，K 找电动车。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
 
+## v0.3.0 · 下车以后
+
+[下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.3.0/Ningliu219-v0.3.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.3.0)
+
+- 主线骑车或开小公交时，在 M 地图选校外地点。沿橙线到门内，停稳按 F，就能接着走完蓝色的步行段。先按 G 改去门岗旁的停车位，原目的地也会保留。
+- 车排得近时，F 优先使用手机上标出的那辆车。想先赴约，放下自有车，在 K 面板选自有车，按 R 暂停取车，回来再按一次。
+- 六栋教学楼有楼名和入口楼层标识。和室友合影后还可按 P 重拍。截图失败时可以重试、取消，首次合影也能跳过图片保存。
+
 ## v0.2.0 · 穿过中苑
 
 [Windows 游戏 · 446 MiB](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.2.0/Ningliu219-v0.2.0-Win64.zip)　·　[2 分 30 秒实机演示](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.2.0/Ningliu219-v0.2.0.mp4)　·　[离线导览与 152 张画面](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.2.0/Ningliu219-v0.2.0-Preview.zip)　·　[旧版 v0.1.0](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.1.0)

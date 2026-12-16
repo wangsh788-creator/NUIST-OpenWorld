@@ -252,8 +252,11 @@ struct Run {
     std::vector<Vehicle> cars;
     explicit Run(const City& town);
     const Pose& focus()const{return driving<0?player:cars[driving].pose;}
+    // Distance to the vehicle capsule, or infinity if it cannot be reached on foot.
+    double vehicleGap(int id,double reach=2.35)const;
     int closestCar(double reach=2.35)const;
     bool interact();
+    bool interact(int id); // Exact target on foot, normal dismount when already driving.
     void place(V target,double yaw,double h=.05);
     void restoreVehicle();
     bool normalizeShuttles();

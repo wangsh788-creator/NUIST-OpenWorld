@@ -28,7 +28,7 @@ void ANingliuMode::EnterSchool(int id){
     GuidedRoom=-1;bElevator=bTightCamera=false;
     RouteMode=TrackedBike=StationPath=-1;Route.clear();bAutoExit=false;
     ScanId=-1;ScanEnd=0.;AnnouncementTime=0.;bPausedStory=false;
-    if(bSandbox||Pin.Label==SchoolName(id))Pin={};
+    if(bSandbox||Pin.Label==SchoolName(id))ClearPin();
     School.enter(id);School.sync(*Sim);Lessons.Dirty=true;
     bFirst=false;Zoom=1.;ViewYaw=School.facing;ViewPitch=-.107;ViewIdle=0.;bViewSet=false;
     Life->reset();Open(ENLPage::Play);Scene.Sound(TEXT("latch"),.242*SoundVolume);
@@ -76,7 +76,8 @@ void ANingliuMode::SchoolAction(int code){
     }
     if(code>=560&&code<560+nl::teachingCount){
         const int id=code-560;const auto at=nl::teachingSite(id).outside();
-        TrackedBike=-1;RouteMode=-1;
+        if(TrackingRecovery()&&CanPauseRecovery())TrackRecovery(false);
+        ClearPin();
         Pin={at.p,SchoolName(id),at.h,true};Open(ENLPage::Play);
         Note(Pin.Label+TEXT("  ·  已标记入口，步行到门前按 F"),3.2);return;
     }

@@ -412,6 +412,8 @@ void ANingliuMode::ValidateGameplay(){
 #include "ReturnValidation.inl"
 #include "ActionValidation.inl"
 #include "ImpactValidation.inl"
+#include "PhotoValidation.inl"
+#include "TravelValidation.inl"
     // Exercise the on-disk path with a unique QA directory only.
     VerificationSlots=TestDir/TEXT("TemporarySaves")/FGuid::NewGuid().ToString(EGuidFormats::Digits);
     bHasSave=false;
@@ -595,6 +597,9 @@ void ANingliuMode::ValidateGameplay(){
             if(!FFileHelper::SaveArrayToFile(damagedBytes[i],*(VerificationSlots/damagedNames[i])))prepared=false;
         }
         if(expectResult(prepared&&!Resume(),TEXT("four unreadable slots cannot resume"))){
+            bHasSave=true;Act(29);Sandbox();
+            expectResult(!bSandbox&&!bGameStarted&&Page==ENLPage::Home&&Toast.Contains(TEXT("读取")),
+                TEXT("damaged slots cannot trap title-screen free roam"));
             Act(0);Person.Name=TEXT("重新报到");Act(8);Act(53);
             TArray<FString> folders;
             IFileManager::Get().FindFiles(folders,*(VerificationSlots/TEXT("Unrecognized-*")),false,true);

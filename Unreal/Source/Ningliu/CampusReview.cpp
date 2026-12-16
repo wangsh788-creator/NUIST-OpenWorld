@@ -77,6 +77,44 @@ void ANingliuMode::SetTestShot(const FString& Shot){
         if(Shot.Contains(TEXT("fp"))){bFirst=true;ViewPitch=-.713;}
         ToastTime=0.;bViewSet=false;return;
     }
+    if(Shot.StartsWith(TEXT("way"))){
+        if(Shot.Contains(TEXT("photo"))){
+            SendTo({-1525.18,258.84},-.42,.068);QuestStep=3;PassedGate=1;
+            Act(10);if(Shot.Contains(TEXT("fail")))PhotoProblem=TEXT("未能保存图片，请检查剩余空间后重试。");
+        }else if(Shot.Contains(TEXT("pause"))||Shot.Contains(TEXT("later"))){
+            SendTo({-1359.,365.},-.13,.055);PassedGate=1;QuestStep=2;
+            Bikes.choose(*Sim,2,true,ViewYaw);BikeNotice();
+            if(Shot.Contains(TEXT("later")))TrackRecovery(false);
+            UpdateMission();BikeAction(40);BikeAction(41);
+        }else if(Shot.Contains(TEXT("pair"))){
+            const auto first=Sim->cars[12].pose;
+            SendTo(first.p+nl::front(first.ang)*1.42,nl::turn(first.ang+nl::halfTurn),first.h);
+            MarkBike(12);Open(ENLPage::Play);UpdateMission();Interact();
+        }else{
+            // The goal is on the public side of the campus fence. Keep the
+            // second leg visible even while the map is following the vehicle.
+            const auto& gate=City.guards[2];
+            const auto at=gate.center+gate.out.cw()*gate.cycleLane-gate.out*3.13;
+            SendTo(at,gate.out.yaw(),.055);PassedGate=1;QuestStep=2;
+            const int chosen=4;
+            auto& bike=Sim->cars[chosen];bike.pose={at,.055,gate.out.yaw()};
+            Sim->driving=chosen;Bikes.scanned=chosen;
+            Pin={gate.center+gate.out*27.,TEXT("校门外"),.055,true};
+            if(Shot.Contains(TEXT("long")))Pin={{-1879.75,435.70},TEXT("中国气象谷"),.055,true};
+            UpdateMission();RouteUpdate();
+            if(Shot.Contains(TEXT("park"))||Shot.Contains(TEXT("walk"))){
+                bike.pose={gate.bay+gate.out.cw()*.71,.055,gate.out.yaw()};Seconds+=.48;
+                UpdateMission();RouteUpdate();
+                if(Shot.Contains(TEXT("walk"))){Interact();UpdateMission();RouteUpdate();}
+            }
+            ViewYaw=gate.out.yaw()+.58;ViewPitch=-.32;
+            if(Shot.Contains(TEXT("map"))){
+                Open(ENLPage::Map);MapCenter=(Pin.Location+Sim->focus().p)*.5;
+                MapSize=Shot.Contains(TEXT("long"))?1450.:186.;
+            }
+        }
+        ToastTime=0;return;
+    }
     if(Shot.StartsWith(TEXT("study"))){
         Lessons.LastRoom=-2;Lessons.MovingRoom=-1;
         const FString which=Shot.Mid(5);
@@ -85,7 +123,7 @@ void ANingliuMode::SetTestShot(const FString& Shot){
         if(which.StartsWith(TEXT("guide"))){Teleport(2);SchoolAction(510);return;}
         if(which.Contains(TEXT("door"))){
             auto q=nl::teachingSite(id).outside(which.Contains(TEXT("far"))?7.3:0.);
-            SendTo(q.p,q.ang,q.h);bFirst=which.Contains(TEXT("far"));ViewPitch=bFirst?.131:.019;
+            SendTo(q.p,q.ang,q.h);bFirst=which.Contains(TEXT("far"))||which.Contains(TEXT("first"));ViewPitch=which.Contains(TEXT("first"))?-.085:bFirst?.131:.019;
             ToastTime=0;return;
         }
         SchoolAction(500+id);
