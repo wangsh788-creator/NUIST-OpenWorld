@@ -8,6 +8,7 @@ from shapely.ops import substring
 from shapely.affinity import translate, scale
 import re, time, sys
 import site_layout,wenchang
+import facade_skin
 assets=ROOT/'Play/assets'
 core=unary_union([shape('93553391'),shape('589632384')])
 extent=box(-3970,-1620,180,2200)
@@ -34,7 +35,7 @@ def prep_lands():
         a=json.loads(f.read_text(encoding='utf8'))
         if 'origin' not in a or not a.get('parts'):continue
         x,z=a['origin']
-        m.addmodel(a,dx=x,dz=z)
+        facade_skin.landmark(m,a,f.stem,x,z)
         replace.update(map(str,a.get('replace',[])))
         for o in a.get('columns',[]):circle(*o,h=10)
         for ps in a.get('blockers',[]):block(ps,h=5)
@@ -272,16 +273,20 @@ def facades(replace,drive):
             blocks.append(g)
             if name and inside and not dorm:po(name,x,z,'building')
             if i in replace:continue
-            fac='dorm' if dorm else 'office' if t.get('building')=='university' or name in ('明德楼','长望楼','文德楼') else 'city' if not inside else 'college'
             col=rng.choice([0xf2efe4,0xdfe4e3,0xf8f3ed,0xf5ead8,0xd8d4c9,0xd8dce2] if inside else [0xced2d3,0xc7c7c2,0xd9d1c4,0xbdb3a3,0xe7ddd2])
             roof=rng.choice([0x898f91,0x929393,0x857e73,0x977a71])
-            mb=m.at(x,z,fac)
-            mb.walls(g,-.12,height,col,step=3.6*4 if fac!='city' else 3.4*4,rows=n/3,shade=(tint(col,.69),col,col,tint(col,.69)),randomize=True)
+            if inside:
+                facade_skin.elevation(m,g,x,z,i,name,t['building'],height,n)
+            else:
+                # Keep the suburban repeating UV layout on city.jpg only.
+                m.at(x,z,'city').walls(g,-.12,height,col,step=3.4*4,rows=n/3,
+                                      shade=(tint(col,.69),col,col,tint(col,.69)),randomize=True)
             mb=m.at(x,z);mb.floor(g,height,roof)
             mb.walls(g,height,height+.61,tint(col,.95))
             if not inside:continue
             plinth=g.buffer(.11,join_style='mitre')
-            mb.walls(plinth,0,1.03,0x888b87)
+            facade_skin.plinth(m,plinth,x,z)
+            mb.floor(plinth.difference(g),1.03,0xabaea8)
             trim.append([detail(plinth),1.03,-.1])
             mb.walls(g.buffer(.18,join_style='mitre'),height-.32,height+.14,0xe4e8e9)
             mb.floor(g.buffer(.18,join_style='mitre').difference(g.buffer(-.23)),height+.62,0xd6d3cb)
@@ -301,10 +306,13 @@ def facades(replace,drive):
                     if math.dist(v[0],v[1])<math.dist(v[1],v[2]):r=r[1:]+r[:1]
                     p1,p2,p3,p4=r;top1=plus(mul(plus(p1,p4),.5),(0,1.92,0));top2=plus(mul(plus(p2,p3),.5),(0,1.92,0))
                     rc=rng.choice([0x7c4a44,0x85574c,0x754c46,0x57565c])
-                    for f in [[p1,p2,top2,top1],[p3,p4,top1,top2]]:
-                        if cross(sub(f[1],f[0]),sub(f[2],f[0]))[1]<0:f.reverse()
-                        mb.quad(*f,rc)
-                    mb.tri(p1,p4,top1,col);mb.tri(p3,p2,top2,col)
+                    if t.get('building')=='dormitory':
+                        facade_skin.roof(m,g,x,z,i,height,r,rc)
+                    else:
+                        for f in [[p1,p2,top2,top1],[p3,p4,top1,top2]]:
+                            if cross(sub(f[1],f[0]),sub(f[2],f[0]))[1]<0:f.reverse()
+                            mb.quad(*f,rc)
+                        mb.tri(p1,p4,top1,col);mb.tri(p3,p2,top2,col)
             g=orient(g,sign=1);c=list(g.exterior.coords)
             a,b=max(zip(c,c[1:]),key=lambda seg:math.dist(*seg)*(1.1 if seg[1][0]<seg[0][0] else 1))
             length=math.dist(a,b)

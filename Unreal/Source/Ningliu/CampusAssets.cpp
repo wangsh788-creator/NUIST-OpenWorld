@@ -18,6 +18,8 @@
 #include "StaticMeshAttributes.h"
 #include "ProceduralMeshComponent.h"
 #include "TeachingPlan.h"
+#include "RideLenses.h"
+#include "RideCabin.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
@@ -116,6 +118,7 @@ void Procedural(FNLScene& Scene,const FBuffer& B,UMaterialInterface* Surface,con
         Section.SectionLocalBox+=v.Position;
         Section.ProcVertexBuffer.Add(v);
     }
+    if(terrain&&Kind==TEXT("glow")&&!B.SolidPaint)Scene.Climate.InstallTower(Scene,Section,B.XYZ,B.RGBA);
     // Partition only the wing covering each playable interior. Static
     // buildings on the same tile and all campus landscaping stay visible.
     // Do this once on load, never rebuild terrain while walking indoors.
@@ -237,6 +240,8 @@ UMaterialInstanceDynamic* FNLScene::Material(const FString& Name,bool bOwn){
     float Rough=.65f,Metal=0,Emit=.01f,Spec=.35f;
     if(Textured.Contains(Name))Diffuse=Name;
     if(Name==TEXT("metal")){Rough=.29f;Metal=.62f;}
+    if(Name==TEXT("features")){Rough=.84f;Spec=.13f;Emit=.055f;}
+    if(Name==TEXT("portraitskin")){Rough=.79f;Spec=.21f;Emit=.076f;}
     if(Name==TEXT("window")){Rough=.15f;Metal=.37f;Spec=.79f;Emit=.074f;}
     if(Name==TEXT("coat")){Rough=.235f;Metal=.41f;Spec=.72f;}
     if(Name==TEXT("glass")){Rough=.145f;Spec=.81f;Mat->SetScalarParameterValue(TEXT("Alpha"),.235f);}
@@ -279,7 +284,36 @@ bool FNLScene::Pack(const FString& Name,bool bFixed){
         B.RGBA=(const uint8*)(B.UV+2*B.Count);B.Index=(const uint32*)(B.RGBA+B.Count*4);
         for(int32 k=0;k<B.NumIndices;k++)if(B.Index[k]>=uint32(B.Count))return false;
         B.SolidPaint=Editable(Paint);
+        nl::portrait::Mesh refined;
+        if(!bFixed&&Group==TEXT("head")&&(Name==TEXT("male")||Name==TEXT("female"))){
+            auto& art=Models.FindOrAdd(Name).Portrait;
+            if(!art)art=MakeShared<nl::portrait::Portrait>(Name==TEXT("female"));
+            bool replace=false;
+            if(Paint==TEXT("skin"))replace=art->skin(B.XYZ,B.N,B.Index,B.Count,B.NumIndices,refined);
+            else if(Paint.IsEmpty()&&art->bind(B.XYZ,B.N,B.RGBA,B.Index,B.Count,B.NumIndices)){
+                art->animate({},refined);Kind=TEXT("features");replace=true;
+            }
+            if(replace){
+                B.XYZ=refined.xyz.data();B.N=refined.norm.data();
+                B.RGBA=refined.rgba.data();B.SolidPaint=false;
+            }
+        }
         if(Paint==TEXT("coat"))Kind=Paint;
+        nl::ride::Lenses Lights;
+        const bool Bus=Name==TEXT("bus");
+        if(!bFixed&&Group==TEXT("body")&&((Bus&&Paint==TEXT("metal"))||(Name==TEXT("car")&&Paint.IsEmpty()))&&
+           Lights.split(Bus,B.XYZ,B.RGBA,B.Index,B.NumIndices)){
+            const auto Range=std::minmax_element(Lights.lit.begin(),Lights.lit.end());
+            const uint32 First=*Range.first,Last=*Range.second;
+            for(auto& V:Lights.lit)V-=First;
+            FBuffer Lens=B;Lens.Count=int(Last-First+1);
+            Lens.XYZ+=3*First;Lens.N+=3*First;Lens.UV+=2*First;Lens.RGBA+=4*First;
+            Lens.Index=Lights.lit.data();Lens.NumIndices=int(Lights.lit.size());
+            FNLPart Part;Part.Group=Group;Part.Kind=TEXT("light");Part.Paint=TEXT("reverse");
+            Part.Mesh=MakeMesh(*this,Lens,Material(Part.Kind));
+            Models.FindOrAdd(Name).Parts.Add(MoveTemp(Part));
+            B.Index=Lights.rest.data();B.NumIndices=int(Lights.rest.size());
+        }
         auto* Surface=Material(Kind);
         if(bFixed&&Group==TEXT("world")){Procedural(*this,B,Surface,Kind,!Tile.IsEmpty(),(Name==TEXT("terrain")||Name==TEXT("boards")));continue;}
         if(bFixed&&!Instances->HasField(Group))continue;
@@ -303,6 +337,22 @@ bool FNLScene::Pack(const FString& Name,bool bFixed){
             C->AddInstances(Tr,false,false,false);C->RegisterComponent();
         }else{
             FNLPart Part;Part.Group=Group;Part.Kind=Kind;Part.Paint=Paint;Part.Mesh=Mesh;
+            if(Group==TEXT("body")&&((Bus&&Paint.IsEmpty())||
+               (Name==TEXT("car")&&(Paint.IsEmpty()||Paint==TEXT("coat"))))){
+                nl::itemart::Mesh Cab;
+                Cab.xyz.assign(B.XYZ,B.XYZ+3*B.Count);
+                Cab.norm.assign(B.N,B.N+3*B.Count);
+                Cab.uv.assign(B.UV,B.UV+2*B.Count);
+                Cab.color.assign(B.RGBA,B.RGBA+4*B.Count);
+                Cab.index.assign(B.Index,B.Index+B.NumIndices);
+                if(nl::ride::openCabin(Cab,Bus,!Paint.IsEmpty())){
+                    FBuffer Driven=B;
+                    Driven.XYZ=Cab.xyz.data();Driven.N=Cab.norm.data();Driven.UV=Cab.uv.data();
+                    Driven.RGBA=Cab.color.data();Driven.Index=Cab.index.data();
+                    Driven.Count=int(Cab.count());Driven.NumIndices=int(Cab.index.size());
+                    Part.Cabin=MakeMesh(*this,Driven,Surface);
+                }
+            }
             if((Name==TEXT("male")||Name==TEXT("female"))&&Group==TEXT("foreArmR")&&Paint==TEXT("skin")){
                 std::vector<float> shape,norm;
                 if(nl::avatar::photoHand(B.XYZ,B.N,B.Count,B.NumIndices,Name==TEXT("female"),shape,norm)){

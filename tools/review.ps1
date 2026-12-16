@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
- [ValidateSet('Smoke','Full','Access','Posts','Academy','Library','Soccer','Weather','Skies','Contacts','Postures','Carry','Circulator','Feng','Mingde','Lessons','Response','Oval','Roam','Architecture','Passages','Activities','Impacts','Breaks','Wayfinding','Journal','Film')][string]$Suite='Smoke',
+ [ValidateSet('Smoke','Full','Access','Posts','Academy','Library','Handbook','Traversal','Commons','Story','Soccer','Weather','Skies','Contacts','Postures','Carry','Circulator','Feng','Mingde','Lessons','Response','Oval','Roam','Architecture','Passages','Activities','Impacts','Breaks','Wayfinding','Journal','Film')][string]$Suite='Smoke',
  [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Take=('qa-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff')),
  [string]$Directory='artifacts/Windows',
  [switch]$Inspect
@@ -78,6 +78,22 @@ if($Suite -eq 'Weather'){
 if($Suite -eq 'Soccer'){
  $x=1600;$y=900
  $shots='pitchinvite,pitchdashinvite,pitchmaininvite,pitchmaingoal,pitchgoal,pitchmainsouthsave,pitchweave,pitchdashfinish,pitchdashstart,pitchdash,pitchfirstgirlflight,pitchcurve,pitchfree,pitchgirlgoal,pitchmaingirlnightflight,pitchgirlflight-clean,pitchgoal-clean,pitchdash-clean,pitchfree-clean,pitchmaingoal-clean,pitchdashgirlnight,pitchmaincurve,pitchmainsouthgoal,pitchsouthgoal,pitchfirstgirlflight-clean,pitchsave,pitchfreeflight,shutter,memories'
+}
+if($Suite -eq 'Story'){
+ $x=1600;$y=900
+ $shots='issuephone,issuemap,issueletter,issuekeysfirst,issuekeysplan,issuekeysoffer,issueframe,issuedishplan,issuedish,issuetable,issuetableplan,issuetablesit,issuelightsdimfirst,issuelightsplan,issuelightsconfirm,issuereport,issuereportrain,issuecopy,issueproof,issueproofrainwrong,issuetitle,issuereunion,issuefinal,issuefinalnear,issuefinalwide,issuecover,issuecoverrain,issueprintfirst-clean,issuearchive,shutter,memories,issuepost'
+}
+if($Suite -eq 'Commons'){
+ $x=1600;$y=900
+ $shots='commonsmap,commonsmapwest,room219outside,noodleoutside,room219,room219first-clean,room219sidefirst-clean,room219firstnight-clean,room219plan,noodle,noodlefirst-clean,noodlewindowfirst-clean,noodlemeal,noodlemealsidefirst-clean,noodleside-clean,noodlenight-clean,noodleplan,parlour,parlourfirst-clean,parloursidefirst-clean,shutter,memories'
+}
+if($Suite -eq 'Traversal'){
+ $x=1600;$y=900
+ $shots='vaultgate,vaultfirst,vaultfirstgirl,vaultgatefirstreach,vaultgateland,vaultgirl,vaultclimb,vaultclimbgirlreach,vaultclimbgirl,vaultclimbfirst,vaultclimbfirstreach,vaultclimbland,vaultdeskgirl,vaultdeskfirst,vaultdeskfirstreach,vaultdeskland,vaultwater,vaultwatergirlland,vaultwaterfirst,shutter,memories'
+}
+if($Suite -eq 'Handbook'){
+ $x=1600;$y=900
+ $shots='manualhome,manual1,manual2,manual3,manual4,manual5,manualphoto,manualclass,manualbus,manualletter,manualdorm,manualtable,manualmeal,manualstudy,manualplan,manualreport,manualproof,manualfinal,manualvault,manualclimb,manualdue,shutter,memories'
 }
 if($Suite -eq 'Library'){
  $x=1600;$y=900
@@ -157,7 +173,7 @@ if($Suite -eq 'Film'){
  }
  if($captures.Count -ne $names.Length -or !$content.Contains("N219 REVIEW COMPLETE $($names.Length) captures")){throw 'Missing captures.'}
  if($content -notmatch 'N219 VERIFY DONE (\d+) checks 0 errors (\d+) simulation frames'){throw 'No verification summary.'}
- if([int]$Matches[1] -lt 2457 -or [int]$Matches[2] -lt 152236){throw 'Some tests have not run.'}
+ if([int]$Matches[1] -lt 3440 -or [int]$Matches[2] -lt 152642){throw 'Some tests have not run.'}
  if($content -notmatch 'N219 VERIFY sports=football\+sprint observations=6 errors=0'){throw 'Soccer, sprint or weather checks failed.'}
  Write-Output $Matches[0]
  if($Suite -eq 'Contacts' -and (!$content.Contains('N219 VERIFY companions reopened separately from quest') -or !$content.Contains('N219 VERIFY roommate walk west east west 144 fps'))){throw 'Missing companion or court traversal tests.'}
@@ -167,6 +183,8 @@ if($Suite -eq 'Film'){
  if(!$content.Contains('N219 VERIFY activities=2 records=2 isolated=1')){throw 'Missing activity checks.'}
  if(!$content.Contains('N219 VERIFY turn and bank 12 combinations')){throw 'Missing steering checks.'}
  if(!$content.Contains('N219 VERIFY audio=34 storage=isolated')){throw 'Missing sound or storage check.'}
+ if(!$content.Contains('N219 VERIFY issue paths=2 commons=55')){throw 'Incomplete story or commons checks.'}
+ if($Suite -eq 'Story' -and !$content.Contains('N219 VERIFY printed actual group photograph and reopened newspaper')){throw 'Missing newspaper photograph.'}
  if(!$content.Contains('N219 VERIFY classroom floors=33 rooms=262 seated=6')){throw 'Missing classroom checks.'}
  if(!$content.Contains('N219 PARKING posts=18 bays=36 shared=50 private=2')){throw 'Missing gate parking.'}
  if(!$content.Contains('N219 ACCESS 266 fence spans 18 posts 12 fare lanes')){throw 'Missing station or campus fixtures.'}

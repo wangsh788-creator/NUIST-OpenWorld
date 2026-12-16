@@ -26,6 +26,7 @@
 #include "FieldAudio.inl"
 
 #include "CampusClimate.inl"
+#include "TowerLamps.inl"
 
 void FNLScene::Sky(){
     UWorld* W=Host->GetWorld();
@@ -131,6 +132,7 @@ void FNLScene::Light(const nl::Pose& Focus,double Time,double Rain,double Second
         G->SetFogDensity(float(.0097+.018*Rain+.017*air.storm+.004*night));
         G->SetFogInscatteringColor(FLinearColor(.018+.51*Solar+.25*warm,.031+.62*Solar-.04*warm,.067+.69*Solar-.25*warm));
         G->SetDirectionalInscatteringColor(FLinearColor(.43f,.3f,.19f)*float(Solar*(1.-Rain)));
+        Climate.TowerLevel(Solar);
         if(Glow)Glow->SetScalarParameterValue(TEXT("Emit"),float(.36+4.8*(1.-Solar)+Rain*.57));
         if(auto** M=Materials.Find(TEXT("signboard")))(*M)->SetScalarParameterValue(TEXT("Emit"),float(.22+.6*(1-Solar)));
         Camera->GetCameraComponent()->PostProcessSettings.AutoExposureBias=float(-.16+.58*(1.-Solar)+.27*Rain);

@@ -1,5 +1,7 @@
 #include "NingliuMode.h"
+#include "VaultPose.h"
 #include "VehicleLens.h"
+#include "RideCabin.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/SceneComponent.h"
 #include "Camera/CameraActor.h"
@@ -13,6 +15,37 @@
 namespace {
 FVector Facing(double yaw,double pitch){
     return FVector(std::cos(yaw)*std::cos(pitch),std::sin(yaw)*std::cos(pitch),std::sin(pitch));
+}
+void DriverHands(FNLRig& R,const nl::Vehicle& Car,double Time,double Shock,double Sway){
+    const bool Bus=Car.type==nl::Type::Shuttle;
+    const auto& P=Car.pose;
+    const nl::V Eye=P.p+nl::front(P.ang)*(Bus?1.64:.345)+nl::right(P.ang)*(Bus?-.41:-.333);
+    const FRotator Rot(FMath::RadiansToDegrees(Car.pitch),FMath::RadiansToDegrees(P.ang),FMath::RadiansToDegrees(Car.roll));
+    const auto Anchor=nl::ride::shoulders(Bus,Shock,Sway);
+    const FVector Base(Anchor.forward,Anchor.side,Anchor.up-R.Pivots.FindRef(TEXT("upperArmL")).Z);
+    R.Root->SetWorldLocationAndRotation(FNLScene::World(Eye,P.h+(Bus?1.92:1.171))+Rot.RotateVector(Base),Rot);
+    R.Walk(0.,0.,Time,false,true);
+    R.Bone(TEXT("torso"),0.);
+    for(int Side:{-1,1}){
+        const auto Grip=nl::ride::grip(Bus,Car.steer,Side);
+        R.Reach(Side,FVector(Grip.forward,Grip.side,Grip.up)-Base,FVector(-.32,.68*Side,-1.));
+    }
+}
+void SeatedDriver(FNLRig& R,const nl::Vehicle& Car,double Pitch,double Roll,double Time,double Shock,double Sway){
+    const auto Seat=nl::ride::seat(Car.type==nl::Type::Shuttle,R.Asset==TEXT("female"),Car.steer,Shock,Sway);
+    const FVector Base(Seat.hip.forward,Seat.hip.side,Seat.hip.up-R.Pivots.FindRef(TEXT("torso")).Z);
+    const FRotator Rot(FMath::RadiansToDegrees(Pitch),FMath::RadiansToDegrees(Car.pose.ang),FMath::RadiansToDegrees(Roll));
+    R.Root->SetWorldLocationAndRotation(FNLScene::World(Car.pose)+Rot.RotateVector(Base),Rot);
+    R.Walk(0.,0.,Time,false,true);
+    R.Bone(TEXT("torso"),Seat.lean,Seat.roll,Seat.yaw);
+    R.Bone(TEXT("head"),-Seat.lean*.48-.055*Shock,-Seat.roll*.42,Car.steer*.17);
+    for(int Side:{-1,1}){
+        R.Bone(Side<0?TEXT("thighL"):TEXT("thighR"),Seat.thigh,-.04*Side);
+        R.Bone(Side<0?TEXT("shinL"):TEXT("shinR"),Seat.shin);
+        R.Bone(Side<0?TEXT("footL"):TEXT("footR"),Seat.ankle);
+        const auto Grip=Seat.hold(Side,Car.steer);
+        R.Reach(Side,FVector(Grip.forward,Grip.side,Grip.up)-Base,FVector(-.32,.68*Side,-1.));
+    }
 }
 void AdjustRider(FNLRig& R,const nl::Pose& P,double Pitch,double Roll,double Steering,double Time,double shock=0.,double sway=0.){
     const bool f=R.Asset==TEXT("female");
@@ -41,21 +74,27 @@ void ANingliuMode::UpdateVisuals(double Dt){
     Lessons.Draw(*this,indoor);
     BusLook.Update(Line,WorldTime,Scene.Solar,Line.state.aboard&&bFirst);
     bool ride=bRide&&!menu;bool seated=Sim->driving>=0;
-    bool storyShot=Page==ENLPage::Photo&&bPausedStory;
+    bool storyShot=(Page==ENLPage::Photo&&bPausedStory)||InFinale();
     const bool portrait=Portrait();
+    const auto eyeTarget=Scene.Camera?Scene.Camera->GetActorLocation():FVector::ZeroVector;
     bool seeSelf=menu||portrait||(!ride&&(!bFirst||storyShot)&&(Page!=ENLPage::Photo||storyShot)&&(!seated||Sim->cars[Sim->driving].type==nl::Type::Scooter));
     const bool hands=!seated&&Action.posing()&&(bFirst||(indoor&&bTightCamera))&&!menu&&!ride&&!storyShot&&Page!=ENLPage::Photo;
-    const bool groupGesture=storyShot&&Sim->posture.active()&&(Sim->posture.mode()==3||Sim->posture.mode()==6);
+    const bool groupGesture=storyShot&&!InFinale()&&Sim->posture.active()&&(Sim->posture.mode()==3||Sim->posture.mode()==6);
     const bool actingPose=Sim->posture.active()&&!menu&&!ride&&!seated&&!meeting&&(!storyShot||groupGesture)&&!Line.state.aboard&&
         !Sim->inWater&&!Flight.flying&&!Bikes.toss.active()&&!Action.posing()&&!Court.active()&&!Sports.active()&&(!indoor||School.seat<0);
-    const bool canCarry=BagVisibleAllowed()&&!actingPose;
+    const bool vaulting=Sim->traversal.visual()&&!InFinale()&&!menu&&!ride&&!seated&&!meeting&&!storyShot&&!Line.state.aboard&&
+        !Sim->inWater&&!Flight.flying&&!Bikes.toss.active()&&!Action.posing()&&!Action.drill.active()&&!Sim->posture.active()&&
+        !Court.active()&&!Sports.active()&&!Record.pending()&&(!indoor||School.seat<0)&&Page!=ENLPage::Photo;
+    const bool canCarry=BagVisibleAllowed()&&!actingPose&&!InFinale()&&!vaulting;
     const int carryItem=Bag.visible(canCarry);
     const bool showCarryArms=!portrait&&carryItem>0&&Bag.mode()==1&&(bFirst||(indoor&&bTightCamera));
     const bool crawlHands=actingPose&&Sim->posture.mode()==2&&Sim->posture.alpha()>.82&&
         (bFirst||(indoor&&bTightCamera))&&Page!=ENLPage::Photo;
-    const bool arms=hands||showCarryArms||crawlHands||(seated&&bFirst&&!menu&&!ride&&!storyShot&&Page!=ENLPage::Photo&&
-        Sim->cars[Sim->driving].type==nl::Type::Scooter&&!Bikes.pushing(*Sim));
-    seeSelf|=arms;
+    const bool arms=hands||showCarryArms||crawlHands||(vaulting&&(bFirst||(indoor&&bTightCamera)))||(seated&&bFirst&&!menu&&!ride&&!storyShot&&Page!=ENLPage::Photo&&
+        (Sim->cars[Sim->driving].type!=nl::Type::Scooter||!Bikes.pushing(*Sim)));
+    const bool outsideDriver=seated&&!bFirst&&!menu&&!ride&&!meeting&&!indoor&&!Line.state.aboard&&
+        Page!=ENLPage::Photo&&Page!=ENLPage::Home&&Cars.IsValidIndex(Sim->driving)&&Cars[Sim->driving].HasCabin();
+    seeSelf|=arms||outsideDriver;
     nl::Pose focus=ride?Train->car():Sim->focus();
     const int inspection=Page==ENLPage::Inspection?GuardHere():-1;
     const bool nearGuard=inspection>=0&&(focus.p-City.guards[inspection].stand).size2()<14.44;
@@ -83,12 +122,15 @@ void ANingliuMode::UpdateVisuals(double Dt){
         }
         if(arms)P.TogglePart(TEXT("glasses"),false);
         const bool swim=Sim->inWater&&!menu&&!storyShot&&!seated;
-        P.TogglePart(TEXT("bag"),Person.Bag<5&&!actingPose&&!swim&&!arms&&!Court.active()&&!Sports.active()&&!Action.drill.active());
+        P.TogglePart(TEXT("bag"),Person.Bag<5&&!actingPose&&!vaulting&&!swim&&!arms&&!outsideDriver&&!Court.active()&&!Sports.active()&&!Action.drill.active());
         if(menu){
             focus={{-1532.7,249.15},.072,nl::halfTurn-.152+.14*std::sin(Seconds*.68)};
-            P.Pose(focus);P.Walk(0,0,Seconds);
+            P.Pose(focus);P.Performance.Steps(P,focus,nullptr,0.,0.,Seconds,1);
         }else if(storyShot){
-            P.Pose({{-1529.45,253.65},.075,3.01});P.Walk(0,0,Seconds);
+            const nl::Pose groupAt{{-1529.45,253.65},.075,3.01};
+            P.Pose(groupAt);
+            if(!groupGesture)P.Performance.Steps(P,groupAt,nullptr,0.,0.,Seconds,1);
+            else P.Walk(0,0,Seconds);
             if(groupGesture)P.Posture(Sim->posture.mode(),Sim->posture.alpha(),0.,0.,Sim->posture.elapsed(),WorldTime);
         }else if(Line.state.aboard){
             auto seat=Line.seat();seat.h-=.063;
@@ -120,7 +162,14 @@ void ANingliuMode::UpdateVisuals(double Dt){
             }
         }else if(seated){
             const auto& v=Sim->cars[Sim->driving];
-            if(Bikes.pushing(*Sim)){
+            if(v.type!=nl::Type::Scooter){
+                const double shock=Bump.vehicle==Sim->driving?Bump.compress():0.;
+                if(outsideDriver){
+                    double pitch=v.pitch,roll=v.roll;
+                    if(Bump.vehicle==Sim->driving)Bump.rock(v,pitch,roll);
+                    SeatedDriver(P,v,pitch,roll,Seconds,shock*Bump.front,shock*Bump.side);
+                }else DriverHands(P,v,Seconds,shock*Bump.front,shock*Bump.side);
+            }else if(Bikes.pushing(*Sim)){
                 auto walk=focus;
                 walk.p-=nl::right(focus.ang)*.526+nl::front(focus.ang)*.078;
                 P.Pose(walk,0,0,.008);P.Walk(v.spin*.245*nl::tau/1.55,std::abs(v.speed),Seconds);
@@ -138,6 +187,13 @@ void ANingliuMode::UpdateVisuals(double Dt){
             }
         }else if(swim){
             P.Swim(focus,Sim->cadence,Sim->motion,WorldTime);
+        }else if(vaulting){
+            P.Vault(Sim->traversal,focus,Sim->cadence,Sim->motion,WorldTime);
+        }else if(Sim->onFloor&&!arms&&!actingPose&&!Action.posing()&&!Action.drill.active()&&!Bump.active()&&
+                 !Flight.flying&&!Court.active()&&!Sports.active()&&!Record.pending()){
+            const double stride=indoor?(School.between>=0?164.:nl::mix(196.,284.,nl::ease((Sim->motion-2.82)/1.61))):0.;
+            P.Pose(focus);
+            P.Performance.Steps(P,focus,indoor?nullptr:&City,Sim->cadence,Sim->motion,WorldTime,1,stride);
         }else{
             double bob=.018*std::sin(Sim->cadence*2.)*nl::clamp(Sim->motion/4.,0.,1.);
             P.Pose(focus,0,0,actingPose?0.:bob);P.Walk(Sim->cadence,Sim->motion,WorldTime,false,false,!Sim->onFloor);
@@ -145,6 +201,11 @@ void ANingliuMode::UpdateVisuals(double Dt){
             else if(Action.posing())ActionPose(P,focus);
             else if(!indoor&&!Flight.flying)Bump.brace(P,focus);
         }
+        const bool poseForPhoto=portrait||storyShot||(actingPose&&Sim->posture.mode()==6&&Sim->posture.alpha()>.68);
+        const double pace=(menu||storyShot||seated)?0.:Sim->motion;
+        const double interest=poseForPhoto?.99:menu?.76:.35*(1.-nl::ease(pace/2.8));
+        P.Performance.Face(P,Scene,{(menu||storyShot)?Seconds:WorldTime,0.,0.,pace,0.,Scene.Solar,Weather,1,poseForPhoto},
+                           eyeTarget,interest);
     }
     auto& avatar=People[Person.Gender==1?1:0];
     if(showCarryArms&&avatar.Root)avatar.Root->SetWorldRotation(FRotator(0.,FMath::RadiansToDegrees(ViewYaw),0.));
@@ -166,17 +227,40 @@ void ANingliuMode::UpdateVisuals(double Dt){
         const nl::V p={spot.x,spot.z};
         double angle=storyShot?3.015:(focus.p-p).len()<13?(focus.p-p).yaw():spot.yaw!=0.?spot.yaw:2.86+.22*j;
         auto& A=Roommates[j];A.Show(!menu&&!ObscuresLens({p,spot.h,angle}));
-        A.Posture(0,0.,0.,0.,0.,WorldTime);
-        if(!menu){A.Pose({p,spot.h,angle});A.Walk(0,0,Seconds+.75*j);}
+        if(storyShot&&j==1)A.ReleasePosture();
+        else A.Posture(0,0.,0.,0.,0.,WorldTime);
+        if(!menu){
+            const nl::Pose roomAt{p,spot.h,angle};
+            A.Pose(roomAt);
+            const bool reacts=!storyShot&&!meeting&&!ride&&!indoor&&Action.response(nl::castId(nl::Role::Friend,j));
+            if(!reacts&&(storyShot||(focus.p-p).size2()<484.))
+                A.Performance.Steps(A,roomAt,nullptr,0.,0.,storyShot?Seconds:WorldTime,3+j);
+            else{A.ReleasePosture();A.Walk(0,0,Seconds+.75*j);}
+        }
         if(!menu&&!meeting&&!ride&&!indoor&&!storyShot)SampleContact(A,nl::Role::Friend,j,{p,spot.h,angle});
-        if(storyShot&&j==2){A.Bone(TEXT("upperArmL"),.16,-2.04);A.Bone(TEXT("foreArmL"),.63,-.55);}
+        if(storyShot&&j==1)A.Posture(6,1.,0.,0.,1.39,Seconds);
+        if(storyShot&&j==2){
+            // The left palm stays outside the silhouette, even mid-wave.
+            // Use root-space IK so the elbow never crosses through the head.
+            const double phase=Seconds*6.35;
+            const double fit=A.Asset==TEXT("female")?.93714:1.;
+            const FVector palm=FVector(18.6+1.8*std::sin(phase*.47),-36.-8.8*std::sin(phase),173.+2.1*std::cos(phase))*fit;
+            A.Reach(-1,palm,FVector(-.18,-1.,-.69));
+        }
+        if(!menu){
+            const double interest=storyShot?1.:.89*nl::ease((11.-(focus.p-p).len())/6.);
+            A.Performance.Face(A,Scene,{storyShot?Seconds:WorldTime,0.,0.,0.,0.,Scene.Solar,Weather,3+j,storyShot},
+                               storyShot?eyeTarget:FNLScene::World(focus,Person.Gender?1.535:1.65),interest);
+        }
     }
     bool night=Scene.Solar<.69||Weather>.54;
+    Interior.Drive.release(Flight.flying?-1:Sim->driving);
     for(int i=0;i<Cars.Num();i++){
         auto& v=Sim->cars[i];bool player=Sim->driving==i;
         const double limit=v.type==nl::Type::Scooter?(Quality==0?68.:Quality==1?108.:143.):400.;
         bool draw=(v.pose.p-focus.p).size2()<limit*limit&&!menu&&!(player&&nearGuard)&&!(storyShot&&(v.pose.p-nl::V{-1527.,253.}).size2()<625.)&&!(player&&(bFirst||Page==ENLPage::Photo)&&v.type!=nl::Type::Scooter);
         Cars[i].Show(draw);if(!draw)continue;
+        Cars[i].Occupy(player&&outsideDriver&&seeSelf);
         if(Bikes.toss.id==i){
             double pitch=0.,roll=0.;
             const auto pose=Bikes.toss.visual(pitch,roll);
@@ -187,7 +271,9 @@ void ANingliuMode::UpdateVisuals(double Dt){
         double pitch=v.pitch,roll=v.roll;
         if(player&&Bump.vehicle==i)Bump.rock(v,pitch,roll);
         Cars[i].Pose(v.pose,pitch,roll);
-        Cars[i].Wheels(v.spin,v.steer,v.braking&&(player||Bikes.rented(i)),Bikes.rented(i)?night:player&&(night||bLights||v.pose.h<-.33));
+        const auto* gear=Interior.Drive.wheelsFor(i);
+        Cars[i].Wheels(v.spin,v.steer,v.braking&&(player||Bikes.rented(i)),
+            Bikes.rented(i)?night:player&&(night||bLights||v.pose.h<-.33),gear);
     }
     for(int k=0;k<TrainCars.Num();k++){
         auto& car=TrainCars[k];
@@ -282,7 +368,7 @@ void ANingliuMode::Ambient(double Dt){
 }
 void ANingliuMode::UpdateCamera(double Dt){
     auto* Camera=Scene.Camera;if(!Camera)return;
-    if(bTest&&bBreakFraming){Scene.View(BreakEye,BreakAim,66.);return;}
+    if(bTest&&bBreakFraming){Scene.View(BreakEye,BreakAim,CaptureFov);return;}
     auto Set=[&](FVector a,FVector b,double fov,double roll=0.){
         if(Page==ENLPage::Play&&Bump.vehicle==Sim->driving&&!Flight.flying&&!bRide&&!Record.pending())
             Bump.lens(a,b,fov,roll,bFirst);
@@ -297,6 +383,16 @@ void ANingliuMode::UpdateCamera(double Dt){
         FVector eye=FNLScene::World(p-nl::front(a)*3.32-nl::right(a)*.82,1.19);
         FVector aim=FNLScene::World(p-nl::right(a)*.82,.974);
         Set(eye,aim,58);return;
+    }
+    if(InFinale()){
+        const double t=nl::clamp(PhaseSeconds/15.,0.,1.);
+        const auto center=nl::V{-1528.05,253.36};
+        const double orbit=nl::mix(-.32,.27,nl::ease(t*1.5));
+        const double drift=nl::ease((t-.52)/.48);
+        const double distance=nl::mix(8.2,5.3,nl::ease(t*2.))+drift*13.;
+        const auto eye=center+nl::V{std::sin(orbit),std::cos(orbit)}*distance;
+        Set(FNLScene::World(eye,1.43+drift*2.95),FNLScene::World(center,1.16+drift*5.8),51.+drift*5.);
+        return;
     }
     if(Record.inside()&&bGameStarted){Meeting.Camera(*this,Dt);return;}
     if(Court.active()&&CourtCamera(Dt))return;
@@ -443,6 +539,9 @@ void ANingliuMode::UpdateCamera(double Dt){
         ViewYaw=nl::turn(ViewYaw+nl::turn(v->pose.ang-ViewYaw)*(1.-std::exp(-Dt*(bFirst?11.:4.7))));
         ViewPitch=nl::mix(ViewPitch,bFirst?-.058:-.173,1-std::exp(-1.9*Dt));
     }
+    const bool vaultCamera=Sim->traversal.visual()&&!driving&&!Sim->inWater&&!Flight.flying&&!Action.posing()&&
+        !Action.drill.active()&&!Sim->posture.active()&&!Record.pending()&&Page!=ENLPage::Photo;
+    const auto vaultLens=vaultCamera?nl::vaultpose::lens(Sim->traversal,focus,Sim->cadence,Person.Gender==1):nl::vaultpose::Lens{};
     if(bFirst||Page==ENLPage::Photo){
         const double eyeOffset=driving?(bus?1.92:bike?1.55:1.171):Sim->posture.eye(Person.Gender==1?1.535:1.65,Person.Gender==1);
         const nl::V forward=nl::front(focus.ang);
@@ -453,11 +552,13 @@ void ANingliuMode::UpdateCamera(double Dt){
         else if(bike)p+=forward*.027+forward.cw()*(.83*std::sin(v->roll));
         else if(driving)p+=forward*(bus?1.64:.345)+forward.cw()*(bus?-.41:-.333);
         FVector eye=FNLScene::World(p,focus.h+eyeOffset+bounce+(bike&&!Bikes.pushing(*Sim)?.85*(std::cos(v->roll)-1.):0.));
+        if(vaultCamera)eye=FNLScene::World(vaultLens.p,vaultLens.h);
         if(Sim->inWater&&!driving)eye.Z=-16.+1.9*std::cos(Sim->cadence)+1.2*std::sin(WorldTime*2.42);
-        Set(eye,eye+Facing(ViewYaw,ViewPitch+(driving?v->pitch*.78:0))*1250,Page==ENLPage::Photo?PhotoFov:driving?88:84,driving?v->roll*12.:0.);return;
+        Set(eye,eye+Facing(ViewYaw,vaultCamera?std::max(-1.32,ViewPitch+vaultLens.pitch):ViewPitch+(driving?v->pitch*.78:0))*1250,Page==ENLPage::Photo?PhotoFov:driving?88:84,driving?v->roll*12.:0.);return;
     }
     double distance=(driving?(bus?8.55:bike?4.56:6.97):3.68)*Zoom;
     double cameraLevel=driving?(bus?1.9:bike?1.26:1.47):Sim->posture.eye(1.29,Person.Gender==1);
+    if(vaultCamera)cameraLevel=vaultLens.aim;
     if(Sim->inWater)cameraLevel=-.205-focus.h;
     if(Sim->posture.mode()==1)cameraLevel-=.34*nl::ease(Sim->posture.alpha());
     if(Sim->posture.mode()==4)cameraLevel-=.233*nl::ease(Sim->posture.alpha());

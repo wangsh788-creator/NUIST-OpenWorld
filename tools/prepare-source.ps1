@@ -24,7 +24,7 @@ $files = @(
     foreach ($name in 'terrain','transit','boards','bike','car','bus','male','female','metro') { "assets\$name.bin" }
     'assets\routes.dat','assets\campus.json','assets\transit.json'
     foreach ($name in 'day','sunset','cloudy','asphalt','tarmac','paving','slabs','cement','grass','meadow','dorm','city','college','office','bark') { "art\$name.jpg" }
-    foreach ($name in 'plane','branch','signboard','metrohall','interior','academy','court_led','library_print','mingde_link','map') { "art\$name.png" }
+    foreach ($name in 'plane','branch','signboard','metrohall','interior','academy','court_led','library_print','mingde_link','commons','study_print','map') { "art\$name.png" }
     foreach ($index in 0..48) { 'art\LocalPhotos\{0:D2}.jpg' -f $index }
     foreach ($name in $sounds) { "sound\$name.wav" }
 )

@@ -1,5 +1,6 @@
 #pragma once
 #include "NingliuScene.h"
+#include "RideMotion.h"
 
 class ANingliuMode;
 
@@ -7,6 +8,7 @@ class ANingliuMode;
 // of the level. The simulation, inputs, cameras and saves stay in the mode.
 struct FNLInterior
 {
+    nl::ride::Fleet Drive;
     void Tick(ANingliuMode& M);
 
 private:

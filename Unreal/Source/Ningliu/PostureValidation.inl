@@ -54,6 +54,13 @@
             FinishPhoto(EPhotoFinish::Cancel);
             expectResult(Page==ENLPage::Play&&!bPortrait&&stance.mode()==mode,TEXT("portrait cancel preserves action"));
             Act(941);settle();UpdateVisuals(.016);
+            const auto actualOffset=[&](const TCHAR* key){
+                const auto* bone=actor.Bones.FindRef(key);
+                return bone?bone->GetRelativeLocation()-actor.Pivots.FindRef(key):FVector(9999,0,0);
+            };
+            const auto targetOffset=actor.StepAnchors?actualOffset(TEXT("torso")):FVector::ZeroVector;
+            expectResult(actualOffset(TEXT("thighL")).Equals(targetOffset,.01)&&actualOffset(TEXT("thighR")).Equals(targetOffset,.01),
+                         TEXT("both legs return to the locomotion origin after gestures"));
             expectResult(!stance.active()&&Bag.values()==chosen&&Carry.Root->IsVisible()&&
                 !actor.PostureAnchors,TEXT("standing restores full outfit and leg pivots"));
         }

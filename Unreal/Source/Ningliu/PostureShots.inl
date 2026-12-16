@@ -14,7 +14,7 @@ if(Shot.StartsWith(TEXT("pose06"))){
     int mode=0;
     for(int j=6;j<Shot.Len();++j)if(Shot[j]>=TEXT('1')&&Shot[j]<=TEXT('7')){mode=Shot[j]-TEXT('0');break;}
     bFirst=Shot.Contains(TEXT("fp"));
-    if(Shot.Contains(TEXT("help"))){Open(ENLPage::Help);if(Shot.Contains(TEXT("more")))Act(92);}
+    if(Shot.Contains(TEXT("help"))){if(!bStageOverlay){Act(2);if(Shot.Contains(TEXT("more")))Act(92);}}
     else if(Shot.Contains(TEXT("phone")))Open(ENLPage::Phone);
     else if(Shot.Contains(TEXT("menu"))){Act(940);PoseMenu.open(mode);}
     else if(mode){

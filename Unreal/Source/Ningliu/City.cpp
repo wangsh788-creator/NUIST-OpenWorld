@@ -212,7 +212,15 @@ Floor City::ground(V p,double oldH,double climb)const{
             const auto& edge=lanes[item.index];
             double dist=(onLine(p,edge.a,edge.b)-p).len();
             if(dist<=edge.width*.5+2.17){
-                paved=true;
+                // Carriageways own a paved shoulder. A pedestrian span ends
+                // at its visible deck, with open water outside the handrail.
+                // Ponds are indexed before lanes at load time. Avoid reading
+                // road type strings during ordinary overland travel.
+                if(!f.wet||dist<=edge.width*.5+.025)paved=true;
+                else if(!paved){
+                    const auto& k=roads[edge.road].kind;
+                    paved=k!="footway"&&k!="steps"&&k!="path"&&k!="cycleway"&&k!="pedestrian";
+                }
                 double ratio=dist/edge.width;
                 if(ratio<best){best=ratio;f.road=edge.road;}
             }

@@ -3,6 +3,8 @@ const fs=require('fs'), path=require('path');
 const root=path.join(__dirname,'..'),{chromium}=require(path.join(root,'.work','tools','node_modules','playwright-core'));
 (async()=>{
  const data=['campus','transit'].flatMap(k=>JSON.parse(fs.readFileSync(path.join(root,'Play','assets',k+'.json'),'utf8')).signs);
+ // 校后勤的宿舍清单使用“文园13栋”。地图中的原始标注单独保留。
+ for(const row of data)if(row[7]==='campus'&&row[0]==='文苑13栋')row[0]='文园13栋';
  const codes=[],indices=data.map(a=>{let key=JSON.stringify([a[0],a[7],a[8],Math.round(a[4]/a[5]*2)/2]);
  if(!codes.includes(key))codes.push(key);return codes.indexOf(key)});
  const browser=await chromium.launch({channel:'msedge',headless:true});

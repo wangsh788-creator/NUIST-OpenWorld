@@ -15,7 +15,10 @@ def signs():
             u=(i%8)/8;v=int(i//8)*128/h
             u1=u+.1246;u+=.0004;v1=v+127/h;v+=1/h
             q=signage.at(x,z,'signboard')
-            x,z=xz(x,z,yaw,0,.008)
+            # Ordinary wall signs move with their new frame on the canopy.
+            # The metadata remains the door anchor for interaction and routing.
+            canopy = key=='campus' and kind=='campus' and y==4.71 and d==1.03
+            x,z=xz(x,z,yaw,0,1.505 if canopy else .008)
             vs=[pair(xz(x,z,yaw,a*w/2,0),y+b*d/2) for a,b in [(-1,-1),(1,-1),(1,1),(-1,1)]]
             q.quad(*vs,0xffffff,(u,1-v1,u1,1-v1,u1,1-v,u,1-v))
     signage.save(ROOT/'Play/assets/boards.bin')

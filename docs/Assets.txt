@@ -1,5 +1,7 @@
 宁六路 219 号  ·  素材、署名与许可
 
+教学楼、宿舍和食堂外墙使用了 11 张经裁切、调色和组合的 Poly Haven 材质，原材料采用 CC0 1.0。素材来源见 https://polyhaven.com/license ，逐张作者、链接与校验值见源码 Models/Surfaces/sources.json。建筑外观含推定细节，学校公开图片仅用于核对建筑特征。
+
 游戏中的基础地理数据来自 © OpenStreetMap contributors。
 道路、建筑轮廓、轨道和水系经过提取、简化，并结合本地参考调整。
 https://www.openstreetmap.org/copyright

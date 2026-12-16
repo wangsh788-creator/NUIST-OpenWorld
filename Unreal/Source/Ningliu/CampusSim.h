@@ -40,6 +40,7 @@ struct V {
 inline V front(double a){return {std::sin(a),-std::cos(a)};}
 inline V right(double a){return {std::cos(a),std::sin(a)};}
 struct Pose {V p;double h=0,ang=0;};
+#include "TraversalState.inl"
 struct Bounds {
     V low{1e10,1e10},high{-1e10,-1e10};
     void expand(V p){
@@ -103,6 +104,7 @@ struct TicketBank {
 };
 #include "BreakState.inl"
 class City {
+    friend struct TraversalWorld;
     friend struct ImpactSweep; // Reuse the padded spatial grid for continuous collision tests.
     using Hash=std::unordered_map<uint64_t,std::vector<Obstacle>>;
     Hash grid;
@@ -169,6 +171,7 @@ public:
     int gateAt(Pose p,double reach=TicketBank::readerRange)const;
     int paidSite(Pose p)const;
     Floor ground(V p,double oldH=.045,double climb=.55)const;
+    Floor footing(V p,double h,double climb=.43)const;
     bool resolve(V& p,double height,double radius,double tall,double lastH=0)const;
     bool blocked(V p,double h,double r,double tall)const{const V a=p;return resolve(p,h,r,tall,h)&&(p-a).size2()>.0000002;}
     Pose tunnelEye(Pose aim,Pose desired,int passage)const;
@@ -201,6 +204,8 @@ struct Commands {
     bool sprint=false,brake=false,jump=false;
     double speedLimit=0; // Optional physical cap for walking a scooter.
     bool walkRecovery=false; // Unpowered return or a one-checkpoint walk-through.
+    bool allowTraversal=false,jumpHeld=false;
+    const Vehicle* traversalBus=nullptr; // Borrowed for this tick only.
 };
 // An electronic game pass. Validation arms just one lane, while the journey
 // is actually registered at the crossing, never just on a button press.
@@ -211,11 +216,22 @@ struct MetroPass {
     // Fictional offline stored value, in whole game yuan. The debit is
     // committed only when passing the centre of the armed exit lane.
     static constexpr int fare=2,credit=20,ceiling=200;
-    int balance=credit;
-    bool funded()const{return balance>=fare;}
+    int balance=credit,arrears=0,adjustments=0;
+    bool funded()const{return arrears==0&&balance>=fare;}
+    int settle(){
+        const int paid=std::min(balance,arrears);balance-=paid;arrears-=paid;return paid;
+    }
+    // Normal play. An unregistered entry still belongs to the current
+    // journey, so do not charge twice when the same player taps out.
+    int reconcile(bool exit){
+        if(express)return 0;
+        adjustments=std::min(999999,adjustments+1);
+        if(exit)arrears=std::min(1999998,arrears+fare);
+        return settle();
+    }
     int topUp(){
         const int amount=std::min(credit,ceiling-balance);
-        balance+=amount;return amount;
+        balance+=amount;settle();return amount;
     }
     int origin=-1,site=-1,journeys=0,lastOrigin=-1,lastExit=-1;
     int bank=-1,lane=0,dir=0,event=None;
@@ -253,6 +269,7 @@ struct Run {
     const City* city=nullptr;
     Pose player{{-1170.5,464.5},.05,-1.39};
     PostureState posture;
+    TraversalState traversal;
     Pose standingAnchor{};
     bool postureFits(const Pose& at,int mode,bool rising=false)const;
     PostureAccess canPosture(int mode)const;

@@ -91,6 +91,7 @@ int subject(const nl::TeachingPlan& plan,const nl::StudyRoom& room){
     if(room.kind==nl::RoomUse::Computer)return 1;
     return (plan.site+plan.level+room.id-1)%4;
 }
+#include "StudyDisplay.inl"
 void board(Geometry& g,const nl::TeachingPlan& plan,const nl::StudyRoom& r){
     const auto& t=g.theme;const double a=r.a,mid=r.center(),h=plan.building().rise-.194;
     const bool lecture=r.kind==nl::RoomUse::Forum;
@@ -119,9 +120,11 @@ void board(Geometry& g,const nl::TeachingPlan& plan,const nl::StudyRoom& r){
         g.art(68+141,a+.115,mid,2.67,1.28,.32,1);
         return;
     }
-    if(r.laboratory())labBench(g,plan,r);
+    if(r.laboratory()){
+        labBench(g,plan,r);
+        studyMesh::instruments(g,r);
+    }
     const double width=lecture?8.77:std::min(5.17,r.depth()-.84);
-    const int classId=subject(plan,r);
     if(lecture){
         for(int column=-24;column<=24;column++)
             g.box(a+.052,mid+column*.27,0.,.123,.224,h,column%3?t.door:0x955d3b);
@@ -133,14 +136,15 @@ void board(Geometry& g,const nl::TeachingPlan& plan,const nl::StudyRoom& r){
     const double height=lecture?2.68:1.393;
     g.box(a+.163,mid,z-.071,.10,width+.14,height+.128,Charcoal);
     g.box(a+.226,mid,z,.038,width,height,0x23433a);
-    g.art(classId,a+.25,mid,z+height*.5,width*.729,height-.026,1);
+    studyMesh::chalk(g,plan,r,width,z,height);
     for(double sign:{-1.,1.}){
         g.box(a+.248,mid+width*.487*sign,z,.025,.022,height,Aluminium,Steel);
         g.box(a+.21,mid,z+(sign>0?height:-.048),.131,width+.09,.051,Aluminium,Steel);
     }
-    g.box(a+.252,mid,z-.061,.173,width+.173,.052,0x91836e);
-    g.box(a+.282,mid-.796,z-.006,.071,.147,.036,0x895d42);
-    g.box(a+.304,mid+.69,z-.007,.029,.091,.018,0xf4f2ce);
+    // Leave a clear vertical track for the bottom rail of the screen.
+    g.box(a+.229,mid,z-.061,.142,width+.173,.052,0x91836e);
+    g.box(a+.263,mid-.796,z-.009,.071,.147,.036,0x895d42);
+    g.box(a+.282,mid+.69,z-.009,.029,.091,.018,0xf4f2ce);
     const double mount=lecture?4.66:std::min(h-.32,2.806);
     g.box(a+.36,mid,mount,.144,width*.84,.125,0xf4f4e9);
     for(double s:{-1.,1.})g.box(a+.36,mid+s*width*.398,mount+.103,.097,.066,h-mount-.09,SteelBlue,Steel);
@@ -156,7 +160,7 @@ void board(Geometry& g,const nl::TeachingPlan& plan,const nl::StudyRoom& r){
     g.box(p,q,b,.684,1.16,.097,t.base);
     g.box(p,q,b+.092,.56,1.051,.89,t.door);
     g.box(p+.281,q,b+.189,.023,.91,.618,t.accent);
-    g.art(68+136+21,p+.296,q,b+.502,.82,.208,1);
+    studyMesh::plate(g,plan.site,p,q,b);
     g.box(p,q,b+.949,.724,1.217,.078,t.desk);
     g.box(p+.072,q,b+1.027,.225,.47,.045,0x31393b);
     g.paper(261,p+.072,q,b+1.074,.453,.219,White,nl::halfTurn);

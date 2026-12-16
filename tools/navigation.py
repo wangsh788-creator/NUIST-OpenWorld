@@ -19,6 +19,16 @@ def bake(directory=root/'Play/assets'):
         if i not in skip:polys.append([p,h,-.1])
     polys+=d['obstacles']+t.get('obstacles',[])
     polys+=d.get('facadeSolids',[])
+    # Keep surveyed building, doorway and station block indices intact.
+    # Waterfront rails reuse existing solid outlines and NL13 contact queries.
+    for x,z,X,Z,kind in d.get('waterRails',[]):
+        size=math.hypot(X-x,Z-z)
+        if size<.005:continue
+        u,v=(X-x)/size,(Z-z)/size
+        outer=.112 if kind else .093
+        ring=[[x+u*s-v*t,z+v*s+u*t] for s,t in
+              ((-.052,-outer),(size+.052,-outer),(size+.052,outer),(-.052,outer))]
+        polys.append([ring,1.22 if kind else 1.14,-.17 if kind else -.49])
     num(len(polys))
     for p,h,b in polys:pts(p);fl(h,b)
     circles=d['circles']+t.get('circles',[])

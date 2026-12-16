@@ -42,6 +42,8 @@ void ANingliuMode::BeginPlay(){
         bFilm=FParse::Param(FCommandLine::Get(),TEXT("NingFilm"));
         bBreakFilm=bFilm&&FParse::Param(FCommandLine::Get(),TEXT("NingBreakFilm"))&&
             FParse::Param(FCommandLine::Get(),TEXT("DeterministicAudio"));
+        bTrailer=bFilm&&FParse::Param(FCommandLine::Get(),TEXT("NingTrailer"))&&
+                 FParse::Param(FCommandLine::Get(),TEXT("DeterministicAudio"));
         bFilmProof=FParse::Param(FCommandLine::Get(),TEXT("NingProof"));
         FString List;
         if(!FParse::Value(FCommandLine::Get(),TEXT("NingShots="),List,false))List=TEXT("title,student,cabin,doors,platform,exit,car,gate,weather,library,map,night");
@@ -58,7 +60,13 @@ void ANingliuMode::BeginPlay(){
         if(bTest)FPlatformMisc::RequestExit(false);
         return;
     }
-    if(!bTest||bAudioCheck||bBreakFilm)Scene.PreloadCues();
+    if(!bTest||bAudioCheck||bBreakFilm||bTrailer)Scene.PreloadCues();
+    // Dorms without a dedicated map pin use their accessible street entrance.
+    for(int i=nl::interiorCount;i<nl::planSites;++i){
+        const auto& site=nl::teachingSite(i);
+        const bool exists=std::any_of(City.labels.begin(),City.labels.end(),[&](const auto& p){return p.name==site.name;});
+        if(!exists)City.labels.push_back({site.name,site.outside().p,0.,"commons"});
+    }
     BreakView.Bind(*this);
     Sim=MakeUnique<nl::Run>(City);Bikes.init(*Sim);Train=MakeUnique<nl::S8>(City);
     Scene.BuildParking(*Sim);Lessons.Init(Scene);
@@ -107,6 +115,7 @@ void ANingliuMode::EndPlay(const EEndPlayReason::Type Reason){
     Super::EndPlay(Reason);
 }
 void ANingliuMode::Open(ENLPage NewPage){
+    if(NewPage==ENLPage::Help){ManualAction(2);return;}
     if(bInputName)EditName(false);
     if(NewPage!=ENLPage::Play){Sports.pause();SportKeys={};Court.cancel();bCourtTap=bCourtHeld=false;Gesture={};Action.confirm=0.;Action.arming=false;Action.buffer=false;}
     if(NewPage!=ENLPage::Lesson)WeatherClass.close();
@@ -115,6 +124,9 @@ void ANingliuMode::Open(ENLPage NewPage){
     if(Page!=ENLPage::Album||Previous!=ENLPage::Journal)bJournalAlbum=false;
     bConfirmJourney=false;ConfirmMessage.Reset();
     Hover=-1;Clicks.Reset();PageChoice=0;bViewSet=false;
+    if(Previous==ENLPage::Story&&Page!=ENLPage::Story)PhotoProblem.Reset();
+    if(Page==ENLPage::Story)PrepareIssuePhoto();
+    else if(Previous==ENLPage::Story)PrintPhoto=nullptr;
     if(Page==ENLPage::Album)RefreshAlbum();
     else if(Previous==ENLPage::Album||Previous==ENLPage::Journal){PersonalPhoto=AerialPhoto=nullptr;AlbumFiles.Reset();}
     if(Page==ENLPage::Bikes)BikeSelect=Sim->driving>=0&&Bikes.valid(Sim->driving)&&Sim->driving!=nl::BikeFleet::own?1:0;
@@ -125,6 +137,9 @@ void ANingliuMode::Open(ENLPage NewPage){
     }
     if(Page==ENLPage::Profile){Section=0;ApplyLook();}
     if(Page==ENLPage::Home)PageChoice=bHasSave?1:0;
+    MenuPointer();
+}
+void ANingliuMode::MenuPointer(){
     bool Pointer=Page!=ENLPage::Play&&Page!=ENLPage::Photo;
     if(auto* P=PC()){
         if(!bTest){
@@ -143,11 +158,13 @@ void ANingliuMode::Start(bool bSkip){
     if(!Sim)return;
     if(bGameStarted&&!bSandbox&&Page!=ENLPage::Profile)Save(false);
     if(!Damage.sites.empty())BreakView.Clear(*this);
-    Damage.clear();Damage.allowFence=false;RepairIndex=0;bBreakFraming=false;Scene.StopBreakSounds();Scene.StopFieldSounds();
+    Damage.clear();Damage.allowFence=false;RepairIndex=0;bBreakFraming=false;CaptureFov=66.;Scene.StopBreakSounds();Scene.StopFieldSounds();
     Foot.reset();
     Sim=MakeUnique<nl::Run>(City);Bikes.init(*Sim);Train=MakeUnique<nl::S8>(City);Life->reset();
     Bump.reset();Action.stop();Gesture={};Record={};Response.clear();Track={};Sports={};SportKeys={};Court.stop();bCourtTap=bCourtHeld=false;Flight={};bCarry=true;School={};bElevator=bTightCamera=false;GuidedRoom=-1;
     OnRoute=0;StationPath=-1;PassedGate=0;QuestStep=0;PhotoCount=0;
+    IssuePhoto.Reset();PrintPhoto=nullptr;
+    Edition={};StoryPanel=StoryCursor=HistoryPage=0;Tray=-1;bStoryMistake=false;
     bAutoExit=false;AutoLastIndex=-1;RouteMode=-1;Route.clear();TrackedBike=ScanId=-1;ScanEnd=0;
     bPausedStory=false;bPhotoDelay=false;
     Zoom=1;MapSize=1775;RouteLength=0;
@@ -234,6 +251,7 @@ bool ANingliuMode::IsAtStation()const{
 void ANingliuMode::Interact(){
     if(Line.state.aboard){BusAction(nl::busui::action);return;}
     if(School.active()){SchoolAction(512);return;}
+    if(StoryLive()&&Edition.beat==nl::story::Beat::Reunion&&CanMeetFriends()){StoryPrompt();return;}
     const int schoolId=SchoolDoor();
     if(schoolId>=0){EnterSchool(schoolId);return;}
     if(Flight.flying){if(Sim->driving>=0)FreeWarp(Sim->focus(),-1,true);else ToggleFlight();return;}

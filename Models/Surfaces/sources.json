@@ -1,0 +1,171 @@
+[
+  {
+    "id": "concrete_tile_facade",
+    "author": [
+      "Charlotte Baglioni"
+    ],
+    "page": "https://polyhaven.com/a/concrete_tile_facade",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "width_mm": 2090,
+    "height_mm": 2090,
+    "sha256": "5ee9dbcaf3351b3d8193a5bd9e024adb484a078a60acf90eb240f7aaae1b53cd",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_tile_facade/concrete_tile_facade_diff_1k.jpg",
+    "md5": "73a90c8d921e477164100855aad21bc6",
+    "size": 625160
+  },
+  {
+    "id": "rectangular_facade_tiles_02",
+    "author": [
+      "Charlotte Baglioni"
+    ],
+    "page": "https://polyhaven.com/a/rectangular_facade_tiles_02",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "width_mm": 2105,
+    "height_mm": 2105,
+    "sha256": "146f98ad9f724faeff81836e585ed109e5efce99325d752ed1961b764c03a27c",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rectangular_facade_tiles_02/rectangular_facade_tiles_02_diff_1k.jpg",
+    "md5": "08259e4a5a4b0d0ce997a2288082c483",
+    "size": 700098
+  },
+  {
+    "id": "white_plaster_02",
+    "author": [
+      "Rob Tuytel"
+    ],
+    "page": "https://polyhaven.com/a/white_plaster_02",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "width_mm": 1000,
+    "height_mm": 1000,
+    "sha256": "a1ebbe091bd1ae93d2abd5de8d69f9003a8d0ee6532bcf9a87c2492c97051f23",
+    "size": 527219,
+    "md5": "7b10c2686bcfd76d1f309a20fd06b57e",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_diff_1k.jpg"
+  },
+  {
+    "id": "long_white_tiles",
+    "author": [
+      "Jenelle van Heerden",
+      "Sergej Majboroda"
+    ],
+    "page": "https://polyhaven.com/a/long_white_tiles",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "width_mm": 1270,
+    "height_mm": 1270,
+    "sha256": "0aa70e14117e9b1fbf726868675f6afa8fd62a2691f7ba3964f47796df06cd9c",
+    "size": 619644,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/long_white_tiles/long_white_tiles_diff_1k.jpg",
+    "md5": "49f7e4c3a0afd9a8ca3df5ac75747353"
+  },
+  {
+    "id": "granite_tile_03",
+    "author": [
+      "Charlotte Baglioni"
+    ],
+    "page": "https://polyhaven.com/a/granite_tile_03",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "width_mm": 1802,
+    "height_mm": 1802,
+    "sha256": "bdb28bea17413f1a05b0498b43e9f61f253bb72d753d3bf6b555cbf5f3c9b1b4",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_tile_03/granite_tile_03_diff_1k.jpg",
+    "md5": "00d37a8ed649c60d5d9f3f6d740e3bfb",
+    "size": 1056664
+  },
+  {
+    "id": "concrete_wall_007",
+    "author": [
+      "Dario Barresi",
+      "Rico Cilliers",
+      "Charlotte Baglioni"
+    ],
+    "page": "https://polyhaven.com/a/concrete_wall_007",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "width_mm": 2160,
+    "height_mm": 2160,
+    "sha256": "1a5ff668a66e147d9fb795d8407ca67a144a1ca010779a5b8386137a4917a086",
+    "size": 654485,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_007/concrete_wall_007_diff_1k.jpg",
+    "md5": "f8a951200ebe1a42ba57ef331d94f8e2"
+  },
+  {
+    "id": "red_brick",
+    "author": [
+      "Rob Tuytel"
+    ],
+    "page": "https://polyhaven.com/a/red_brick",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "width_mm": 1400,
+    "height_mm": 1400,
+    "sha256": "6dea3a2b5a3185ff48d299d182c405a9f787129d79677792db6de4afd81c47f6",
+    "size": 766044,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_brick/red_brick_diff_1k.jpg",
+    "md5": "269e69449755abd1ede473e634b670e7"
+  },
+  {
+    "id": "beige_wall_001",
+    "author": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "page": "https://polyhaven.com/a/beige_wall_001",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "width_mm": 3000,
+    "height_mm": 3000,
+    "sha256": "72104704d0b9bd3713c5f6238971252b63eccf6e61263059c674caa8f3d0fa6d",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_diff_1k.jpg",
+    "size": 33074,
+    "md5": "a99610d7d72ec6fb20ae991ad69b3eb7"
+  },
+  {
+    "id": "square_concrete_pavers",
+    "author": [
+      "Amal Kumar"
+    ],
+    "page": "https://polyhaven.com/a/square_concrete_pavers",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "width_mm": 1800,
+    "height_mm": 1800,
+    "sha256": "3b28251fd35ede8efccb13f16aa797b1a3e399f7ad9448444b1f02370af1a3f0",
+    "size": 787817,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/square_concrete_pavers/square_concrete_pavers_diff_1k.jpg",
+    "md5": "8bac51f720962209cd9ac7dcabf791f8"
+  },
+  {
+    "id": "rectangular_facade_tiles",
+    "author": [
+      "Charlotte Baglioni"
+    ],
+    "page": "https://polyhaven.com/a/rectangular_facade_tiles",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "width_mm": 2000,
+    "height_mm": 2000,
+    "sha256": "583eafdfc03da4a74509ba545c5ea808c8bdc6e883763a804fcbe859c120afb9",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rectangular_facade_tiles/rectangular_facade_tiles_diff_1k.jpg",
+    "md5": "9a4d89351d69057e43ccbed08db9ec01",
+    "size": 528739
+  },
+  {
+    "id": "clay_roof_tiles_02",
+    "author": [
+      "Amal Kumar"
+    ],
+    "page": "https://polyhaven.com/a/clay_roof_tiles_02",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "width_mm": 2500,
+    "height_mm": 2500,
+    "sha256": "227a062b38b170e02c27eaa513dae45dc8bc893a62cbd8d0c08e2c32b381fc25",
+    "size": 903929,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/clay_roof_tiles_02/clay_roof_tiles_02_diff_1k.jpg",
+    "md5": "43c45fa3ac4c68ffb28aa813cec32608"
+  }
+]

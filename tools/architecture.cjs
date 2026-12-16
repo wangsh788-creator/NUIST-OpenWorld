@@ -1,9 +1,10 @@
-// Parametric facade atlas. Each elevation has 4 independent bays x 3 storeys.
+// This canvas owns city.jpg only. Campus atlases share a UV layout with
+// tools/facade_skin.py. Rebuild those with python -B tools/facade_textures.py.
 // Run in a blank local canvas as part of the build, no network at runtime.
 const fs=require('fs'), path=require('path');
 const root=path.join(__dirname,'..'),{chromium}=require(path.join(root,'.work','tools','node_modules','playwright-core'));
 (async()=>{const b=await chromium.launch({channel:'msedge',headless:true});
-try{const page=await b.newPage();for(const key of ['dorm','college','office','city']){
+try{const page=await b.newPage();for(const key of ['city']){
 const data=await page.evaluate(key=>{
 const c=document.createElement('canvas');c.width=1536;c.height=1152;const g=c.getContext('2d');
 let seed=219;function rand(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}

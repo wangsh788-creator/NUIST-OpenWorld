@@ -29,3 +29,12 @@ void ANingliuMode::SelectPhoto(int Which){
     const FString path=PhotoDirectory()/FPaths::GetCleanFilename(AlbumFiles[AlbumIndex]);
     if(IFileManager::Get().FileSize(*path)>0)PersonalPhoto=FImageUtils::ImportFileAsTexture2D(path);
 }
+
+// This journey's group picture only, never a photograph from another save.
+// The illustrated cover also works offline after a photo is moved or deleted.
+void ANingliuMode::PrepareIssuePhoto(){
+    if(PrintPhoto||IssuePhoto.IsEmpty()||!StoryLive()||InFinale())return;
+    const FString path=PhotoDirectory()/FPaths::GetCleanFilename(IssuePhoto);
+    const int64 bytes=IFileManager::Get().FileSize(*path);
+    if(bytes>0&&bytes<128LL*1024*1024)PrintPhoto=FImageUtils::ImportFileAsTexture2D(path);
+}

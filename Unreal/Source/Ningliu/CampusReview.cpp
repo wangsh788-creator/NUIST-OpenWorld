@@ -14,7 +14,7 @@
 #include "BreakReview.inl"
 
 // Offscreen QA uses the same player, vehicle and train transitions. It never writes a story slot.
-void ANingliuMode::SetTestShot(const FString& Shot){
+void ANingliuMode::SetTestShot(const FString& Shot,bool bStageOverlay){
     Scenario=Shot;Person=FNLStudent{};bHasSave=false;bGuide=true;
     bPausedStory=false;Zoom=1;RailPan=0;RailPitch=.044;Weather=0;WeatherMode=0;
     Start(false);
@@ -35,7 +35,30 @@ void ANingliuMode::SetTestShot(const FString& Shot){
 #include "CompanionShots.inl"
 #include "ContactShots.inl"
 #include "ObservationShots.inl"
+#include "HandbookShots.inl"
 #include "PostureShots.inl"
+#include "TraversalShots.inl"
+#include "CommonsShots.inl"
+    if(Shot==TEXT("issuepost")){
+        SetTestShot(TEXT("shutter"));Scenario=Shot;return;
+    }
+    if(Shot==TEXT("commonsmap")||Shot==TEXT("commonsmapwest")){
+        const int central=Shot==TEXT("commonsmap")?nl::interiorCount+1:nl::planSites-1;
+        const auto anchor=nl::teachingSite(central).outside();
+        SendTo(anchor.p,anchor.ang,anchor.h);Open(ENLPage::Map);
+        MapCenter=anchor.p;MapSize=530.;ToastTime=0.;return;
+    }
+    if(Shot.StartsWith(TEXT("radarview"))){
+        const bool nearShot=Shot.Contains(TEXT("near"));
+        const nl::V eye=nearShot?nl::V{-1600.145,103.402}:nl::V{-1640.526,81.783};
+        const nl::V aim=nearShot?nl::V{-1538.372,205.838}:nl::V{-1539.938,209.086};
+        EnableFreedom();FreeWarp({eye,nearShot?20.:7.,(aim-eye).yaw()},-1,true);bFirst=true;
+        Sim->skytime=Shot.Contains(TEXT("dusk"))?1096.:Shot.Contains(TEXT("day"))?778.:1167.;
+        WeatherMode=2;Weather=TargetWeather=.39;bBreakFraming=true;CaptureFov=nearShot?47.:35.;
+        BreakEye=FNLScene::World(eye,nearShot?20.:7.);BreakAim=FNLScene::World(aim,nearShot?53.:56.);
+        ToastTime=0.;return;
+    }
+#include "StoryShots.inl"
 #include "TravelShots06.inl"
 #include "MingdeShots.inl"
 #include "LibraryShots.inl"
@@ -424,7 +447,7 @@ void ANingliuMode::SetTestShot(const FString& Shot){
         if(Shot==TEXT("flowers"))ViewPitch=.065;
     }
     else if(Shot==TEXT("admin")){SendTo({-1372.91,302.394},-.165806,.06);ViewPitch=.097;bFirst=true;}
-    else if(Shot==TEXT("bloom")){SendTo({-1381,297},-1.43966,.06);ViewPitch=.124;bFirst=true;}
+    else if(Shot==TEXT("bloom")){SendTo({-2329.683,469.419},1.4263,.06);ViewPitch=.086;bFirst=true;}
     else if(Shot==TEXT("north")||Shot==TEXT("northday")||Shot==TEXT("sunset")){
         SendTo({-1482.,129.},-2.566,.06);bFirst=true;ViewPitch=.455;
         Sim->skytime=Shot==TEXT("north")?1180:Shot==TEXT("sunset")?1100:880;
@@ -496,7 +519,7 @@ void ANingliuMode::SetTestShot(const FString& Shot){
         if(Shot==TEXT("dusk"))Sim->skytime=1088;
         if(Shot==TEXT("rain"))Weather=1.;
         if(Shot==TEXT("map")){Open(ENLPage::Map);MapCenter={-1940,330};MapSize=2460.;}
-        if(Shot==TEXT("help"))Open(ENLPage::Help);
+        if(Shot==TEXT("help")&&!bStageOverlay)Act(2);
         if(Shot==TEXT("pause"))Open(ENLPage::Pause);
         if(Shot==TEXT("phone"))Open(ENLPage::Phone);
         if(Shot==TEXT("album")){Open(ENLPage::Album);SelectPhoto(AlbumFiles.Num()+3);}
@@ -529,7 +552,10 @@ void ANingliuMode::AutomatedTest(){
     if(!TestFrame){
         FString Which=TestShots[TestIndex].ToLower();
         bool Clean=Which.RemoveFromEnd(TEXT("-clean"));
-        SetTestShot(Which);
+        VerificationSlots.Reset();
+        if(Which==TEXT("shutter")||Which==TEXT("issuepost"))
+            VerificationSlots=TestDir/TEXT("TemporarySaves")/FGuid::NewGuid().ToString(EGuidFormats::Digits);
+        SetTestShot(Which,true);
         if(Clean)bHUD=false;
         DeltaFrame=.0167;
     }
@@ -550,10 +576,43 @@ void ANingliuMode::AutomatedTest(){
         }
         if(TestFrame<22)return;
     }
+    if(Scenario==TEXT("issuepost")){
+        if(TestFrame==12){Capture();return;}
+        if(TestFrame<14||bPhotoDelay)return;
+        if(Page==ENLPage::Play){
+            if(PhotoCount!=1||QuestStep!=3||IssuePhoto.IsEmpty()){
+                UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD missing print photograph"));return;
+            }
+            Edition.choose(0);Edition.choose(2);Edition.choose(1);Edition.choose(1);Edition.wake(0);
+            Edition.gather({true,8,{540,5,34,239,0,4},{639,0,22,224,972,7}});
+            Edition.choose(Edition.correct());Edition.choose(Edition.correct());Edition.choose(2);Edition.handOut(1023);
+            if(!LoadText(SaveText())||!Edition.done()){
+                UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD missing first edition"));return;
+            }
+            StoryAction(1700);TestFrame=14;return;
+        }
+        if(ViewingIssue()&&PhotoCount==1){
+            if(TestFrame<26)return;
+            if(!PrintPhoto)UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD photo not decoded on press"));
+            StoryAction(1714);return;
+        }
+        if(ViewingIssue()){
+            if(PhotoCount!=2||!PhotoProblem.IsEmpty()||!PhotoFile.EndsWith(TEXT("-issue.png"))){
+                UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD failed to save edition"));return;
+            }
+            Open(ENLPage::Album);
+            if(!PersonalPhoto||AlbumFiles.IsEmpty()||!AlbumFiles[0].EndsWith(TEXT("-issue.png"))){
+                UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD failed to read edition"));
+            }else{
+                UE_LOG(LogTemp,Display,TEXT("N219 VERIFY printed actual group photograph and reopened newspaper"));
+            }
+            TestFrame=17;return;
+        }
+    }
     if(Scenario==TEXT("shutter")){
         if(TestFrame==12){Capture();return;}
         if(TestFrame<14||bPhotoDelay)return;
-        if(PhotoCount!=1||QuestStep!=3||Page!=ENLPage::Play||Journal.entry(nl::Footprint::GroupPhoto).visits!=1)
+        if(!HasSavedJourney()||PhotoCount!=1||QuestStep!=3||Page!=ENLPage::Play||Journal.entry(nl::Footprint::GroupPhoto).visits!=1)
             UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD shutter photos=%d quest=%d"),PhotoCount,QuestStep);
     }
     int32 Hold=23;
@@ -563,6 +622,15 @@ void ANingliuMode::AutomatedTest(){
         const bool settled=Scene.Climate.Settled(Seconds);
         if(!settled&&TestFrame<240)return;
         if(!settled)UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD weather did not settle for %s"),*Scenario);
+        const bool showGuide=Scenario.StartsWith(TEXT("manual"))||Scenario==TEXT("help")||
+            Scenario==TEXT("pose06help")||Scenario==TEXT("pose06helpmore");
+        if(showGuide&&Page!=ENLPage::Help){
+            Act(2);
+            if(Scenario==TEXT("manualaway"))Act(94);
+            if(Scenario==TEXT("pose06helpmore"))Act(92);
+            if(Page==ENLPage::Help)return; // Draw the overlay before capturing.
+            UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD F1 did not open for %s"),*Scenario);
+        }
         if(Scenario.StartsWith(TEXT("sky"))){
             auto& air=Scene.Climate;
             UE_LOG(LogTemp,Display,TEXT("N219 SKY SHOT %s clock %.2f req %.2f sec %.2f transition %.2f duration %.2f mix %.2f wet %.2f live=%d working=%d ready=%d"),

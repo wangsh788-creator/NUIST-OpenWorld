@@ -1,6 +1,6 @@
 # Local build helpers. Redirect heavy caches for this process only.
 param(
- [ValidateSet('env','build','materials','cook','package','run','smoke','audio','breakfilm','editor')][string]$Task='build',
+ [ValidateSet('env','build','materials','cook','package','run','smoke','audio','breakfilm','trailer','editor')][string]$Task='build',
  [string]$EngineDir=$env:NINGLIU_UE_DIR, [string]$Extra="", [ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$Tag="dev",
  [switch]$SeparateArchive
 )
@@ -72,7 +72,7 @@ function Invoke-NingliuEditorTask {
  $stdout=Join-Path $logs "$Label-$Tag-console.log"
  $stderr=Join-Path $logs "$Label-$Tag-stderr.log"
  $argsText='"'+$AssetFile+'" '+$Arguments+' -unattended -NoSplash -NoCrashDialog -NoSound -NoLoadingScreen -NoLiveCoding -NoP4 -NoAnalytics -NoSendReports -stdout -FullStdOutLogOutput -abslog="'+$log+'" '+$Extra
- if($Label -in @('audio','breakfilm')){$argsText=$argsText.Replace(' -NoSound ',' -DeterministicAudio ')}
+ if($Label -in @('audio','breakfilm','trailer')){$argsText=$argsText.Replace(' -NoSound ',' -DeterministicAudio ')}
  $proc=Start-Process -FilePath $editor -ArgumentList $argsText -WorkingDirectory $root -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
  Write-Output "Launched $Label PID $($proc.Id)  $log"
  $proc.WaitForExit()
@@ -86,6 +86,7 @@ switch($Task){
    if($LASTEXITCODE -ne 0){throw "UBT failed ($LASTEXITCODE)"}
  }
  'materials'{Invoke-NingliuEditorTask $proj ('-run=pythonscript -script="'+$root+'\tools\ue_materials.py" -nullrhi') 'materials'}
+ 'trailer'{Invoke-NingliuEditorTask $proj ('-game -RenderOffscreen -ResX=1920 -ResY=1080 -windowed -NingTest -NingFilm -NingTrailer -UseFixedTimeStep -FPS=30 -NoVSync -NoScreenMessages -ForceRes -NingDir="'+$work+'\trailer-'+$Tag+'"') 'trailer'}
  'breakfilm'{Invoke-NingliuEditorTask $proj ('-game -RenderOffscreen -ResX=1920 -ResY=1080 -windowed -NingTest -NingFilm -NingBreakFilm -UseFixedTimeStep -FPS=30 -NoVSync -NoScreenMessages -ForceRes -NingDir="'+$work+'\breakfilm-'+$Tag+'"') 'breakfilm'}
  'audio'{Invoke-NingliuEditorTask $proj ('-game -RenderOffscreen -ResX=896 -ResY=504 -windowed -NingTest -NingAudioCheck -UseFixedTimeStep -FPS=30 -NoScreenMessages -ForceRes -NingDir="'+$work+'\audio-'+$Tag+'"') 'audio'}
  'smoke'{Invoke-NingliuEditorTask $proj '-game -RenderOffscreen -ResX=1440 -ResY=900 -windowed -NingTest -NoScreenMessages -ForceRes' 'smoke'}

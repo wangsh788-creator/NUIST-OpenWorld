@@ -30,6 +30,26 @@ struct Session{
         require(!temp.decode(before+" x",sim)&&temp.encode()==before,"extra data rolls back");
     }
 };
+// Shared rentals must not start on the surveyed approach to the underpass.
+// The same street is followed on foot between the dorms and the group photo.
+void underpassApproach(const City& city){
+    constexpr V west{-1946.14,230.48},east{-1873.81,218.40};
+    for(bool outward:{true,false})for(bool drive:{true,false}){
+        Session s(city);auto& sim=s.sim;
+        const V start=outward?west:east,goal=outward?east:west;
+        const V along=(goal-start).unit();
+        sim.place(start,along.yaw(),city.ground(start).h);
+        if(drive){sim.cars[0].pose=sim.player;sim.driving=0;}
+        Commands input;input.view=along.yaw();input.throttle=1.;input.sprint=true;
+        input.speedLimit=12.;
+        bool hit=false;
+        for(int n=0;n<60*16&&(goal-sim.focus().p).dot(along)>.45;++n){
+            s.step(1./60.,input);
+            hit|=sim.contact.kind==ImpactKind::Vehicle;
+        }
+        require(!hit&&(goal-sim.focus().p).len()<.55,drive?"sedan underpass approach":"walk to group photo");
+    }
+}
 void fleetTests(const City& map){
     Session s(map);auto& f=s.fleet;auto& r=s.sim;
     require(f.count(false)==50&&f.count(true)==0&&r.cars.size()==58,"50 shared, 1 own");
@@ -389,7 +409,7 @@ int main(){
     std::ifstream in("Unreal/Content/Campus/assets/routes.dat",std::ios::binary);
     std::vector<uint8_t> data((std::istreambuf_iterator<char>(in)),{});
     City town;if(!town.load(data.data(),data.size()))return 2;
-    fleetTests(town);targeting(town);neighbours(town);autoTow(town);
+    underpassApproach(town);fleetTests(town);targeting(town);neighbours(town);autoTow(town);
     sustainedRentals(town,{-1174.4,459.1},.2,0);
     sustainedRentals(town,{-2373.1,465.7},1./30.,0x983817a1u);
     for(double dt:{.2,.1,1./30.,1./60.,1./144.}){returnToCampus(town,dt);swim(town,dt);}

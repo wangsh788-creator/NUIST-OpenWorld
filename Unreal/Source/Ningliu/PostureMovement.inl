@@ -7,7 +7,7 @@ bool Run::postureFits(const Pose& at,int mode,bool rising)const{
     const V dir=front(at.ang),side=right(at.ang);
     return postureFootprint(mode,radius,[&](double along,double across){
         const V p=at.p+dir*along+side*across;
-        const auto floor=city->ground(p,at.h,.43);
+        const auto floor=city->footing(p,at.h,.43);
         if(floor.wet||std::abs(floor.h-at.h)>(mode==2||mode==4?.135:.40))return false;
         const double base=std::max(at.h,floor.h);
         V test=p;
@@ -22,7 +22,7 @@ bool Run::postureFits(const Pose& at,int mode,bool rising)const{
     },rising);
 }
 PostureAccess Run::canPosture(int mode)const{
-    if(mode<0||mode>7||driving>=0||!onFloor||inWater)return PostureAccess::Busy;
+    if(mode<0||mode>7||driving>=0||!onFloor||inWater||traversal.active())return PostureAccess::Busy;
     if(posture.active()&&lowPosture(posture.mode())&&!postureFits(player,posture.mode(),true))
         return PostureAccess::NoHeadroom;
     if(mode&&!postureFits(player,mode,true))return PostureAccess::NoSpace;
@@ -47,6 +47,7 @@ bool Run::finishPosture(){
     return true;
 }
 Pose Run::getSafeSavePose()const{
+    if(traversal.active()||traversal.armed)return traversal.safePose();
     // Keep the ordinary pose schema and avoid spawning upright under a beam.
     return posture.mobile()&&!postureFits(player,0)?standingAnchor:player;
 }

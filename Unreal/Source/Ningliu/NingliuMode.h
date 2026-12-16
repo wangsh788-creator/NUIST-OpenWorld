@@ -22,11 +22,13 @@
 #include "TrackTrial.h"
 #include "FieldSportsView.h"
 #include "CampusLessons.h"
+#include "CampusStory.h"
 #include "SoundClock.h"
 #include "BagSession.h"
 #include "PostureMenu.h"
 #include "ContactSession.h"
 #include "ObservationSession.h"
+#include "CampusHandbook.h"
 #include "CampusPortrait.h"
 #include "CampusBusLook.h"
 #include "CampusBusUI.h"
@@ -37,7 +39,7 @@ class SEditableTextBox;
 class SWidget;
 class ANingliuMode;
 struct FNLHotspot { FVector2D Pos,Size;int Value=0; };
-enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory,Journal,Lesson,Bag,Repairs,Postures,Contacts,Observation };
+enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory,Journal,Lesson,Bag,Repairs,Postures,Contacts,Observation,Story };
 struct FNLStudent {
     FString Name=TEXT("林小满");
     int Gender=0,Jacket=0,Hair=0,Pants=0,Bag=0,College=0;
@@ -125,6 +127,7 @@ public:
     void BreakShot(const FString& Which);
     bool bBreakFraming=false;
     FVector BreakEye{},BreakAim{};
+    double CaptureFov=66.;
     TUniquePtr<nl::Run> Sim;
     TUniquePtr<nl::S8> Train;
     TUniquePtr<nl::CampusLife> Life;
@@ -191,6 +194,25 @@ public:
     FString Status,Toast,QuestLine,PhotoFile,Scenario,TestDir;
     FNLGoal Goal,Pin,AfterParking;
     nl::ParkRide Transfer;
+    nl::story::Issue Edition;
+    int Tray=-1,StoryPanel=0,StoryCursor=0,HistoryPage=0;
+    bool bStoryMistake=false;
+    bool StoryLive()const{return bGameStarted&&!bSandbox&&QuestStep>=3;}
+    bool InFinale()const{return Page==ENLPage::Story&&StoryPanel==3;}
+    int StorySite()const;
+    FNLGoal StoryGoal()const;
+    FString StoryTask()const;
+    FString StoryLabel()const;
+    FString StoryChoice(int Index)const;
+    int StoryOptions()const;
+    void StoryAction(int Code);
+    void StoryDone(bool announce=true);
+    bool StoryGather();
+    void StoryTick();
+    void StoryPrompt(int Choice=0);
+    void PlayFinale(bool replay);
+    FString SocialHint()const;
+    void SocialAction(int Code);
     nl::CampusJournal Journal;
     nl::TrackTrial Track;
     nl::sports::Match Sports;
@@ -251,6 +273,9 @@ public:
     FString PhotoDirectory()const;
     void SelectPhoto(int Which);
     void RefreshAlbum();
+    FString IssuePhoto;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> PrintPhoto;
+    void PrepareIssuePhoto();
     int32 Hover=-1;
     TSharedPtr<SEditableTextBox> TextEntry;
     TSharedPtr<SWidget> NameOverlay;
@@ -268,6 +293,10 @@ public:
     void ApplyLook();
     void Start(bool bSkip);
     void Open(ENLPage NewPage);
+    nl::handbook::Bookmark<ENLPage> Handbook;
+    nl::handbook::Focus ManualFocus()const;
+    void ManualAction(int Code);
+    void MenuPointer();
     void Note(FString Text,double Duration=3.);
     void Interact();
     bool TapFare();
@@ -291,6 +320,7 @@ public:
     void NewCar(int Type);
     enum class EPhotoFinish : uint8 { Poll,Cancel,SkipImage };
     FString PhotoProblem,PhotoPending;
+    bool ViewingIssue()const{return Page==ENLPage::Story&&StoryPanel==2&&Edition.done()&&StoryLive();}
     bool CanSkipPhoto()const{
         return Page==ENLPage::Photo&&!bPhotoDelay&&!PhotoProblem.IsEmpty()&&bPausedStory&&QuestStep<3&&CanMeetFriends();
     }
@@ -318,12 +348,13 @@ public:
     int32 FilmFrame=0;
     static constexpr int FilmRate=30;
     void FilmTest();
-    bool bBreakFilm=false;
+    bool bBreakFilm=false,bTrailer=false;
+    void TrailerFilm();
     nl::V FilmSurface{},FilmNormal{};
     void BreakFilm();
     void AutomatedTest();
     void LocationShot(const FString& Shot);
-    void SetTestShot(const FString& Shot);
+    void SetTestShot(const FString& Shot,bool bStageOverlay=false);
     bool BeginImpact(int Vehicle,nl::ImpactKind Kind,int Sample=0,double Lead=1.8,double Sweep=0.);
     void ImpactShot(const FString& Shot);
     void ToggleScreen();

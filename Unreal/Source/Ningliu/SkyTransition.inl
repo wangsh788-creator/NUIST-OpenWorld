@@ -30,10 +30,30 @@ void FNLClimate::Sky(FNLScene& Scene,nl::V At,double Time,double Rain,double Clo
         Transition=Seconds-weight*Duration;
     }
     const bool complete=weight>.999||!Front||jump;
-    if(complete&&Work.IsValid()&&Work.IsReady()){
+    const auto paint=[&](){
+        Fast=jump||changing;
+        RequestedTime=Time;RequestedRain=Rain;RequestedPoint=At;RequestedClock=Clock;
+        auto next=MakeShared<FNLSkyImage,ESPMode::ThreadSafe>(At,Movement.clouds,Time,Rain,Clock);
+        if(Front)next->Clouds=Front->Clouds;
+        Work=Async(EAsyncExecution::ThreadPool,[next]() -> FSkyPtr {
+            if(!next->Clouds)next->Clouds=MakeShared<nl::weather::Atlas,ESPMode::ThreadSafe>();
+            next->Frame.paint(*next->Clouds);
+            return next;
+        });
+    };
+    const bool cut=SnapNext;
+    SnapNext=false;
+    if(cut){
+        // Only the deterministic recorder may wait here. Render the actual
+        // weather of this shot, never a worker result from the previous shot.
+        if(Work.IsValid())(void)Work.Consume();
+        paint();
+        Fast=false;
+    }
+    if(cut||(complete&&Work.IsValid()&&Work.IsReady())){
         const auto next=Work.Consume();
         // Drop an obsolete background job after a time, map or save jump.
-        if(!jump){
+        if(cut||!jump){
             const auto& image=next->Frame;
             if(!Front){
                 for(int i=0;i<2;++i){
@@ -59,8 +79,8 @@ void FNLClimate::Sky(FNLScene& Scene,nl::V At,double Time,double Rain,double Clo
                 Textures[Target]->UpdateTextureRegions(0,1,&next->Area,image.width*4,4,
                     reinterpret_cast<uint8*>(next->Frame.data.data()),
                     [hold=next](uint8*,const FUpdateTextureRegion2D*){(void)hold;});
-                Transition=Seconds;
                 Duration=Fast?.15:period;
+                Transition=cut?Seconds-Duration:Seconds;
             }
             Front=next;
             Scene.SkyMat->SetScalarParameterValue(TEXT("Brightness"),float(1.17+.47*image.air.solar-.24*image.air.storm));
@@ -74,15 +94,5 @@ void FNLClimate::Sky(FNLScene& Scene,nl::V At,double Time,double Rain,double Clo
             Scene.SkyMat->SetScalarParameterValue(TEXT("Dusk"),float(blend));
         }
     }
-    if(!Work.IsValid()&&(!Front||jump||changing||Clock-RequestedClock>=period)){
-        Fast=jump||changing;
-        RequestedTime=Time;RequestedRain=Rain;RequestedPoint=At;RequestedClock=Clock;
-        auto next=MakeShared<FNLSkyImage,ESPMode::ThreadSafe>(At,Movement.clouds,Time,Rain,Clock);
-        if(Front)next->Clouds=Front->Clouds;
-        Work=Async(EAsyncExecution::ThreadPool,[next]() -> FSkyPtr {
-            if(!next->Clouds)next->Clouds=MakeShared<nl::weather::Atlas,ESPMode::ThreadSafe>();
-            next->Frame.paint(*next->Clouds);
-            return next;
-        });
-    }
+    if(!cut&&!Work.IsValid()&&(!Front||jump||changing||Clock-RequestedClock>=period))paint();
 }

@@ -126,6 +126,7 @@ void notice(Geometry& g,double x,double y,int direction,int panel,double width=2
     g.art(panel,x,y+sign*.064,z,width,depth,direction);
 }
 void panels(Geometry& g,const nl::TeachingPlan& p,const nl::StudyRoom& r){
+    studyMesh::panels(g,p,r);
     if(r.kind==nl::RoomUse::Lounge||r.kind==nl::RoomUse::Forum)return;
     const int s=r.side(),dir=s>0?2:0;
     passage(g,p,r,r.door,1.608,false);
@@ -135,7 +136,7 @@ void panels(Geometry& g,const nl::TeachingPlan& p,const nl::StudyRoom& r){
         const double mid=r.a+r.width()*.565;
         const int index=(r.id+p.site+p.level)%3;
         if(!index)notice(g,mid,y,dir,24+p.site,2.17);
-        else if(index==1)notice(g,mid,y,dir,30+p.site,2.49);
+        else if(index==1)studyMesh::wall(g,(studyMesh::lesson(p,r)+4)%8,mid,r.gallery(),-s,2.42);
         else for(int j=-1;j<=1;++j){
             double x=mid+j*.855;
             g.box(x,y,.975,.727,.042,1.128,g.theme.base);

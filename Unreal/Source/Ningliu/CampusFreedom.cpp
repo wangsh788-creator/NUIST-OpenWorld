@@ -1,6 +1,14 @@
 #include "NingliuMode.h"
 
 void ANingliuMode::EnableFreedom(){
+    if(Sim->traversal.active()||Sim->traversal.armed){
+        const auto safe=Sim->traversal.safePose();
+        Sim->traversal.reset();Sim->player=safe;Sim->walking={};Sim->lift=Sim->motion=0.;Sim->onFloor=true;
+        if(School.active()){
+            School.pos=School.building().local(safe.p);School.facing=safe.ang;
+            School.speed=0.;School.smoothHeight=safe.h;School.sync(*Sim);
+        }
+    }
     ResetContactUI();
     FieldUI.reset();
     if(Sim->posture.active()){

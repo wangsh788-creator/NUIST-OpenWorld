@@ -8,9 +8,12 @@ struct BikeLot { V centre; double yaw; };
 // The centres belong to the game map. Extra space in front of each row
 // lets someone walk up to any lock and manoeuvre a bike out.
 constexpr BikeLot lots[]={
-    {{-1339.02,390.09},-.13},{{-1368.,390.6},-.13},{{-1141.5,139.4},-1.32},
+    // Both entrance rows face along the road, away from the canal. Riders
+    // otherwise leave returned rentals across the narrow promenade.
+    {{-1339.02,390.09},1.441},{{-1368.,390.6},-1.701},{{-1141.5,139.4},-1.32},
     {{-1226,29},1.51},{{-1394,291.5},3.0},{{-1543.,265.3},-.15},
-    {{-1782.,39},-.31},{{-1894.5,221.7},-1.58},{{-1938.2,304.2},.08},
+    // Park parallel to the south verge, clear of the underpass approach.
+    {{-1782.,39},-.31},{{-1893.12,230.1},-1.7363},{{-1938.2,304.2},.08},
     {{-2361,438},1.41},{{-2158,455},-.03},{{-2588,545},1.30},
     {{-2735,683},-2.12},{{-2866,655},-.20},{{-2317.,695.5},1.53},
     {{-3038.2,322.4},-.52}

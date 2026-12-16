@@ -69,7 +69,7 @@ struct FNLClimate {
     nl::V RequestedPoint{};
     double RequestedClock=-1.,RequestedTime=-1.,RequestedRain=-1.,Transition=0.,Duration=.5,PreviousBlend=-1.;
     int Target=0;
-    bool Fast=false;
+    bool Fast=false,SnapNext=false;
     bool Settled(double)const;
     void Sky(FNLScene&,nl::V,double,double,double,double,int);
 };
@@ -112,6 +112,18 @@ int main(){
         okAt(layer.Settled(.30));
         okAt(layer.Front->Frame.minutes==360&&layer.Front->Frame.rain==0.);
         okAt(scene.textures.size()==2);
+    }
+    // A cut from a lit dining hall to the gym and from the paper to the
+    // tower must start at night, including when a prior job is still queued.
+    for(double time:{1067.,1207.,1049.,1131.,1131.62,1132.20}){
+        const double seconds=2.+time/300.;
+        layer.SnapNext=true;
+        frame(time,.29,.0,seconds);
+        okAt(!layer.SnapNext&&!layer.Work.IsValid()&&layer.Settled(seconds));
+        okAt(layer.Front->Frame.minutes==time&&layer.Front->Frame.rain==.29);
+        okAt(std::abs(scene.mat.fade-layer.Target)<1.e-6&&scene.textures.size()==2);
+        frame(time,.29,1.,seconds+.02);
+        okAt(layer.Work.IsValid());
     }
     std::cout<<checks<<" sky scheduling, old job discard, pause and transition checks passed\n";
 }

@@ -1,4 +1,5 @@
 #include "NingliuScene.h"
+#include "RideMotion.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -33,12 +34,19 @@ FNLRig FNLScene::Rig(const FString& Name,bool bPaintable){
     for(const auto& Part:Model.Parts){
         UStaticMeshComponent* C=NewObject<UStaticMeshComponent>(Host);
         C->SetupAttachment(Ensure(Part.Group));C->SetStaticMesh(Part.Mesh);
+        if(Part.Group==TEXT("head")&&Part.Kind==TEXT("features")){
+            R.Performance.Source=Model.Portrait;R.Performance.Original=C;
+        }
+        if(Part.Cabin)R.Glazing.Add(FNLRig::FGlazing{C,Part.Mesh,Part.Cabin});
         if(Part.PhotoHand){R.HandPart=C;R.RelaxedHand=Part.Mesh;R.PhotoHand=Part.PhotoHand;}
         C->SetCanEverAffectNavigation(false);C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         C->SetGenerateOverlapEvents(false);C->SetCastShadow(Part.Kind!=TEXT("glass")&&Part.Kind!=TEXT("glow"));
         if(bPaintable&&!Part.Paint.IsEmpty()&&Part.Paint!=TEXT("glass")&&Part.Paint!=TEXT("glow")&&Part.Paint!=TEXT("metal")){
             UMaterialInstanceDynamic*& A=R.Tints.FindOrAdd(Part.Paint);
-            if(!A)A=Material(Part.Kind,true);
+            if(!A){
+                const bool skin=Part.Paint==TEXT("skin")&&Model.Portrait&&Model.Portrait->ready();
+                A=Material(skin?FString(TEXT("portraitskin")):Part.Kind,true);
+            }
             C->SetMaterial(0,A);
         }
         C->RegisterComponent();
@@ -51,6 +59,15 @@ FNLRig FNLScene::Rig(const FString& Name,bool bPaintable){
 }
 void FNLRig::Show(bool v){
     if(Root&&Root->IsVisible()!=v)Root->SetVisibility(v,true);
+}
+void FNLRig::Occupy(bool bDriver){
+    if(bOccupied==bDriver||!HasCabin())return;
+    bOccupied=bDriver;
+    for(const auto& Part:Glazing){
+        auto* Tint=Part.Component->GetMaterial(0);
+        Part.Component->SetStaticMesh(bDriver?Part.Driven:Part.Parked);
+        Part.Component->SetMaterial(0,Tint);
+    }
 }
 void FNLRig::Bone(const FString& Part,double Pitch,double Roll,double Yaw){
     if(auto** A=Bones.Find(Part))(*A)->SetRelativeRotation(FRotator(FMath::RadiansToDegrees(Pitch),FMath::RadiansToDegrees(Yaw),FMath::RadiansToDegrees(Roll)));
@@ -138,17 +155,24 @@ void FNLRig::Reach(int Side,FVector Target,FVector Pole){
     Upper->SetRelativeRotation(Parent.GetRotation().Inverse()*UpperAim);
     Fore->SetRelativeRotation(FQuat::FindBetweenNormals(Palm.GetSafeNormal(),LowerAim.GetSafeNormal()));
 }
-void FNLRig::Wheels(double Spin,double Steering,bool bBrake,bool bLights){
+void FNLRig::Wheels(double Spin,double Steering,bool bBrake,bool bLights,const nl::ride::Axles* Drive){
     // The tilted steering axis runs through the front hub. Fork, controls,
     // basket and brake turn together. Wheel spin is relative to the fork.
     if(auto** Bar=Bones.Find(TEXT("steering"))){
         const FVector Axis=(Pivots.FindRef(TEXT("steering"))-Pivots.FindRef(TEXT("wheelF"))).GetSafeNormal();
         (*Bar)->SetRelativeRotation(FQuat(Axis,Steering));
     }
-    for(auto& Pair:Bones)if(Pair.Key.StartsWith(TEXT("wheel")))
-        Bone(Pair.Key,-Spin,0,Pair.Key.Len()>6&&Pair.Key.StartsWith(TEXT("wheelF"))?Steering:0);
+    for(auto& Pair:Bones)if(Pair.Key.StartsWith(TEXT("wheel"))){
+        if(Pair.Key.Len()!=7){Bone(Pair.Key,-Spin);continue;}
+        const bool front=Pair.Key[5]=='F',right=Pair.Key[6]=='R';
+        const bool bus=Asset==TEXT("bus")||Asset==TEXT("eastLoop");
+        const double yaw=front?nl::ride::lock(bus,Steering,right?1:-1):0.;
+        const double phase=Spin+(Drive?Drive->extra[front?0:1][right?1:0]:0.);
+        Bone(Pair.Key,-phase,0.,yaw);
+    }
     if(auto** A=Tints.Find(TEXT("headlight")))(*A)->SetScalarParameterValue(TEXT("Emit"),bLights?5.f:.14f);
     if(auto** A=Tints.Find(TEXT("brake")))(*A)->SetScalarParameterValue(TEXT("Emit"),bBrake?5.f:bLights?1.15f:.05f);
+    if(auto** A=Tints.Find(TEXT("reverse")))(*A)->SetScalarParameterValue(TEXT("Emit"),Drive&&Drive->reverse?5.4f:.025f);
 }
 void FNLRig::Doors(double Open,bool bCab){
     TogglePart(TEXT("cab"),bCab);
@@ -211,3 +235,5 @@ void FNLRig::Swim(const nl::Pose& At,double Step,double Speed,double Time){
 }
 
 #include "AvatarPose.inl"
+#include "CampusPerformance.inl"
+#include "VaultRig.inl"

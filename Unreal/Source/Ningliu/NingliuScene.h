@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "UObject/StrongObjectPtr.h"
 #include "CampusSim.h"
+#include "CampusPerformance.h"
 #include "CampusClimate.h"
 #include "BreakVisual.h"
 #include "BreakAudio.h"
@@ -23,16 +24,28 @@ class ASpotLight;
 class UProceduralMeshComponent;
 class UMaterialInterface;
 class UInstancedStaticMeshComponent;
+namespace nl::ride { struct Axles; }
 struct FNLPart {
     FString Group, Paint, Kind;
     UStaticMesh* Mesh=nullptr;
     UStaticMesh* PhotoHand=nullptr;
+    UStaticMesh* Cabin=nullptr;
     FVector Pivot=FVector::ZeroVector;
 };
 struct FNLModel {
     TArray<FNLPart> Parts;
+    TSharedPtr<nl::portrait::Portrait> Portrait;
 };
 struct FNLRig {
+    FNLPerformance Performance;
+    struct FGlazing {
+        UStaticMeshComponent* Component;
+        UStaticMesh *Parked,*Driven;
+    };
+    TArray<FGlazing> Glazing;
+    bool bOccupied=false;
+    bool HasCabin()const{return Glazing.Num()==(Asset==TEXT("bus")?1:2);}
+    void Occupy(bool bDriver);
     USceneComponent* Root=nullptr;
     TMap<FString,USceneComponent*> Bones;
     TMap<FString,FVector> Pivots;
@@ -40,11 +53,12 @@ struct FNLRig {
     FString Asset;
     int32 Variant=-1;
     bool bArmsOnly=false;
-    bool PostureAnchors=false;
+    bool PostureAnchors=false,StepAnchors=false;
     UStaticMeshComponent* HandPart=nullptr;
     UStaticMesh *RelaxedHand=nullptr,*PhotoHand=nullptr;
     void ReleasePosture();
     void Posture(int Mode,double Alpha,double Stride,double Travel,double Elapsed,double Time);
+    void Vault(const nl::TraversalState& Motion,const nl::Pose& At,double Stride,double Speed,double Seconds);
     void Show(bool bVisible);
     void Bone(const FString& Group,double Pitch,double Roll=0,double Yaw=0);
     void Offset(const FString& Group,const FVector& Delta);
@@ -53,7 +67,7 @@ struct FNLRig {
     void Swim(const nl::Pose& At,double Step,double Speed,double Time);
     void Walk(double Step,double Speed,double Time,bool bSwim=false,bool bSeat=false,bool bJump=false);
     void Reach(int Side,FVector Target,FVector Pole);
-    void Wheels(double Spin,double Steering,bool bBrake,bool bLights);
+    void Wheels(double Spin,double Steering,bool bBrake,bool bLights,const nl::ride::Axles* Drive=nullptr);
     void Doors(double Open,bool bCab=false);
     void TogglePart(const FString& Part,bool bVisible);
 };

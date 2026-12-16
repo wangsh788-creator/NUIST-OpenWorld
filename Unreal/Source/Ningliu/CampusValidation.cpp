@@ -447,10 +447,13 @@ void ANingliuMode::ValidateGameplay(){
 #include "TravelValidation.inl"
 #include "JournalValidation.inl"
 #include "FieldValidation.inl"
+#include "HandbookValidation.inl"
 #include "TravelValidation06.inl"
 #include "BreakArchiveValidation.inl"
 #include "BreakValidation.inl"
 #include "PostureValidation.inl"
+#include "TraversalValidation.inl"
+#include "StoryValidation.inl"
 #include "ContactValidation.inl"
     // Exercise the on-disk path with a unique QA directory only.
     VerificationSlots=TestDir/TEXT("TemporarySaves")/FGuid::NewGuid().ToString(EGuidFormats::Digits);

@@ -72,10 +72,13 @@ void DashboardShell(FInteriorGeometry& G,bool Bus){
     const double Mid=Bus?41.:33.3,Half=Bus?97.4:83.5,Height=Bus?-39.:-29.1;
     const double Front=Bus?121.3:98.9,Rear=Bus?-412.:-189.,Roof=Bus?56.:24.5;
     const double Depth=Front-Rear,Centre=(Front+Rear)*.5;
-    G.Box(Charcoal,{Front*.75,Mid,Height-14.3},{Front*.55,2*Half,28});
-    G.Box(Slate,{Front*.46,Mid,Height-19.5},{3.6,2*Half,25.4});
-    G.Box(Chrome,{Front*.44,Mid,Height-9.6},{.9,2*Half,1.2});
-    G.Box(Aqua,{Front*.437,Mid,Height-11.6},{.6,2*Half,.4});
+    // Leave a real gap for the rim and the driver's knuckles.
+    G.Box(Charcoal,{Front*.845,Mid,Height-14.3},{Front*.36,2*Half,28});
+    G.Box(Slate,{Front*.647,Mid,Height-19.5},{3.6,2*Half,25.4});
+    G.Box(Chrome,{Front*.627,Mid,Height-9.6},{.9,2*Half,1.2});
+    G.Box(Aqua,{Front*.624,Mid,Height-11.6},{.6,2*Half,.4});
+    G.Box(Black,Bus?FVector(63.4,0.,-57.6):FVector(54.,0.,-42.7),
+          FVector(Bus?39.:20.,6.3,6.3),Bus?-38.96:-20.05);
     G.Box(Black,{Centre,Mid,Height-60.1},{Depth,2*Half,17});
     G.Box(0x636d76,{(Rear+Front*.5)*.5,Mid,Roof+6},{Front*.5-Rear,2*Half,9});
     for(double S:{-1.,1.}){
@@ -86,9 +89,9 @@ void DashboardShell(FInteriorGeometry& G,bool Bus){
             FMath::RadiansToDegrees(std::atan2(Slant,Roof-Height)));
         G.Box(Slate,{-38,L,(Roof+Height)*.5},{11.3,7.9,Roof-Height});
         G.Box(Slate,{Rear,L,(Roof+Height)*.5},{15.5,12.4,Roof-Height});
-        G.Box(Black,{Front*.47,Mid+S*(Half-18),Height+.24},{3.9,18.5,.51});
+        G.Box(Black,{Front*.65,Mid+S*(Half-18),Height+.24},{3.9,18.5,.51});
         for(int32 K=0;K<5;K++)
-            G.Box(Slate,{Front*.47,Mid+S*(Half-18)+(K-2)*3.1,Height+.55},{3.8,.43,.31});
+            G.Box(Slate,{Front*.65,Mid+S*(Half-18)+(K-2)*3.1,Height+.55},{3.8,.43,.31});
     }
     G.Box(Black,{Rear,Mid,Height-19},{15,2*Half,45});
     G.Box(Slate,{Rear+33,Mid,Height-26.8},{22.5,Half*1.71,40});
@@ -178,9 +181,9 @@ void FNLInterior::Dashboard(ANingliuMode& M,int32 Index,const nl::Vehicle& Vehic
     const nl::V Eye=P.p+nl::front(P.ang)*(Bus?1.64:.345)+nl::right(P.ang)*(Bus?-.41:-.333);
     Interior.Root->SetWorldLocationAndRotation(FNLScene::World(Eye,P.h+(Bus?1.92:1.171)),
         FRotator(FMath::RadiansToDegrees(Vehicle.pitch),FMath::RadiansToDegrees(P.ang),FMath::RadiansToDegrees(Vehicle.roll)));
-    Interior.Wheel->SetRelativeRotation(FRotator(0,0,FMath::RadiansToDegrees(Vehicle.steer*3.16)));
+    Interior.Wheel->SetRelativeRotation(FRotator(0,0,FMath::RadiansToDegrees(nl::ride::wheelTurn(Vehicle.steer))));
     const int32 Kph=FMath::Clamp(FMath::RoundToInt(std::abs(Vehicle.speed)*3.6),0,999);
-    const bool Reverse=Vehicle.speed<-.1;
+    const bool Reverse=Drive.reversing(M.Sim->driving)&&!M.Flight.flying;
     const int32 Reading=Kph+(Reverse?1000:0);
     if(Interior.Gauge&&Reading!=Interior.LastReading){
         FInteriorGeometry Display;

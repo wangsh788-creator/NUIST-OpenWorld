@@ -37,7 +37,7 @@ void ANingliuHUD::DrawHUD(){
     auto* M=GetWorld()->GetAuthGameMode<ANingliuMode>();
     if(!M||!Canvas||Canvas->SizeX<128||Canvas->SizeY<100)return;
     M->Clicks.Reset();
-    if(M->bPhotoDelay||(M->bFilm&&M->bFilmHide))return;
+    if((M->bPhotoDelay&&!M->ViewingIssue())||(M->bFilm&&M->bFilmHide))return;
     if(!RuntimeFont){
         RuntimeFont=NewObject<UFont>(this);
         RuntimeFont->FontCacheType=EFontCacheType::Runtime;
@@ -147,7 +147,7 @@ void ANingliuHUD::DrawHUD(){
         word(TEXT("NANJING     /     NUIST"),x+65,y+307,13,Pale,true);
         TArray<TPair<int,FString>> opts;
         if(M->bHasSave)opts.Emplace(1,TEXT("继续旅程"));
-        opts.Emplace(0,TEXT("新生报到"));opts.Emplace(29,TEXT("自由漫游"));opts.Emplace(2,TEXT("操作指南"));opts.Emplace(3,TEXT("退出"));
+        opts.Emplace(0,TEXT("新生报到"));opts.Emplace(29,TEXT("自由漫游"));opts.Emplace(2,TEXT("手册  F1"));opts.Emplace(3,TEXT("退出"));
         double top=H-133;
         for(int i=0;i<opts.Num();i++){
             double left=x+i*167.;auto& p=opts[i];
@@ -263,8 +263,10 @@ void ANingliuHUD::DrawHUD(){
             zone(31,x,y,w,h);
             M->MapCursor=tl+nl::V{M->Cursor.X/s-x,M->Cursor.Y/s-y}*(1./step);
             TArray<FVector2D> used;
+            nl::V picked=M->MapCursor;
             const FString Main=TEXT("|信息工程大学站|图书馆|东苑大门|东苑南门|气象楼|卸甲甸站|逸夫楼|滨江楼|明德楼|东中苑通道|西苑操场|东苑田径场|风云赛场|中苑主田径场|樱花大道|中苑老校门|老校门|体育馆南广场|中国气象谷|文畅隧道|文畅人行通道|尚贤楼|行政楼|行政楼车库|");
             for(int tier=0;tier<2;tier++)for(const auto& a:M->City.labels){
+                if(a.kind=="commons"&&size>920.)continue;
                 nl::V q=at(a.p);if(!inside(q,23.))continue;
                 FString name=UTF8_TO_TCHAR(a.name.c_str());
                 bool important=Main.Contains(TEXT("|")+name+TEXT("|"));
@@ -276,6 +278,9 @@ void ANingliuHUD::DrawHUD(){
                 bool overlap=false;for(const auto& r:used)
                     if(std::abs(q.x-r.X)<width*.97&&std::abs(row-r.Y)<29)overlap=true;
                 if(overlap&&!nearCursor)continue;
+                if(M->Cursor.X/s>=l&&M->Cursor.X/s<l+width&&std::abs(M->Cursor.Y/s-row)<13.){
+                    picked=a.p;nearCursor=true;
+                }
                 used.Add(FVector2D(q.x,row));
                 bool station=name.Contains(TEXT("站"));
                 uint32 hue=station?Sun:important?Ivory:Pale;
@@ -283,6 +288,7 @@ void ANingliuHUD::DrawHUD(){
                 rect(l,row-13,width,26,nearCursor?Sun:BlueBlack,nearCursor?1:.88);
                 word(name,l+width*.5,row-1,15,nearCursor?Ink:hue,important,.5);
             }
+            M->MapCursor=picked;
             int metres=size>1900?250:size>800?100:50;
             double len=metres*step;
             rect(x+w-len-44,y+h-66,len+28,52,BlueBlack,.87);
@@ -387,7 +393,7 @@ void ANingliuHUD::DrawHUD(){
         double mapW=W-386;
         localMap(46,99,mapW,H-161,M->MapCenter,M->MapSize,true);
         double x=W-311;
-        word(roam?TEXT("自由漫游"):TEXT("新生报到"),x,118,25,Sun,true);
+        word(roam?FString(TEXT("自由漫游")):M->StoryLabel(),x,118,25,Sun,true,0,1,false,263.);
         word(M->Clock()+TEXT("     /     ")+weather(),x,161,19,Ivory);
         line(x,190,W-46,190,Pale,1,.25);
         const auto& target=M->Goal;
@@ -407,10 +413,15 @@ void ANingliuHUD::DrawHUD(){
             const TCHAR* names[]={TEXT("地铁口"),TEXT("九柱门"),TEXT("气象楼"),TEXT("图书馆"),TEXT("逸夫楼"),TEXT("滨江楼"),TEXT("文达东口"),TEXT("东苑田径场"),TEXT("西苑"),TEXT("明德楼"),TEXT("老校门"),TEXT("尚贤楼"),TEXT("行政楼车库"),TEXT("门前花坛"),TEXT("东苑体育馆"),TEXT("中国气象谷"),TEXT("文畅楼梯"),TEXT("文畅车道"),TEXT("中苑主田径场"),TEXT("风云投篮"),TEXT("风云足球"),TEXT("风云百米")};
             for(int i=0;i<UE_ARRAY_COUNT(names);i++)button(200+i,x+136*(i%2),497+(i/2)*27.75,128,25,names[i]);
         }else {
-            word(TEXT("今天的约定"),x,510,20,Ice,true);
-            word(TEXT("17:30   气象楼南广场"),x,555,19,Ivory,true);
-            word(M->QuestStep<3&&M->LateForPhoto()?TEXT("室友还在广场等你。"):TEXT("和三位室友拍张合照。"),x,595,17,Pale);
-            if(M->QuestStep>=3)word(TEXT("合影已完成"),x,644,19,Sun,true);
+            if(M->StoryLive()){
+                word(TEXT("给明天的风"),x,508,19,Ice,true);
+                word(M->StoryTask(),x,557,18,Ivory,true,0,1.,false,262.);
+                button(1700,x,605,265,51,M->Edition.done()?TEXT("翻阅创刊号"):M->Edition.editing()?TEXT("继续校对"):TEXT("室友来信"),TEXT("B"),true);
+            }else{
+                word(TEXT("今天的约定"),x,510,20,Ice,true);
+                word(TEXT("17:30   气象楼南广场"),x,555,19,Ivory,true);
+                word(M->LateForPhoto()?TEXT("室友还在广场等你。"):TEXT("和三位室友拍张合照。"),x,595,17,Pale);
+            }
         }
         word(via?TEXT("橙线   行车路线       蓝线   步行路线       P   门内停车位       ◆   目的地"):TEXT("橙线   建议路线       橙点   自有车       绿点   共享车       P   电动车位"),46,H-32,15,Pale);
         word(TEXT("南京信息工程大学     /     东苑  ·  中苑  ·  西苑"),W-46,H-32,15,Pale,false,1.);
@@ -426,10 +437,11 @@ void ANingliuHUD::DrawHUD(){
             pic(photo,C-w/2,Y-h/2+5,w,h);
         }
         const bool group=personal&&M->AlbumFiles[i].EndsWith(TEXT("-group.png"));
+        const bool newsPhoto=personal&&M->AlbumFiles[i].EndsWith(TEXT("-issue.png"));
         const bool friendsPhoto=personal&&M->AlbumFiles[i].EndsWith(TEXT("-friends.png"));
         if(!photo)word(TEXT("无法读取这张相片，按左右键继续浏览。"),C,Y,22,Pale,false,.5);
         word(personal?TEXT("我的照片"):TEXT("航拍手记"),56,49,29,Ivory,true);
-        word(personal?(friendsPhoto?TEXT("南信大     /     好友同框"):group?TEXT("气象楼南广场     /     室友合影"):TEXT("南信大     /     旅途随拍")):FString::Printf(TEXT("南信大     /     校园实拍     ·     %02d   /   %02d"),jPhoto+1,M->AerialCount),236,52,17,Pale);
+        word(personal?(newsPhoto?TEXT("校园小报     /     创刊号"):friendsPhoto?TEXT("南信大     /     好友同框"):group?TEXT("气象楼南广场     /     室友合影"):TEXT("南信大     /     旅途随拍")):FString::Printf(TEXT("南信大     /     校园实拍     ·     %02d   /   %02d"),jPhoto+1,M->AerialCount),236,52,17,Pale);
         button(38,W-207,24,154,50,TEXT("返回"),TEXT("Esc"));
         for(int j=0;j<2;j++){
             double u=j?W-68:68;bool a=zone(j?27:26,u-35,Y-100,70,200);
@@ -442,49 +454,24 @@ void ANingliuHUD::DrawHUD(){
 #include "InspectionHUD.inl"
 #include "RoamHUD.inl"
 #include "ActionHUD.inl"
+    if(page==ENLPage::Story){
+        auto drawIssue=[&](){
+#include "StoryHUD.inl"
+        };
+        drawIssue();return;
+    }
+    if(page==ENLPage::Directory||(page==ENLPage::Play&&M->bHUD&&M->School.active())){
+        auto drawCommons=[&](){
+#include "CommonsHUD.inl"
+        };
+        auto drawSchool=[&](){
 #include "TeachingHUD.inl"
-#include "TransitCardHUD.inl"
-    if(page==ENLPage::Help){
-        rect(0,0,W,H,BlueBlack,.95);
-        double x=C-595,y=Y-360;
-        word(TEXT("操作指南"),x,y+26,42,Ivory,true);
-        word(TEXT("宁六路 219 号     /     南京信息工程大学"),x+231,y+32,16,Pale);
-        button(21,C+440,y,155,53,TEXT("返回"),TEXT("Esc"));
-        line(x,y+89,C+595,y+89,Pale,1,.4);
-        const bool more=M->PageChoice==1;
-        button(91,x+656,y+4,155,47,TEXT("基础操作"),TEXT("1/2"),!more);
-        button(92,x+820,y+4,186,47,TEXT("动作与出行"),TEXT("2/2"),more);
-        const TCHAR* groups[]={TEXT("步行与驾驶"),TEXT("地铁与旅程"),TEXT("自由漫游")};
-        const TCHAR* controls[3][9][2]={
-            {{TEXT("WASD"),TEXT("走动或控制载具")},{TEXT("鼠标"),TEXT("环顾四周")},{TEXT("Shift"),TEXT("奔跑")},{TEXT("空格"),TEXT("跳跃、蹬水或手刹")},{TEXT("F"),TEXT("上车、下车或互动")},{TEXT("V"),TEXT("第一 / 第三人称")},{TEXT("滚轮"),TEXT("镜头远近")},{TEXT("H  /  L"),TEXT("鸣笛 / 车灯")},{TEXT("R"),TEXT("复位或返回地铁口")}},
-            {{TEXT("空格"),TEXT("快进至车站")},{TEXT("F  /  G"),TEXT("下地铁 / 继续乘坐")},{TEXT("R"),TEXT("在站台换向")},{TEXT("M"),TEXT("校园地图和标记")},{TEXT("Tab  /  I"),TEXT("手机 / 校园手记")},{TEXT("P"),TEXT("相机，点左键拍照")},{TEXT("F2"),TEXT("显示或隐藏界面")},{TEXT("F6  /  F9"),TEXT("存档 / 读取")},{TEXT("Esc"),TEXT("暂停，左右调灵敏度")}},
-            {{TEXT("F5"),TEXT("切换模式，保留旅程")},{TEXT("1  /  2"),TEXT("轿车 / 校园小公交")},{TEXT("End"),TEXT("查看和修复损坏")},{TEXT("3  /  5"),TEXT("自有车 / 共享车")},{TEXT("4"),TEXT("再次搭乘 S8")},{TEXT("Q"),TEXT("漫游面板与室内导览")},{TEXT("Z"),TEXT("飞行 / 落地")},{TEXT("B  /  0"),TEXT("换天气 / 暂停时间")},{TEXT("Enter"),TEXT("在地图中传送")}}
         };
-        const TCHAR* extraGroups[]={TEXT("日常动作"),TEXT("随身物品"),TEXT("E1 东苑环线")};
-        const TCHAR* extra[3][9][2]={
-            {{TEXT("Ctrl"),TEXT("下蹲或起身")},{TEXT("逗号"),TEXT("趴下或起身")},{TEXT("WASD"),TEXT("蹲走或匍匐")},{TEXT("中键 / ."),TEXT("打开动作菜单")},{TEXT("0 – 7"),TEXT("菜单中直接选动作")},{TEXT("空格"),TEXT("收起动作")},{TEXT("P"),TEXT("带着动作拍照")},{TEXT("V"),TEXT("相机内切换人像")},{TEXT("滚轮"),TEXT("调整取景远近")}},
-            {{TEXT("F3"),TEXT("打开或关闭物品栏")},{TEXT("1 – 8"),TEXT("物品栏中预览外观")},{TEXT("Tab"),TEXT("预览手持或背负")},{TEXT("Enter"),TEXT("确认穿戴")},{TEXT("F4"),TEXT("收起或恢复外观")},{TEXT("F7"),TEXT("切换携带方式")},{TEXT("F8"),TEXT("轮换三组搭配")},{TEXT("左键"),TEXT("点选或存为搭配")},{TEXT("Esc"),TEXT("放弃预览，返回")}},
-            {{TEXT("M"),TEXT("打开校园地图")},{TEXT("L"),TEXT("在地图切换线路表")},{TEXT("1 – 6"),TEXT("在线路表选站")},{TEXT("F"),TEXT("候车或上车")},{TEXT("J"),TEXT("已候车时快进")},{TEXT("V"),TEXT("切换乘客视角")},{TEXT("F"),TEXT("预约或取消下一站")},{TEXT("地图选站"),TEXT("预约指定站点下车")},{TEXT("F"),TEXT("开门时直接下车")}}
-        };
-        const auto& rows=more?extra:controls;
-        for(int j=0;j<3;j++){
-            double u=x+j*408;word(more?extraGroups[j]:groups[j],u,y+145,27,j==2?Sun:Ice,true);
-            for(int k=0;k<9;k++){
-                double v=y+209+k*50;
-                badge(rows[j][k][0],u,v-18,99,34,Deep,Ivory);
-                word(rows[j][k][1],u+120,v-2,18,Ivory);
-            }
-        }
-        line(x,y+642,C+595,y+642,Pale,1,.4);
-        if(more){
-            word(TEXT("动作和物品可以从手机打开。室友合影保留挥手、比耶。拍摄普通人像时，移动鼠标环绕角色。"),x,y+670,17,Amber,false,0,1,false,1190);
-            word(TEXT("E1 是游戏里的校园环线。候车时看右上角提示，F 已被附近互动占用时可以按 J。       Tab 或方向键翻页"),x,y+705,17,Pale,false,0,1,false,1190);
-            return;
-        }
-        word(TEXT("H   投篮、足球、跑步    足球中 E 换项       漫游   U  陪练    左键  连击    右键  防守    右键 + 空格  闪避       主线   长按左键动手会被处理"),x,y+670,17,Amber,false,0,1,false,1190);
-        word(TEXT("K   电动车     E   门岗查验     X   趁隙 / 闯卡     J   自动出站     F   刷码或进楼    Y   室内导览    C   交通卡    F11   全屏    F10   退出"),x,y+705,17,Pale,false,0,1,false,1190);
+        if(M->School.social())drawCommons();else drawSchool();
         return;
     }
+#include "TransitCardHUD.inl"
+#include "HandbookHUD.inl"
     if(page==ENLPage::Bikes||page==ENLPage::Scan){
         const auto& fleet=M->Bikes;
         const bool scan=page==ENLPage::Scan;
@@ -621,8 +608,13 @@ void ANingliuHUD::DrawHUD(){
                 button(600,x,y+220,181,44,TEXT("校园手记"),TEXT("I"));
                 button(850,x+195,y+220,181,44,TEXT("气象笔记"),TEXT("O"));
             }else {
-                word(M->QuestStep>=3?TEXT("到齐了！下次来广场还能再拍。"):TEXT("到哪啦？我们在气象楼南边的广场。"),x,y+198,18,Ivory);
-                word(M->QuestStep>=3?TEXT("接下来去哪儿逛逛？"):M->LateForPhoto()?TEXT("别急，我们等你到了再拍。"):TEXT("17:30 之前到，等你拍合影！"),x,y+234,18,Pale);
+                if(M->StoryLive()){
+                    word(M->StoryTask(),x,y+188,17,Ivory,true,0,1.,false,376.);
+                    button(1700,x,y+212,376,45,M->StoryLabel(),TEXT("B"),true);
+                }else{
+                    word(TEXT("到哪啦？我们在气象楼南边的广场。"),x,y+198,18,Ivory);
+                    word(M->LateForPhoto()?TEXT("别急，我们等你到了再拍。"):TEXT("17:30 之前到，等你拍合影！"),x,y+234,18,Pale);
+                }
             }
             button(5,x,y+279,181,54,TEXT("地图"),TEXT("M"),true);
             button(10,x+195,y+279,181,54,TEXT("相机"),TEXT("P"));
@@ -657,7 +649,7 @@ void ANingliuHUD::DrawHUD(){
             word(roam?TEXT("自由漫游    /    不会覆盖主线存档"):M->QuestLine,x,y+78,18,Pale,false,0,1,false,373);
             button(4,x,y+122,376,55,TEXT("继续"),TEXT("Esc"),true);
             button(5,x,y+189,181,49,TEXT("地图"),TEXT("M"));
-            button(2,x+195,y+189,181,49,TEXT("操作指南"),TEXT("F1"));
+            button(2,x+195,y+189,181,49,TEXT("操作手册"),TEXT("F1"));
             button(12,x,y+250,181,49,roam?TEXT("返回旅程"):TEXT("自由漫游"),TEXT("F5"));
             button(roam?400:11,x+195,y+250,181,49,roam?TEXT("漫游选项"):TEXT("存档"));
             word(TEXT("画面、声音与视角"),x,y+347,21,Ice,true);
@@ -747,7 +739,7 @@ void ANingliuHUD::DrawHUD(){
         double x=margin,y=margin;
         rect(x,y,395,94,BlueBlack,.84);
         rect(x,y,4,94,roam?Ice:Sun);
-        word(M->TrackingRecovery()?TEXT("支线   /   偷渡回校"):roam?TEXT("自由漫游"):M->QuestStep==3?TEXT("九月五日   /   合影完成"):TEXT("九月五日   /   新生报到"),x+21,y+24,16,roam?Ice:Sun,true);
+        word(M->TrackingRecovery()?TEXT("支线   /   偷渡回校"):roam?TEXT("自由漫游"):M->StoryLive()?TEXT("B  来信    /    ")+M->StoryLabel():FString(TEXT("九月五日   /   新生报到")),x+21,y+24,16,roam?Ice:Sun,true);
         const int park=M->Goal.ParkingPost;
         const bool parking=M->Goal.IsSet&&park>=0&&park<int(M->City.guards.size())&&(M->Bikes.valid(driving)||M->HasTransfer());
         const bool atBay=parking&&M->AtStop();

@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "BankReturn.h"
 #include "JourneyBag.inl"
 #include "JourneyLearning.inl"
 #include "JourneyContacts.inl"
@@ -46,6 +47,7 @@ nl::Pose ReadPose(const FJsonObject& Obj){
 FString ANingliuMode::SaveText() const{
     auto Root=MakeShared<FJsonObject>();
     auto Num=[&](const TCHAR* Key,double Value){Root->SetNumberField(Key,Value);};
+    Num(TEXT("waterfrontRevision"),1);
     Num(TEXT("version"),3);Root->SetStringField(TEXT("name"),Person.Name);
     if(!bSandbox&&!nl::break_save::Write(*Root,Damage))return {};
     if(!bSandbox&&Track.best>0.)Num(TEXT("ovalPB"),Track.best);
@@ -92,6 +94,7 @@ FString ANingliuMode::SaveText() const{
     Num(TEXT("step"),OnRoute);Num(TEXT("stationPath"),StationPath);Num(TEXT("driving"),Sim->driving);
     const auto& pass=Sim->metro;
     Num(TEXT("fareBalance"),pass.balance);
+    Num(TEXT("fareArrears"),pass.arrears);Num(TEXT("fareAdjustments"),pass.adjustments);
     Num(TEXT("fareOrigin"),pass.origin);Num(TEXT("fareSite"),pass.site);
     Num(TEXT("journeys"),pass.journeys);Num(TEXT("lastOrigin"),pass.lastOrigin);Num(TEXT("lastExit"),pass.lastExit);
     Num(TEXT("fareBank"),pass.bank);Num(TEXT("fareLane"),pass.lane);Num(TEXT("fareDir"),pass.dir);
@@ -102,9 +105,11 @@ FString ANingliuMode::SaveText() const{
     Num(TEXT("quietTime"),Sim->slipping?Sim->rushLeft:0.);
     if(Bikes.wallRoute&&Bikes.stage==2)Root->SetObjectField(TEXT("wallGoal"),WritePose(Bikes.wallGoal));
     Num(TEXT("walked"),Sim->metres);Num(TEXT("driven"),Sim->driven);
-    Num(TEXT("walkX"),Sim->walking.x);Num(TEXT("walkZ"),Sim->walking.z);
-    Num(TEXT("lift"),Sim->lift);Num(TEXT("stride"),Sim->cadence);Num(TEXT("motion"),Sim->motion);
-    Num(TEXT("grounded"),Sim->onFloor?1:0);
+    const bool betweenSupports=Sim->traversal.active()||Sim->traversal.armed;
+    const auto supported=betweenSupports?Sim->traversal.safePose():School.active()?Sim->player:Sim->getSafeSavePose();
+    Num(TEXT("walkX"),betweenSupports?0.:Sim->walking.x);Num(TEXT("walkZ"),betweenSupports?0.:Sim->walking.z);
+    Num(TEXT("lift"),betweenSupports?0.:Sim->lift);Num(TEXT("stride"),Sim->cadence);
+    Num(TEXT("motion"),betweenSupports?0.:Sim->motion);Num(TEXT("grounded"),betweenSupports||Sim->onFloor?1:0);
     Num(TEXT("guide"),bGuide?1:0);Num(TEXT("volume"),SoundVolume);Num(TEXT("music"),bMusic?1:0);Num(TEXT("quality"),Quality);
     Num(TEXT("worldTime"),WorldTime);Num(TEXT("ride"),bRide?1:0);
     Num(TEXT("stop"),Train->target);Num(TEXT("direction"),Train->direction);
@@ -122,7 +127,8 @@ FString ANingliuMode::SaveText() const{
     if(School.active()){
         Num(TEXT("schoolSite"),School.site);Num(TEXT("schoolFloor"),School.level);
         Num(TEXT("schoolSteps"),School.between);Num(TEXT("schoolSeat"),School.seat);
-        Num(TEXT("schoolX"),School.pos.x);Num(TEXT("schoolZ"),School.pos.z);
+        const auto savedLocal=betweenSupports?School.building().local(supported.p):School.pos;
+        Num(TEXT("schoolX"),savedLocal.x);Num(TEXT("schoolZ"),savedLocal.z);
         Num(TEXT("aisleX"),School.beforeSeat.x);Num(TEXT("aisleZ"),School.beforeSeat.z);
         Num(TEXT("roomGoal"),GuidedRoom);
     }
@@ -130,7 +136,7 @@ FString ANingliuMode::SaveText() const{
     for(const auto& v:School.states)switches.AppendChar(TCHAR('0'+v.slide+1+(v.dim?5:0)));
     while(!switches.IsEmpty()&&switches[switches.Len()-1]==TCHAR('0'))switches.LeftChopInline(1,EAllowShrinking::No);
     if(!switches.IsEmpty())Root->SetStringField(TEXT("roomControls"),switches);
-    Root->SetObjectField(TEXT("player"),WritePose(School.active()?Sim->player:Sim->getSafeSavePose()));
+    Root->SetObjectField(TEXT("player"),WritePose(supported));
     TArray<TSharedPtr<FJsonValue>> Vehicles;
     for(const auto& Car:Sim->cars){
         auto Obj=WritePose(Car.pose);
@@ -154,6 +160,16 @@ FString ANingliuMode::SaveText() const{
     nl::study_save::Write(*Root,Journal,WeatherLessons);
     nl::contact_save::Write(*Root,Contacts);
     nl::field_save::Write(*Root,FieldBook);
+    if(QuestStep>=3&&Edition.valid()){
+        TArray<TSharedPtr<FJsonValue>> row;
+        for(const int n:Edition.save())row.Add(MakeShared<FJsonValueNumber>(n));
+        Root->SetArrayField(TEXT("firstIssue"),MoveTemp(row));
+        if(!IssuePhoto.IsEmpty())Root->SetStringField(TEXT("issuePhoto"),IssuePhoto);
+    }
+    if(School.social()){
+        Num(TEXT("commonLights"),School.commonRoom.dim?1:0);
+        if(nl::commons::kitchen(School.site))Num(TEXT("tray"),Tray);
+    }
     FString Text;FJsonSerializer::Serialize(Root,TJsonWriterFactory<>::Create(&Text));return Text;
 }
 bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
@@ -225,8 +241,8 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     int guide=-1;
     if(Root->HasField(TEXT("schoolSite"))){
         if(Restored->driving>=0||Num(TEXT("ride"))!=0.)return false;
-        const int site=Id(TEXT("schoolSite"),nl::interiorCount,-1);
-        if(site<0||site>=nl::interiorCount)return false;
+        const int site=Id(TEXT("schoolSite"),nl::planSites,-1);
+        if(site<0||site>=nl::planSites)return false;
         const auto& wing=nl::teachingSite(site);
         int floor=Id(TEXT("schoolFloor"),wing.levels,-1);
         if(floor<0||floor>=wing.levels)return false;
@@ -324,6 +340,13 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
         if(!Sim->onFloor&&Player.h>Sim->player.h)Sim->player.h=Player.h;
     }
     if(School.active())School.sync(*Sim);
+    else if(Num(TEXT("waterfrontRevision"))<1.&&ride==0.&&Sim->driving<0&&Sim->onFloor&&!Sim->inWater){
+        auto shoulder=Sim->player;
+        if(nl::bankReturn(City,shoulder))Sim->place(shoulder.p,shoulder.ang,shoulder.h);
+    }
+    if(Num(TEXT("waterfrontRevision"))<1.){
+        for(int j=0;j<int(Sim->cars.size());++j)nl::bankVehicle(*Sim,j);
+    }
     bool movedBus=Sim->normalizeShuttles();
     const int movedBikes=Bikes.normalizeCampus(*Sim);
     Sim->duty=nl::clamp(Num(TEXT("watchClock")),0.,86400.);
@@ -367,6 +390,8 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     const int from=active?int(nl::clamp(Num(TEXT("fareOrigin"),2.),0.,2.)):-1;
     pass.board(from);pass.site=zone;
     pass.balance=int(nl::clamp(Num(TEXT("fareBalance"),nl::MetroPass::credit),0.,nl::MetroPass::ceiling));
+    pass.arrears=Id(TEXT("fareArrears"),1999998);pass.adjustments=Id(TEXT("fareAdjustments"),999999);
+    pass.settle();
     if(Root->HasField(TEXT("fareOrigin"))){
         pass.journeys=Id(TEXT("journeys"),999999);
         pass.lastOrigin=Id(TEXT("lastOrigin"),2,-1);pass.lastExit=Id(TEXT("lastExit"),1,-1);
@@ -420,6 +445,28 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     nl::study_save::Read(*Root,QuestStep>=3,pass.journeys,Journal,WeatherLessons);
     nl::contact_save::Read(*Root,Contacts);ResetContactUI();
     nl::field_save::Read(*Root,FieldBook);FieldUI.reset();
+    IssuePhoto.Reset();PrintPhoto=nullptr;
+    if(QuestStep>=3)Root->TryGetStringField(TEXT("issuePhoto"),IssuePhoto);
+    if(IssuePhoto.Len()>100||IssuePhoto!=FPaths::GetCleanFilename(IssuePhoto)||!IssuePhoto.StartsWith(TEXT("NUIST-"))||
+       !IssuePhoto.EndsWith(TEXT("-group.png"))||IssuePhoto.Contains(TEXT(":"))||IssuePhoto.Contains(TEXT("..")))IssuePhoto.Reset();
+    Edition={};Tray=-1;StoryPanel=StoryCursor=HistoryPage=0;bStoryMistake=false;
+    const TArray<TSharedPtr<FJsonValue>>* issue=nullptr;
+    if(QuestStep>=3&&Root->TryGetArrayField(TEXT("firstIssue"),issue)&&issue){
+        nl::story::Issue::Row row{};
+        bool valid=issue->Num()==int(row.size());
+        for(int j=0;valid&&j<int(row.size());++j){
+            const auto& item=(*issue)[j];double value=0.;
+            valid=item&&item->Type==EJson::Number&&item->TryGetNumber(value)&&FMath::IsFinite(value)&&
+                std::abs(value)<1e6&&value==std::trunc(value);
+            if(valid)row[j]=int(value);
+        }
+        if(valid)Edition.load(row);
+    }
+    if(School.social()){
+        School.commonRoom.dim=Num(TEXT("commonLights"))==1.;
+        if(nl::commons::kitchen(School.site))Tray=int(nl::clamp(Num(TEXT("tray"),-1.),-1.,2.));
+        if(School.site==nl::commons::dining&&Edition.beat==nl::story::Beat::Table)Tray=Edition.meal;
+    }
     if(Contacts.tracked()>=0&&FieldBook.tracked()>=0)FieldBook.track(-1);
     nl::bag_save::Read(*Root,Bag);BagUI.reset();
     Line.restore({});BusUI={};

@@ -392,16 +392,16 @@ void FNLScene::AnimateAccess(const nl::Run& Sim,nl::Pose Focus,double Time,bool 
             if(timing&&distract>.01){
                 r.Bone(TEXT("torso"),-.096*distract,0.,.241*distract*awaySign);
                 r.Bone(TEXT("head"),-.218*distract,0.,.395*distract*awaySign);
-                r.Bone(TEXT("upperArmR"),nl::mix(1.36,.583,distract),.22,.053);
+                r.Bone(TEXT("upperArmR"),nl::mix(1.36,.583,distract),.06,.053);
                 r.Bone(TEXT("foreArmR"),nl::mix(1.32,1.91,distract),.074,.53*distract);
-                r.Bone(TEXT("upperArmL"),.39,-.135,.04);
+                r.Bone(TEXT("upperArmL"),.39,.04,.04);
                 r.Bone(TEXT("foreArmL"),1.48,-.13,.31);
             }else if(Sim.escort==index&&!Sim.forcing&&!Sim.slipping){
-                r.Bone(TEXT("upperArmL"),.38,-1.23,.21);r.Bone(TEXT("foreArmL"),.48,-.15);
+                r.Reach(-1,FVector(30.,-68.,132.),FVector(-.13,-.58,-.95));
             }else if(!Sim.slipping){
                 r.Bone(TEXT("upperArmR"),1.36,.23,-.06);
                 r.Bone(TEXT("foreArmR"),1.32,.03,Sim.forcing?.23*std::sin(Time*12.):-.08);
-                r.Bone(TEXT("upperArmL"),.3,-.25,.03);r.Bone(TEXT("foreArmL"),1.63,.02,.57);
+                r.Bone(TEXT("upperArmL"),.3,.08,.03);r.Bone(TEXT("foreArmL"),1.63,.02,.57);
             }
         }
     }

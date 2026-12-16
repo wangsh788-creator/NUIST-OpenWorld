@@ -1,5 +1,5 @@
 # Optional scene and model generation, tested with CPython 3.13 on Win64.
-# The normal UE build and C++ simulation tests do not use Python.
+# The UE build uses checked-in assets. Waterfront tests also use the geometry packages.
 numpy==2.5.3
 mapbox-earcut==2.1.0
 shapely==2.2.0

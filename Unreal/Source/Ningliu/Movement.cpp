@@ -1,9 +1,12 @@
 #include "CampusSim.h"
+#include "TraversalMotion.h"
 namespace nl {
 #include "MetroAccess.inl"
 #include "Impact.inl"
 #include "PostureMovement.inl"
+#include "TraversalWorld.inl"
 bool Run::mayRepair()const{
+    if(traversal.active()||traversal.armed)return false;
     if(!city||!city->damage||city->damage->sites.empty())return false;
     if(driving<0){
         auto clearFor=[&](int mode){
@@ -95,6 +98,7 @@ bool Run::interact(){
     return interact(driving<0?closestCar():-1);
 }
 bool Run::interact(int id){
+    if(traversal.active())return false;
     if(driving<0){
         if(!std::isfinite(vehicleGap(id)))return false;
         const auto& t=cars[id];
@@ -111,10 +115,10 @@ bool Run::interact(int id){
         else pt+=f*(sign*(v.halfLength()+distance));
         double h=city->ground(pt,v.pose.h,.81).h;
         if(city->blocked(pt,h,.34,1.76)||city->fenceBetween(v.pose.p,pt,v.pose.h))continue;
-        if(city->damage&&!city->damage->sites.empty()&&!v.sunk){
-            // A broken facade can expose the floor above the vehicle. Keep
-            // the exit on this level and require the same sightline as entry.
-            if(h>v.pose.h+.48)continue;
+        if(!v.sunk){
+            // Check the same sightline on intact ground, too. Never dismount
+            // through a rail or into a river from a dry path or bridge.
+            if(h>v.pose.h+.48||h<v.pose.h-1.28||(h<-.52&&city->footing(pt,h,.92).wet))continue;
             const double half=v.type==Type::Scooter?0.:v.halfLength()-v.halfWidth();
             const V door=v.pose.p+f*clamp((pt-v.pose.p).dot(f),-half,half);
             if(city->cameraFraction({pt,h+1.05,0.},{door,v.pose.h+1.05,0.},0.)<1.)continue;
@@ -128,10 +132,10 @@ bool Run::interact(int id){
     return false;
 }
 void Run::place(V pt,double angle,double h){
-    posture.reset();
+    traversal.reset();posture.reset();
     driving=-1;clearEscort();impact=0;contact={};
     player={pt,h,angle};
-    Floor floor=city->ground(pt,h,.92);
+    Floor floor=city->footing(pt,h,.92);
     player.h=std::max(floor.h,h);if(player.h-floor.h<.25)player.h=floor.h;
     onFloor=player.h<floor.h+.15;inWater=floor.wet&&player.h<-.52;
     walking={};motion=lift=0;
@@ -151,7 +155,8 @@ void Run::tick(double dt,const Commands& input,double rain){
     duty=std::fmod(duty+dt,86400.);
     attention=std::max(0.,attention-dt);
     Commands cmd=input;
-    if(driving>=0)posture.reset();
+    traversal.frame(dt);
+    if(driving>=0){posture.reset();traversal.reset();}
     const double travel=driving>=0&&!input.walkRecovery?travelScale:1.;
     const double startOdometer=driven;
     int count=std::max(1,int(std::ceil(dt*travel*120)));
@@ -163,10 +168,12 @@ void Run::tick(double dt,const Commands& input,double rain){
         skytime=std::fmod(skytime+clockRate*slice,1440.);
     }
     lastDrive=driven-startOdometer;
-    if(unrestricted&&driving<0)metro.observe(*city,player);
+    if(unrestricted&&driving<0&&!traversal.active())metro.observe(*city,player);
 }
 void Run::walk(double dt,const Commands& input){
     metro.tick(*city,player,dt);
+    if((traversal.active()||traversal.armed||(input.allowTraversal&&input.jump))&&
+       TraversalWorld::step(*this,input,dt))return;
     const bool wasPosing=posture.active();
     if(wasPosing&&!preparePosture(dt,input))return;
     const int low=posture.mobile()?posture.mode():0;
@@ -220,17 +227,17 @@ void Run::walk(double dt,const Commands& input){
     // Keep an impulse from another body from pushing a walker across a rail.
     if((player.p-prev.p).size2()>.068&&city->fenceBetween(prev.p,player.p,prev.h))player.p=prev.p;
     metro.constrain(*city,prev,player);
-    Floor floor=city->ground(player.p,player.h,.43);
+    Floor floor=city->footing(player.p,player.h,.43);
     if(low){
         const Pose candidate{player.p,floor.h,player.ang};
         if(floor.wet||std::abs(floor.h-prev.h)>(low==2?.135:.40)||
            (player.p-prev.p).size2()>.04||!postureFits(candidate,low)){
-            player=prev;walking={};floor=city->ground(player.p,player.h,.43);
+            player=prev;walking={};floor=city->footing(player.p,player.h,.43);
         }else if(postureFits(candidate,0))standingAnchor=candidate;
     }
     bool leavingWater=inWater&&!floor.wet;
     if(floor.h>player.h+.475&&!leavingWater&&!floor.wet){
-        player.p=prev.p;walking={};floor=city->ground(player.p,player.h,.44);
+        player.p=prev.p;walking={};floor=city->footing(player.p,player.h,.44);
     }
     if(leavingWater){player.h=floor.h;lift=0;onFloor=true;}
     if(onFloor&&floor.h>=player.h-.44)player.h=floor.h;

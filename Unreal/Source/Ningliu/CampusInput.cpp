@@ -15,6 +15,7 @@ double WrapHour(double Minutes){return std::fmod(Minutes+1440.,1440.);}
 #include "JourneyPostures.inl"
 #include "ContactActions.inl"
 #include "FieldActions.inl"
+#include "HandbookActions.inl"
 
 bool ANingliuMode::CanPortrait()const{
     return bGameStarted&&Sim&&!bPausedStory&&!bRide&&!Line.state.aboard&&Sim->driving<0&&!Flight.flying&&
@@ -57,6 +58,8 @@ bool ANingliuMode::BagVisibleAllowed()const{
 }
 
 void ANingliuMode::Act(int Code){
+    if(Code==2||Page==ENLPage::Help){ManualAction(Code);return;}
+    if(Code>=1700&&Code<1720){StoryAction(Code);return;}
     if(Code>=1460&&Code<=1466){RepairAction(Code);return;}
     if(Code>=800&&Code<=825){ContactAction(Code);return;}
     if(Code>=850&&Code<=889){ObserveAction(Code);return;}
@@ -83,7 +86,6 @@ void ANingliuMode::Act(int Code){
     if(Code>=400&&Code<500){FreeAction(Code);return;}
     if(Code==0){Person=FNLStudent{};bGameStarted=false;Open(ENLPage::Profile);}
     if(Code==1){if(!Resume())Note(TEXT("暂时没有可以读取的旅程。"));}
-    if(Code==2)Open(ENLPage::Help);
     if(Code==3){if(!bTest){if(!bSandbox&&bGameStarted)Save(false);UKismetSystemLibrary::QuitGame(this,PC(),EQuitPreference::Quit,false);}}
     if(Code==4)Open(ENLPage::Play);
     if(Code==54){Inspect(true);return;}
@@ -92,10 +94,12 @@ void ANingliuMode::Act(int Code){
     if(Code==60){ParkByGate();return;}
     if(Code==57){ToastTime=0;Open(ENLPage::TransitCard);return;}
     if(Code==58&&Page==ENLPage::TransitCard){
+        const int outstanding=Sim->metro.arrears;
         const int amount=Sim->metro.topUp();
         if(amount>0){
             Scene.Sound(TEXT("message"),.25*SoundVolume);
-            Note(FString::Printf(TEXT("游戏余额已增加 %d 元。"),amount),2.);
+            if(outstanding>0)Note(FString::Printf(TEXT("已充值 %d 元，抵扣待补票款 %d 元。"),amount,outstanding-Sim->metro.arrears),2.8);
+            else Note(FString::Printf(TEXT("游戏余额已增加 %d 元。"),amount),2.);
             if(!bSandbox)Save(false);
         }else Note(TEXT("交通卡已达游戏余额上限。"),2.);
         return;
@@ -128,10 +132,6 @@ void ANingliuMode::Act(int Code){
     if(Code==18){bMusic=!bMusic;}
     if(Code==19)Open(ENLPage::Album);
     if(Code==20)ToggleScreen();
-    if(Page==ENLPage::Help&&Code>=90&&Code<=92){
-        PageChoice=Code==90?1-PageChoice:Code-91;Clicks.Reset();return;
-    }
-    if(Code==21){if(bGameStarted)Open(ENLPage::Pause);else Open(ENLPage::Home);}
     if(Code==22){ClearPin();Note(TEXT("已清除目的地。"));}
     if(Code==23){
         if(NeedsExit())return;
@@ -164,14 +164,23 @@ void ANingliuMode::Act(int Code){
         ClearPin();auto w=MapCursor;Pin={w,TEXT("自选地点"),.05,true};
         double best=MapSize*.019;
         for(const auto& p:City.labels){
+            if(p.kind=="commons"&&MapSize>920.)continue;
             double d=(p.p-w).len();
             if(d<best){best=d;Pin={p.p,FString(UTF8_TO_TCHAR(p.name.c_str())),p.kind=="tunnel"?City.ground(p.p,-4.4).h:.05,true};}
         }
-        for(int i=0;i<nl::interiorCount;++i){
-            const auto at=nl::teachingSite(i).outside();
-            if(Pin.Label==SchoolName(i)||(at.p-w).len()<std::min(22.,MapSize*.018)){
-                Pin={at.p,SchoolName(i),at.h,true};break;
-            }
+        // A name points to the playable door. An exact click on a door wins
+        // over a nearby label, even when dormitories are close together.
+        int named=-1,nearest=-1;
+        double gap=std::min(22.,MapSize*.018);
+        for(int i=0;i<nl::planSites;++i){
+            if(Pin.Label==SchoolName(i))named=i;
+            const double d=(nl::teachingSite(i).outside().p-w).len();
+            if(d<gap&&(i<nl::interiorCount||d<6.)){gap=d;nearest=i;}
+        }
+        const int dest=(named<0||(nearest>=0&&gap<1.25&&best>gap))?nearest:named;
+        if(dest>=0){
+            const auto at=nl::teachingSite(dest).outside();
+            Pin={at.p,SchoolName(dest),at.h,true};
         }
         if((Pin.Location-nl::feng::origin).size2()<135.*135.)Pin.Height=City.ground(Pin.Location).h;
         Note(FString(TEXT("目的地  ·  "))+Pin.Label,1.65);
@@ -195,16 +204,29 @@ void ANingliuMode::Act(int Code){
 void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     Gesture={};bCourtHeld=bCourtTap=false;SportKeys={};
     auto* Controller=PC(); if(!Controller||bTest||bInputName||KeyDelay>0)return;
-    auto press=[&](FKey K){return Controller->WasInputKeyJustPressed(K);};
-    auto hold=[&](FKey K){return Controller->IsInputKeyDown(K);};
+#include "HandbookRelease.inl"
     auto axis=[&](FKey Plus,FKey Minus){return (hold(Plus)?1.:0.)-(hold(Minus)?1.:0.);};
     const bool confirm=press(EKeys::Enter),back=press(EKeys::Escape)||press(EKeys::BackSpace);
     const bool up=press(EKeys::Up)||press(EKeys::W),down=press(EKeys::Down)||press(EKeys::S);
     const bool prev=press(EKeys::Left)||press(EKeys::A),next=press(EKeys::Right)||press(EKeys::D);
     const int scroll=(press(EKeys::MouseScrollUp)?1:0)-(press(EKeys::MouseScrollDown)?1:0);
     const bool click=press(EKeys::LeftMouseButton);
+#include "HandbookKeys.inl"
     if(press(EKeys::F11)){ToggleScreen();return;}
     if(press(EKeys::F10)){Act(3);return;}
+    if(Page==ENLPage::Play&&Sim&&(Sim->traversal.active()||Sim->traversal.armed)){
+        if(back){Open(ENLPage::Pause);return;}
+        if(press(EKeys::F5)){Sandbox();return;}
+        if(press(EKeys::F6)){Save(true);return;}
+        if(press(EKeys::F2))bHUD=!bHUD;
+        if(press(EKeys::V)){bFirst=!bFirst;bViewSet=false;}
+        Cmd.view=ViewYaw;Cmd.jumpHeld=hold(EKeys::SpaceBar);Cmd.allowTraversal=true;
+        if(Sim->traversal.armed){
+            Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
+            Cmd.sprint=hold(EKeys::LeftShift)||hold(EKeys::RightShift);
+        }
+        return;
+    }
     if(Page==ENLPage::Play&&Record.pending()){
         if(press(EKeys::F5)){Sandbox();return;}
         if(press(EKeys::F6)){Save(true);return;}
@@ -242,6 +264,21 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         if(Controller->GetMousePosition(px,py)){LastCursor=Cursor;Cursor=FVector2D(px,py);}
         Hover=-1;for(const auto& Zone:Clicks)if(Cursor.X>=Zone.Pos.X&&Cursor.Y>=Zone.Pos.Y&&Cursor.X<=Zone.Pos.X+Zone.Size.X&&Cursor.Y<=Zone.Pos.Y+Zone.Size.Y)Hover=Zone.Value;
         if(click&&Hover>=0){Act(Hover);return;}
+        if(Page==ENLPage::Story){
+            if(back||press(EKeys::B))StoryAction(1701);
+            else if(confirm||press(EKeys::F)||press(EKeys::SpaceBar))StoryAction(1705);
+            else if(press(EKeys::R))StoryAction(1706);
+            else if(press(EKeys::P))StoryAction(1714);
+            else if(press(EKeys::T))StoryAction(1707);
+            else if(press(EKeys::I)&&!InFinale())StoryAction(1708);
+            else if(prev||up||scroll>0)StoryAction(1703);
+            else if(next||down||scroll<0)StoryAction(1704);
+            else if(press(EKeys::One))StoryAction(1710);
+            else if(press(EKeys::Two))StoryAction(1711);
+            else if(press(EKeys::Three))StoryAction(1712);
+            return;
+        }
+        if((Page==ENLPage::Phone||Page==ENLPage::Map)&&StoryLive()&&press(EKeys::B)){StoryAction(1700);return;}
         if(Page==ENLPage::Repairs){
             if(back)Act(1462);
             else if(confirm||press(EKeys::End))Act(1461);
@@ -287,6 +324,12 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             return;
         }
         if(Page==ENLPage::Directory){
+            if(School.social()){
+                if(back||confirm||press(EKeys::Y))Open(ENLPage::Play);
+                else if(press(EKeys::R))LeaveSchool();
+                else if(StoryLive()&&press(EKeys::B))StoryAction(1700);
+                return;
+            }
             if(School.library()&&School.card.panel!=nl::library::Panel::Plan){
                 auto& card=School.card;
                 if(back||press(EKeys::G)){SchoolAction(587);return;}
@@ -383,11 +426,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
                 if(Bikes.rented(ScanId)||(Bikes.scanned==ScanId&&Bikes.charge(ScanId)<=0))BikeAction(47);
                 else BikeAction(Bikes.scanned==ScanId?46:45);
             }
-        }else if(Page==ENLPage::Help){
-            if(back||confirm||press(EKeys::F1))Act(21);
-            else if(prev||next||press(EKeys::Tab)||scroll)Act(90);
-        }
-        else if(Page==ENLPage::Album){
+        }else if(Page==ENLPage::Album){
             if(back||press(EKeys::Tab)){Act(38);return;}
             if(next||down||scroll<0)Act(27);
             if(prev||up||scroll>0)Act(26);
@@ -398,7 +437,6 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(press(EKeys::Home)){AdjustLook(0);return;}
             if(back||press(EKeys::P)||confirm)Open(ENLPage::Play);
             if(press(EKeys::M))Open(ENLPage::Map);
-            if(press(EKeys::F1))Open(ENLPage::Help);
             if(press(EKeys::F5))Sandbox();
         }else if(Page==ENLPage::Phone){
             if(press(EKeys::N)){ContactAction(800);return;}
@@ -451,8 +489,8 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     if(press(EKeys::M)){Open(ENLPage::Map);return;}
     if(press(EKeys::I)){JournalAction(600);return;}
     if(press(EKeys::Tab)){Open(ENLPage::Phone);return;}
-    if(press(EKeys::F1)){Open(ENLPage::Help);return;}
     if(press(EKeys::F5)){Sandbox();return;}
+    if(StoryLive()&&press(EKeys::B)){StoryAction(1700);return;}
 #include "PosturePlayKeys.inl"
     if(press(EKeys::O)&&!Sports.active()&&!School.active()&&!bRide&&!Line.state.aboard&&
        !Flight.flying&&!Court.active()&&!Track.active()&&!Action.drill.active()){
@@ -528,10 +566,11 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         if(press(EKeys::F)||press(EKeys::E)){Interact();return;}
         if(press(EKeys::G)){SchoolAction(513);return;}
         if(press(EKeys::L)){SchoolAction(514);return;}
-        if(press(EKeys::O)&&School.seat>=0&&!School.library()){LessonAction(700);return;}
+        if(press(EKeys::O)&&School.seat>=0&&!School.library()&&!School.social()){LessonAction(700);return;}
         if(School.seat>=0&&(press(EKeys::A)||press(EKeys::D))){SchoolAction(press(EKeys::A)?515:516);return;}
         if(press(EKeys::SpaceBar)&&School.seat>=0){SchoolAction(512);return;}
         Cmd.jump=press(EKeys::SpaceBar);
+        Cmd.jumpHeld=hold(EKeys::SpaceBar);Cmd.allowTraversal=true;
         Zoom=nl::clamp(Zoom-scroll*.12,.61,2.3);
         Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
         Cmd.sprint=hold(EKeys::LeftShift)||hold(EKeys::RightShift);Cmd.view=ViewYaw;
@@ -568,10 +607,11 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     }else Zoom=nl::clamp(Zoom-scroll*.12,.61,2.3);
     Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
     Cmd.sprint=hold(EKeys::LeftShift)||hold(EKeys::RightShift);Cmd.jump=press(EKeys::SpaceBar);Cmd.brake=hold(EKeys::SpaceBar);
+    Cmd.jumpHeld=Cmd.brake;Cmd.allowTraversal=true;
     Cmd.view=ViewYaw;
 }
 void ANingliuMode::Capture(){
-    if(Page!=ENLPage::Photo||bPhotoDelay)return;
+    if((Page!=ENLPage::Photo&&!ViewingIssue())||bPhotoDelay)return;
     PhotoProblem.Reset();PhotoFile.Reset();
     if(FScreenshotRequest::IsScreenshotRequested()){
         PhotoProblem=TEXT("相机正忙，请稍后重试。");return;
@@ -582,7 +622,7 @@ void ANingliuMode::Capture(){
         PhotoProblem=TEXT("无法创建相册，请检查存储空间和文件夹写入权限。");return;
     }
     const FString stem=Dir/(TEXT("NUIST-")+FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S-%s")));
-    const TCHAR* suffix=bPausedStory?TEXT("-group.png"):Portrait()&&PortraitFriends.choice?TEXT("-friends.png"):TEXT(".png");
+    const TCHAR* suffix=ViewingIssue()?TEXT("-issue.png"):bPausedStory?TEXT("-group.png"):Portrait()&&PortraitFriends.choice?TEXT("-friends.png"):TEXT(".png");
     PhotoFile=stem+suffix;
     if(files.FileExists(*PhotoFile))PhotoFile=stem+TEXT("-")+FGuid::NewGuid().ToString(EGuidFormats::Digits)+suffix;
     // Only publish a verified image under the album's NUIST-*.png pattern.
@@ -595,7 +635,8 @@ void ANingliuMode::FinishPhoto(EPhotoFinish How){
     const bool skip=How==EPhotoFinish::SkipImage;
     if(skip&&!CanSkipPhoto())return;
     if(How==EPhotoFinish::Poll&&!bPhotoDelay)return;
-    const bool cancel=How==EPhotoFinish::Cancel||Page!=ENLPage::Photo;
+    const bool proof=ViewingIssue()&&PhotoFile.EndsWith(TEXT("-issue.png"));
+    const bool cancel=How==EPhotoFinish::Cancel||(Page!=ENLPage::Photo&&!proof);
     const double elapsed=FPlatformTime::Seconds()-PhotoRequestTime;
     auto discardPending=[&](){
         if(!PhotoPending.IsEmpty())IFileManager::Get().Delete(*PhotoPending,false,false,true);
@@ -642,10 +683,16 @@ void ANingliuMode::FinishPhoto(EPhotoFinish How){
         PhotoCount=FMath::Min(PhotoCount+1,99999);
         UE_LOG(LogTemp,Display,TEXT("N219 PHOTO saved=%s group=%d"),*FPaths::GetCleanFilename(PhotoFile),bPausedStory?1:0);
     }
+    if(proof){
+        bPhotoDelay=false;PhotoProblem.Reset();
+        Note(TEXT("已存入相册  ·  Esc 收起小报，Tab 打开手机，G 查看"),3.6);
+        Save(false);return;
+    }
     const bool group=bPausedStory&&CanMeetFriends();
     const bool firstGroup=group&&QuestStep<3;
     bPhotoDelay=false;bPausedStory=false;PhotoProblem.Reset();Open(ENLPage::Play);
-    if(!group){Note(TEXT("照片已保存  ·  按 Tab 打开校园相册"),3.4);return;}
+    if(!group){Note(TEXT("照片已保存  ·  Tab 打开手机，G 查看相册"),3.4);return;}
+    if(!skip&&(firstGroup||IssuePhoto.IsEmpty()))IssuePhoto=FPaths::GetCleanFilename(PhotoFile);
     if(firstGroup){
         QuestStep=3;
         if(TrackedBike<0&&Pin.IsSet&&(Pin.Location-Sim->player.p).len()<13.){Pin={};RouteMode=-1;}
@@ -655,9 +702,9 @@ void ANingliuMode::FinishPhoto(EPhotoFinish How){
     if(!Save(false)){
         Note(skip?TEXT("合影已完成，未保存照片。旅程存档失败，请按 F6 重试。"):
                   TEXT("合影照片已保存。旅程存档失败，请按 F6 重试。"),8.);
-    }else if(skip)Note(TEXT("合影已完成，旅程已保存。本次未保存照片，仍可在室友旁按 P 重拍。"),7.);
-    else if(!firstGroup)Note(TEXT("室友合影已重拍  ·  按 Tab 打开校园相册"),4.);
-    else Note(!LateForPhoto()?TEXT("合影已保存  ·  到校第一天完成，继续自由探索吧。"):TEXT("四个人都到齐了  ·  晚一点也没关系。合影已保存。"),7.);
+    }else if(skip)Note(TEXT("合影已完成，未保存照片。按 P 可以重拍，按 B 查看室友来信。"),7.);
+    else if(!firstGroup)Note(TEXT("室友合影已重拍  ·  Tab 打开手机，G 查看相册"),4.);
+    else Note(TEXT("合影已保存   ·   小岑在沁园 22 栋等你，按 B 看室友来信。"),7.);
 }
 
 

@@ -104,6 +104,25 @@ void ANingliuMode::Inspect(bool Confirm){
     }
 }
 void ANingliuMode::UpdateAccess(){
+    if(Sim->traversal.active())return;
+    if(const auto crossing=Sim->traversal.takeCrossing();crossing.valid()){
+        bAutoExit=false;RouteMode=-1;
+        if(crossing.dir<0||crossing.bank%2||StationPath/2!=crossing.station)StationPath=-1;
+        else if(StationPath>=0)OnRoute=std::max(9,OnRoute);
+        if(!bSandbox){
+            auto& card=Sim->metro;
+            const bool exit=crossing.dir>0;
+            const int paid=card.reconcile(exit);
+            Sim->skytime=std::fmod(Sim->skytime+3.,1440.);
+            if(exit)RecordVisit(nl::Footprint::MetroExit);
+            Scene.Sound(TEXT("message"),.29*SoundVolume);
+            if(card.arrears>0)Note(FString::Printf(TEXT("补票登记  ·  待补 %d 元，按 C 打开交通卡，R 充值抵扣"),card.arrears),5.);
+            else if(exit)Note(FString::Printf(TEXT("站务补票  ·  已付 %d 元，用时 3 分钟    余额 %d 元"),paid,card.balance),4.6);
+            else Note(TEXT("站务登记  ·  补录进站，用时 3 分钟。出站时结算本次车费。"),4.6);
+            Save(false);
+        }
+    }
+
     using Pass=nl::MetroPass;
     auto& pass=Sim->metro;
     const int event=pass.event;pass.event=Pass::None;

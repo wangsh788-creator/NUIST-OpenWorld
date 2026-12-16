@@ -90,10 +90,10 @@ def nameplate(g):
     for k in range(6):
         x=.889+(k-2.5)*1.009
         g.box(x,.157,11.884,.059,.144,.712,0x7f8287)
-    relief(g,letters(False),.889,11.922,.221,.142,0xd92848,0x6d142d,0xf75071)
-    relief(g,letters(True),.889,11.115,.177,.121,0xd32740,0x7d1d30,0xef6179)
+    relief(g,letters(False),.889,11.922,.221,.142,0xd9425e,0x771d35,0xff859b)
+    relief(g,letters(True),.889,11.115,.177,.121,0xcf3752,0x7d1d30,0xef7389)
     flower,mark=petals()
-    relief(g,flower,-3.219,11.707,.151,.219,0xd52e51,0x921c36,0xf85a70)
+    relief(g,flower,-3.219,11.707,.151,.219,0xd54060,0x8e243b,0xf88196)
     relief(g,mark,-3.219,11.707,.372,.038,0xfffbef,0xd7cfce,0xffeeee)
 
 def cladding(f,s):
@@ -114,15 +114,15 @@ def cladding(f,s):
         for h,col in ((10.491,0x505988),(12.991,0x464869)):
             g.box(x,.103,h,step-.015,.188,.656,col)
         # Pale end return, metal/glass jambs, and a rail behind the glazing.
-        if min(j,n-1-j)<4:
+        if 1<=min(j,n-1-j)<5:
             g.box(x,-.131,14.864,step-.017,.181,3.034,panel)
             g.box(x,-.131,16.748,step-.017,.18,.696,panel)
     for a in (-1,1):
-        x=a*(f.half-4*step)
+        x=a*(f.half-5*step)
         g.box(x,-.158,15.22,.146,.283,3.823,0xced3d8)
         g.box(a*(f.half-.066),-.226,11.753,.177,.641,3.119,0xbac0cc)
-        g.box(a*(f.half-5.14),-.123,12.984,.039,.315,.624,0x353952)
-    clear=span-8*step
+        g.box(a*(f.half-5*step),-.123,12.984,.039,.315,.624,0x353952)
+    clear=span-10*step
     g.box(0,-.165,16.742,clear,.158,.122,0xe6e4dd)
     g.box(0,-.227,13.555,clear,.091,.075,0xdcdfe3)
     g.box(0,-.155,14.075,clear,.053,.044,0xadb7bb)
@@ -140,5 +140,5 @@ def cladding(f,s):
             g.rod((x,-.158,16.622),(x,1.168,17.254),.104,0x949c9f)
             g.rod((x,-.158,14.15),(x,-.158,17.902),.121,0xc7cacb)
     # Both ends of the elevated station are visible from the arterial road.
-    for x in (-30.27,30.27):
-        nameplate(g.relative(x,0))
+    from skyline import station
+    station(g,span,n,nameplate)

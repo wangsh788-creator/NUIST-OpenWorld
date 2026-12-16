@@ -1,0 +1,73 @@
+{
+  "sample_rate": 48000,
+  "samples_per_channel": 4320000,
+  "tempo": 120,
+  "bars": 45,
+  "events": 1598,
+  "meter": "4/4",
+  "tracks": {
+    "Cloudbreak-Main.wav": {
+      "sha256": "113cd8d8a424c0a97ddc0c0e74fced675124f28158043633472f8e113fccad0e",
+      "peak_dBFS": -2.55,
+      "integrated_LUFS": -18.701,
+      "stereo_corr": 0.8043,
+      "sections": {
+        "0-8": -21.16,
+        "8-24": -19.12,
+        "24-40": -18.94,
+        "40-48": -21.95,
+        "48-64": -16.57,
+        "64-72": -16.71,
+        "72-80": -21.11,
+        "80-86": -19.54,
+        "86-88": -22.76,
+        "88-90": -52.37
+      },
+      "ffmpeg": {
+        "LUFS": -18.7,
+        "LRA": 6.0,
+        "dBTP": -2.5
+      }
+    },
+    "Cloudbreak-Underscore.wav": {
+      "sha256": "8573b7b4d90d953d71215feb5f6e0799ac7121bc736f53b6b6ac0f9590f3d9ed",
+      "peak_dBFS": -8.544,
+      "integrated_LUFS": -23.7,
+      "stereo_corr": 0.8021,
+      "sections": {
+        "0-8": -25.47,
+        "8-24": -23.49,
+        "24-40": -22.91,
+        "40-48": -27.3,
+        "48-64": -22.63,
+        "64-72": -22.97,
+        "72-80": -25.4,
+        "80-86": -23.46,
+        "86-88": -26.36,
+        "88-90": -54.92
+      },
+      "ffmpeg": {
+        "LUFS": -23.7,
+        "LRA": 4.3,
+        "dBTP": -8.5
+      }
+    },
+    "01-Keys.wav": {
+      "sha256": "2f6c1719f1c3239a82efbb1bd2814d7de1a2c5fdf486bda2e187ec316de75896",
+      "peak_dBFS": -6.076
+    },
+    "02-Guitar-Air.wav": {
+      "sha256": "75345fa1276176989305d24b0c7e0fda327208e7647e46ff6ba92408df5efb5b",
+      "peak_dBFS": -7.582
+    },
+    "03-Strings.wav": {
+      "sha256": "309a3ac5ee9ed411e001f8dc644a85b1b938d46849d3e215872bff000763d9ea",
+      "peak_dBFS": -12.685
+    },
+    "04-Pulse.wav": {
+      "sha256": "1247709479afca4f6aeec8fb6ced1592f1aea5fda206b49d73ca349301e34ceb",
+      "peak_dBFS": -8.524
+    }
+  },
+  "stem_sum_max_error_pcm24": 3
+}

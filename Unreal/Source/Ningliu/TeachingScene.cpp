@@ -10,7 +10,7 @@
 
 namespace {
 namespace teaching {
-enum Finish:int {Matte,Steel,Window,Letter,Panel,Luminous,Flooring,Shade,LibraryArt,MingdeArt,FinishCount};
+enum Finish:int {Matte,Steel,Window,Letter,Panel,Luminous,Flooring,Shade,LibraryArt,MingdeArt,CommonsArt,StudyArt,FinishCount};
 constexpr uint32 White=0xffffff,Charcoal=0x354149,Aluminium=0xaab4b3,Wood=0xb3804b,SteelBlue=0x456175;
 struct Theme {
     uint32 wall,trim,base,accent,accent2,desk,chair,door,floor,tile;
@@ -25,7 +25,7 @@ const Theme& palette(int index){
         {0xe3edec,0xc0d5cf,0x4a605e,0x236480,0xe2934a,0xd2bc90,0x326486,0x7d5642,0xdde5e1,0xadc6c5},
         {0xe7decb,0xd1bd97,0x754527,0x19514f,0xd1a454,0xb57949,0x1c504b,0x754527,0xddd1bc,0xbcb29e}
     };
-    return hues[index];
+    return hues[index>=0&&index<nl::interiorCount?index:0];
 }
 struct UVRect{double l=0,t=0,r=1,b=1;};
 namespace libraryMesh {UVRect print(int id);}
@@ -135,6 +135,7 @@ struct Geometry {
 #include "SchoolRooms.inl"
 #include "SchoolHall.inl"
 #include "LibraryScene.inl"
+#include "CommonsScene.inl"
 }
 }
 
@@ -153,10 +154,12 @@ void FNLSchoolScene::Init(FNLScene& scene){
         pixels[u+v*k]={255,255,255,uint8(255.*nl::ease(std::max(.0,1.-x*x-y*y)))};
     }
     bytes.Unlock();shade->UpdateResource();
-    const float glow[]={.162f,.092f,.038f,.316f,.825f,2.06f,.146f,0.f,.481f,.452f};
+    const float glow[]={.162f,.092f,.038f,.316f,.825f,2.06f,.146f,0.f,.481f,.452f,.56f,.34f};
     for(int i=0;i<FinishCount;++i){
         auto* m=scene.Material(i==Window?TEXT("glass"):i==Shade?TEXT("soft"):i==Steel?TEXT("metal"):TEXT("solid"),true);
         if(i==Letter||i==Panel||i==Shade)m->SetTextureParameterValue(TEXT("Pattern"),i==Shade?shade:atlas);
+        if(i==CommonsArt)m->SetTextureParameterValue(TEXT("Pattern"),scene.Texture(TEXT("commons.png")));
+        if(i==StudyArt)m->SetTextureParameterValue(TEXT("Pattern"),scene.Texture(TEXT("study_print.png")));
         if(i==MingdeArt)m->SetTextureParameterValue(TEXT("Pattern"),scene.Texture(TEXT("mingde_link.png")));
         if(i==LibraryArt)m->SetTextureParameterValue(TEXT("Pattern"),scene.Texture(TEXT("library_print.png")));
         if(i==Shade||i==Window)m->SetScalarParameterValue(TEXT("Alpha"),i==Shade?.353f:.105f);
@@ -224,11 +227,12 @@ void FNLSchoolScene::Draw(ANingliuMode& game,bool active){
     const auto& building=p.building();
     const int room=p.here();
     const int minute=int(game.CurrentTime());
-    const bool change=VisibleSite!=p.site||VisibleLevel!=p.level;
+    const bool change=VisibleSite!=p.site||VisibleLevel!=p.level||(p.social()&&commonsMesh::period(minute)!=commonsMesh::period(LastMinute));
     const int slide=room<0?-1:p.state(room).slide;
     if(change){
         Geometry house(site);
-        if(p.library())libraryMesh::interior(house,p);else architecture(house,p);
+        if(p.social())commonsMesh::make(house,p,commonsMesh::period(minute));
+        else if(p.library())libraryMesh::interior(house,p);else architecture(house,p);
         house.finish(Interior,Paints,building,p.base());
         VisibleSite=site;VisibleLevel=p.level;MovingRoom=-1;
     }
@@ -239,7 +243,8 @@ void FNLSchoolScene::Draw(ANingliuMode& game,bool active){
     }
     if(change||Dirty){
         Geometry gadgets(site);TArray<Bulb> sources;
-        if(p.library())libraryMesh::lamps(gadgets,p,sources);else equipment(gadgets,p,sources);
+        if(p.social())commonsMesh::furnish(gadgets,p,sources,game);
+        else if(p.library())libraryMesh::lamps(gadgets,p,sources);else equipment(gadgets,p,sources);
         gadgets.finish(Equipment,Paints,building,p.base());
         Candidates.Reset();
         for(const auto& a:sources)Candidates.Add(FLamp{a.p,a.h,a.brightness,a.room});
@@ -249,11 +254,12 @@ void FNLSchoolScene::Draw(ANingliuMode& game,bool active){
         Paints[Matte]->SetScalarParameterValue(TEXT("Emit"),off?.027f:.162f);
         Paints[Steel]->SetScalarParameterValue(TEXT("Emit"),off?.023f:.092f);
         Paints[Letter]->SetScalarParameterValue(TEXT("Emit"),off?.105f:.316f);
+        Paints[StudyArt]->SetScalarParameterValue(TEXT("Emit"),off?.089f:.34f);
         Paints[Flooring]->SetScalarParameterValue(TEXT("Emit"),off?.026f:.146f);
     }
     if(change||Dirty||room!=ActiveRoom||(LastLight-p.pos).size2()>2.22||std::abs(p.smoothHeight-LastLightH)>.77){
         LastLight=p.pos;LastLightH=p.smoothHeight;ActiveRoom=room;
-        const double extra=building.auditorium()?3.94:0.;
+        const double extra=p.social()?(nl::commons::kitchen(p.site)?1.2:0.):building.auditorium()?3.94:0.;
         Candidates.Sort([&p](const FLamp& a,const FLamp& b){
             return (a.pos-p.pos).size2()<(b.pos-p.pos).size2();
         });
@@ -273,7 +279,7 @@ void FNLSchoolScene::Draw(ANingliuMode& game,bool active){
         Geometry film(site);
         double f=nl::ease(nl::clamp((now-LastMotion)/.514,0.,1.));
         if(f>=1.)MovingRoom=-1;
-        if(!p.library())devices(film,p,game.CurrentTime(),MovingRoom,Unroll?f:1.-f,MovingImage);
+        if(!p.library()&&!p.social())devices(film,p,game.CurrentTime(),MovingRoom,Unroll?f:1.-f,MovingImage);
         film.finish(Movement,Paints,building,p.base());
         LastMinute=minute;LastSlide=slide;LastRoom=room;
     }
@@ -294,7 +300,17 @@ void FNLSchoolScene::Draw(ANingliuMode& game,bool active){
     }
     for(int j=used;j<Classmates.Num();++j)Classmates[j].Show(false);
     int staff=0;
-    if(p.library()&&minute>=450&&minute<22*60){
+    if(nl::commons::kitchen(p.site)){
+        for(int j=0;j<3;++j){
+            if(Lecturers.Num()==staff)Lecturers.Add(scene.Rig(staff%2?TEXT("male"):TEXT("female")));
+            auto& body=Lecturers[staff++];body.Show(true);scene.Dress(body,3+j);
+            body.Pose({building.world(nl::commons::counter[j]+nl::V{.64,-1.206}),p.base(),nl::turn(building.yaw+nl::halfTurn+.05*std::sin(now*.41+j))});
+            body.Walk(0.,0.,now+j,false);body.TogglePart(TEXT("bag"),false);
+            body.Bone(TEXT("head"),-.18+.074*std::sin(now*.961+j));
+            body.Bone(TEXT("upperArmR"),.521+.23*std::sin(now*1.141+j),-.15);
+            body.Bone(TEXT("foreArmR"),.961+.391*std::cos(now*1.982+j));
+        }
+    }else if(p.library()&&minute>=450&&minute<22*60){
         if(!Lecturers.Num())Lecturers.Add(scene.Rig(TEXT("female")));
         auto& body=Lecturers[staff++];body.Show(true);scene.Dress(body,6);
         body.Pose({building.world({0.,4.208}),p.base(),nl::turn(building.yaw+nl::halfTurn)});
@@ -302,7 +318,7 @@ void FNLSchoolScene::Draw(ANingliuMode& game,bool active){
         body.Bone(TEXT("head"),-.169+.074*std::sin(now*.961));
         body.Bone(TEXT("upperArmR"),.426+.106*std::sin(now*1.141),-.124);
         body.Bone(TEXT("foreArmR"),.912+.213*std::cos(now*1.972));
-    }else if(!p.library()&&minute>=460&&minute<=18*60+45){
+    }else if(!p.library()&&!p.social()&&minute>=460&&minute<=18*60+45){
         for(int i=0;i<int(p.rooms.size());++i){
             const auto& r=p.rooms[i];
             if(!r.hasScreen()||(i!=room&&(r.lectern()-p.pos).size2()>60.))continue;

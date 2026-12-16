@@ -1,4 +1,5 @@
 #include "TeachingPlan.h"
+#include "TraversalMotion.h"
 
 namespace nl {
 namespace {
@@ -23,6 +24,7 @@ const TeachingSite& teachingSite(int index){
     // Only the library's central shell is occupied. The side towers,
     // front colonnade and northern stair remain part of the outdoor map.
     static const TeachingSite libraryWing=wing("图书馆",{-2386.63,381.03},6.953,{},0.,31.66,35.24,.683,3.97,library::floors,0.,1.34);
+    if(commons::valid(index))return commons::floor(index);
     if(index==librarySite)return libraryWing;
     static_assert(sizeof(sites)/sizeof(sites[0])==teachingCount);
     return sites[std::clamp(index,0,teachingCount-1)];
@@ -35,7 +37,7 @@ int schoolEntrance(Pose p,double reach){
         if(std::abs(p.h-s.base)<.59)return i;
     }
     if(mingde::entrance(p,reach))return mingde::index;
-    return library::entrance(p,reach)?librarySite:-1;
+    return library::entrance(p,reach)?librarySite:commons::near(p,reach);
 }
 void PlanBox::push(V& p,double radius)const{
     if(!inside(p,radius))return;
@@ -45,9 +47,9 @@ void PlanBox::push(V& p,double radius)const{
     else p.z+=(d.z<0?-1.:1.)*(dz+.0001);
 }
 void TeachingPlan::enter(int index,int floor){
-    if(index<0||index>=interiorCount)return;
+    if(index<0||index>=planSites)return;
     card.panel=nl::library::Panel::Plan;card.north=false;northMingde=false;
-    site=index;changeLevel(floor,false);
+    commonRoom={};site=index;changeLevel(floor,false);
 }
 void TeachingPlan::leave(){
     site=-1;level=0;between=seat=-1;pos={};speed=0.;
@@ -64,7 +66,8 @@ void TeachingPlan::changeLevel(int floor,bool atLift){
     }else{
         pos=b.threshold(-1.94);
         facing=b.inward();
-        if(b.auditorium()){pos.x=b.axis;pos.z=innerD()-1.4;facing=b.yaw+1.02;}
+        if(social()){pos={0.,innerD()-1.65};facing=b.yaw;}
+        else if(b.auditorium()){pos.x=b.axis;pos.z=innerD()-1.4;facing=b.yaw+1.02;}
         if(level>0&&!b.east){pos={b.axis,1.12};facing=b.yaw-tau*.25;}
     }
     smoothHeight=ground(pos);
@@ -72,6 +75,7 @@ void TeachingPlan::changeLevel(int floor,bool atLift){
 void TeachingPlan::arrange(bool connected){
     rooms.clear();walls.clear();props.clear();desks.clear();chairs.clear();
     const auto& b=building();
+    if(social()){commons::arrange(*this);return;}
     if(b.auditorium()){
         rooms.push_back({-innerW(),innerW(),-innerD(),innerD(),1,RoomUse::Forum,b.axis});
         furnish(0);return;
@@ -242,7 +246,7 @@ bool TeachingPlan::byDesk()const{
     return room>=0&&rooms[room].hasScreen()&&(pos-rooms[room].lectern()).size2()<2.15;
 }
 double TeachingPlan::seatedBearing(const StudyChair& chair)const{
-    if(library()||rooms[chair.room].kind==RoomUse::Seminar)return turn(building().yaw+(chair.slot>0?0.:halfTurn));
+    if(social()||library()||rooms[chair.room].kind==RoomUse::Seminar)return turn(building().yaw+(chair.slot>0?0.:halfTurn));
     return turn(building().yaw-tau*.25);
 }
 bool TeachingPlan::sit(int index){
@@ -339,6 +343,7 @@ bool TeachingPlan::restoreAisle(V& at)const{
     at=found;return true;
 }
 double TeachingPlan::ground(V p)const{
+    if(social())return base();
     const auto& b=building();
     if(b.auditorium()){
         const double stage=p.x<rooms[0].a+2.213&&std::abs(p.z)<5.35?.131:0.;
@@ -389,12 +394,14 @@ void TeachingPlan::sync(Run& sim)const{
     sim.motion=speed;sim.lift=0.;
 }
 #include "PostureSchool.inl"
+#include "TraversalSchool.inl"
 void TeachingPlan::walk(Run& sim,double dt,const Commands& keys){
     if(!active())return;
     const auto& b=building();dt=clamp(dt,0.,.25);
     const double yaw=keys.view-b.yaw;
     V input=front(yaw)*keys.throttle+right(yaw)*keys.steer;
     const double amount=clamp(input.len(),0.,1.);
+    if(TraversalRoom::step(*this,sim,dt,keys))return;
     if(sim.posture.active()&&walkPosture(sim,dt,keys,input,amount)){
         // Rejoin the standard height, clock and world-space sync below.
     }else if(seat<0&&amount>.001){
@@ -423,12 +430,26 @@ double TeachingPlan::sight(V from,V to,double startY,double endY)const{
         const double t=double(i)/samples;
         const V p=from+v*t;
         double h=mix(startY,endY,t);
-        const double lining=library()?.278:.09;
+        const double lining=social()?.422:library()?.278:.09;
         bool hit=mingde()?!nl::mingde::within(p,.263):
             std::abs(p.x)>innerW()-lining||std::abs(p.z)>innerD()-lining;
         if(between<0&&(h>base()+building().rise-.39||h<ground(p)+.22))hit=true;
         for(const auto& wall:walls)if(wall.inside(p,library()?.291:mingde()?.201:.105)){hit=true;break;}
         for(const auto& prop:props)if(h<base()+prop.height+.095&&prop.inside(p,.095)){hit=true;break;}
+        // At the apex of a vault the shoulder camera passes along the
+        // blackboard, downscreen roller and projector. Their brackets extend
+        // beyond a partition but should never block an aisle at ground level.
+        if(!hit&&!social()&&!library()&&h>base()+.669){
+            for(const auto& room:rooms)if(room.hasScreen()){
+                const bool auditoriumRoom=room.kind==RoomUse::Forum;
+                const double dz=std::abs(p.z-room.center()),dx=p.x-room.a;
+                if(dx>=-.08&&dx<.591&&dz<(auditoriumRoom?4.64:std::min(2.814,room.depth()*.5-.215))){
+                    hit=true;break;
+                }
+                if(dz<.364&&std::abs(dx-(auditoriumRoom?6.65:3.77))<.392&&
+                   h>=base()+(auditoriumRoom?4.51:std::min(building().rise-.47,2.656))){hit=true;break;}
+            }
+        }
         if(between>=0&&(p.x>stairEnd()-.12||h<ground(p)+.19||h>ground(p)+building().rise-.47))hit=true;
         if(hit)return double(i-1)/samples;
     }

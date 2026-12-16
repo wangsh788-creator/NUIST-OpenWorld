@@ -25,9 +25,16 @@ struct FNLClimate {
     double PreviousWet=-1.,PreviousNight=-1.,PreviousBlend=-1.;
     int Target=0;
     bool Fast=false;
+    // Offscreen cinematic cuts request a fresh sky on this exact frame.
+    bool SnapNext=false;
     bool Live()const{return Front.IsValid();}
     // After a warp the old frame may be visible while a replacement is being painted.
     bool Settled(double Seconds)const;
+    UProceduralMeshComponent* TowerLights=nullptr;
+    UMaterialInstanceDynamic* TowerMaterial=nullptr;
+    double PreviousTower=-1.;
+    void InstallTower(FNLScene& Scene,FProcMeshSection& Source,const float* XYZ,const uint8* RGBA);
+    void TowerLevel(double Solar);
     void InstallWindows(FNLScene& Scene,UProceduralMeshComponent* Piece,const FProcMeshSection& Source);
     void Update(FNLScene& Scene,const nl::City& City,nl::Pose Focus,double Time,double Rain,
                 double Clock,double Seconds,int Quality,bool Outdoors,bool Cabin);

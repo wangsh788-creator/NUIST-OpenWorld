@@ -35,6 +35,11 @@
 | 足球、百米和球场声音 | `FieldSports.cpp`、`FieldSports.inl`、`FieldAudio.h` | `field_actions`、`field-sports`、`field-audio` |
 | 倒树、玻璃、墙体和校园报修 | `BreakState.inl`、`BreakGeometry.inl`、`BreakCut.h`、`CampusDamage.cpp`、`BreakVisual.cpp`、`BreakAudio.h`、`BreakArchive.h` | `break`、`breakcut`、`break-audio`、`break-archive` |
 | 室友邀约、纪念物、好友合拍 | `CampusContacts.h`、`ContactSession.h`、`JourneyContacts.inl`、`CampusPortrait.h` | `contacts`、`contacts_map`、`contact_actions`、`contact_hud`、`companions` |
+| 采访、校对、结局与照片排版 | `CampusStory.h`、`CampusStory.cpp`、`StoryHUD.inl`、`CampusAlbum.cpp` | `story` |
+| 食堂、寝室、公共自习区 | `CommonsSites.inl`、`TeachingPlan.h`、`CommonsHUD.inl` | `commons` |
+| 过障、攀爬、骑行时的手脚 | `TraversalState.inl`、`VaultPose.h`、`Movement.cpp` | `traversal`、`vault-pose`、`ride` |
+| 桥栏、驳岸和停车落脚 | `Movement.cpp`、`City.cpp` | `waterfront` |
+| 随场景切换的按键帮助 | `HandbookShots.inl`、`HandbookValidation.inl` | `handbook` |
 | 行驶速度、脚步与提示音 | `Movement.cpp`、`SoundClock.h`、`CampusAudioProbe.cpp` | `speed`、`sync` |
 
 [CampusJourney.cpp](../Unreal/Source/Ningliu/CampusJourney.cpp) 推进主线，[CampusInput.cpp](../Unreal/Source/Ningliu/CampusInput.cpp) 处理输入与拍照。[CampusSave.cpp](../Unreal/Source/Ningliu/CampusSave.cpp) 按 `Arrival.json`、`LastGood.json`、`BeforeSandbox.json`、`PreviousJourney.json` 的顺序尝试恢复主线。自由漫游期间的进度不会写回主线。备份时请同时保留 `Saved/SaveGames` 和 `Saved/Photos`。
@@ -55,6 +60,8 @@ $env:PYTHONUTF8 = '1'
 `-MapSources` 将[三份 OSM 摘录](../data/osm/)复制到 `.work/refs`，供 [source_map.py](../tools/source_map.py) 读取。如果同名文件内容不同，脚本会保留原件并停止。请先备份并移走自己的摘录，再重试。
 
 [模型目录](../Models/)包含建模脚本和 22 份已导出的 JSON。改动脚本后，先运行对应的导出程序。例如 `& $py Models/Avatar/build.py` 会重建两个人物。地铁车厢用 `Models/Metro/build.py`，电动车、轿车和小公交分别用 `Models/Vehicles` 下的 `ebike.py`、`greenhouse.py` 和 `shuttle.py`。16 个地标模型按 [Landmarks](../Models/Landmarks/) 中的对应脚本导出。其中 `gate.py` 生成 `east_gate.json`，`yifu.py` 一次生成逸夫楼和三组学院建筑。部分字牌还会用到华文行楷、楷体或 Consolas。
+
+外立面来自[随库保存的 11 张 CC0 材质](../Models/Surfaces/README.md)。[逐楼清单](coverage.csv)记录建筑名、模型及外墙分配，[补拍说明](Facades.md)区分实拍参考和推定部分。重建共用教室图集可运行 `& $py tools/study_atlas.py`。修改 `CommonsSites.inl` 中的楼名后请再运行 `& $py tools/commons_atlas.py`。气象楼北面的灯带在 `TowerLamps.inl` 中按太阳高度更新。
 
 以下命令读取模型 JSON，生成校园、地铁、地图和标牌，并检查道路与车站。请保留 `build.py` 后面的参数，以便沿用仓库内已有的纹理和影像。
 
@@ -113,6 +120,9 @@ $env:PYTHONUTF8 = '1'
 | `Library`、`Mingde`、`Lessons` | 图书馆、南北连廊、观察课 |
 | `Feng`、`Oval`、`Response` | 风云赛场、主田径场及冲突响应 |
 | `Postures`、`Carry`、`Circulator` | 俯卧、蹲行、日常动作、人像、物品外观与环线乘车 |
+| `Story` | 两条采访线、跨章节读档、片尾、实际合影排版和相册重新打开 |
+| `Commons`、`Handbook` | 放大地图选宿舍、食堂和公共区、不同场景的 F1 帮助 |
+| `Traversal` | 闸机、桌椅、围栏、临水落点及两种视角的扶握 |
 | `Skies`、`Weather`、`Soccer` | 不同时刻与天气、六站巡测、球场和百米 |
 | `Breaks` | 实景碰撞、碎片、树冠落地、穿过缺口、主线保存、报修与复原 |
 | `Contacts` | 邀约、东西看台步行交付、六件纪念物、好友合拍写入和重开 |
@@ -164,13 +174,13 @@ $take = 'film-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 
 ### 生成版本包
 
-在 PowerShell 7 下，在 `$game` 指向刚打包的 `Windows` 文件夹时，运行以下命令。需要 Node.js。`verify-package.cjs` 核对可执行文件、120 个项目资源、引擎文件清单与使用说明，再把本次哈希写入 `.work/Windows.stage.sha256`。`pack-native.ps1` 只打包这 164 个文件，排除存档、个人照片和日志，压缩后逐项解码核验。当前发布的 Windows 游戏包另有[逐文件 SHA-256](Win64.sha256)，本地重新编译的文件可能因工具链和打包时间不同而有所变化。
+在 PowerShell 7 下，在 `$game` 指向刚打包的 `Windows` 文件夹时，运行以下命令。需要 Node.js。`verify-package.cjs` 核对可执行文件、122 个项目资源、引擎文件清单与使用说明，再把本次哈希写入 `.work/Windows.stage.sha256`。`pack-native.ps1` 只打包这 166 个文件，排除存档、个人照片和日志，压缩后逐项解码核验。当前发布的 Windows 游戏包另有[逐文件 SHA-256](Win64.sha256)，本地重新编译的文件可能因工具链和打包时间不同而有所变化。
 
 ```powershell
 node .\tools\verify-package.cjs --stage "--candidate=$game"
 if ($LASTEXITCODE) { throw '游戏包资源核验失败' }
-.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag v020
-.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag v020 -CheckOnly
+.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag v100
+.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag v100 -CheckOnly
 ```
 
 ### 查看导览
@@ -188,3 +198,38 @@ foreach ($suite in 'Full','Access','Roam','Architecture','Passages','Academy','A
 node .\tools\gallery.cjs $suffix
 node .\tools\check-guide.cjs
 ```
+
+## v1.0 验证记录
+
+[临水存档迁移](Waterfront-v1.md)列出从 v0.9 升级时的行人和载具抽样方法。用 `tools/test-waterfront.cmd` 可在本机运行当前地图的回归测试。
+
+[《云隙初见》配乐工程](../Music/Cloudbreak/README.md)可以重建 90 秒成曲、纯伴奏和四个乐器分轨。
+
+### 检查 90 秒实机预告片的原声
+
+在仓库根目录操作。先在 Windows 上用编译好的编辑器版录制。`-NingProof` 只抽取部分画面，完整保留 30 帧每秒的游戏过程和 48 kHz 混音。
+
+```powershell
+./tools/ue.ps1 -Task trailer -Tag sample -Extra '-NingProof'
+```
+
+装好 NumPy 和 SciPy 后，Windows、macOS 和 Linux 均可运行[检查脚本](../tools/check_trailer.py)。换机器时，把原始 `mix.wav` 放到目标仓库的 `.work/trailer-sample/`。若有 `.work/ue-logs/trailer-sample.log`，脚本还会核对两次撞击的帧号。系统使用 `python3` 时请替换命令名。
+
+```sh
+python tools/check_trailer.py .work/trailer-sample
+```
+
+共检查 12 个声音事件，包括刷码、开闸、合影快门、百米发令、踢球、足球入网、运球、投篮命中、篮球落地、撞树、树冠落地和玻璃碎裂。每项时间偏差须在 ±16 毫秒内，相关系数至少为 0.20。
+
+可在 Python 中将声音推迟一帧复验。开头补 1,600 个静音采样，末尾移除等长音频。预期各项显示 `FAIL`，最后抛出 `ValueError`。原文件保持不变。
+
+```python
+import numpy as np
+from tools import check_trailer as t
+
+_, raw = t.read_pcm(".work/trailer-sample/mix.wav")
+late = np.pad(t.mono(raw)[:-t.FRAME], (t.FRAME, 0))
+t.verify(late, t.references(t.sounds(), False))
+```
+
+检查范围限于本版时间线和引擎混音，无法判断成片剪辑或播放设备引入的延迟。

@@ -1,13 +1,15 @@
 #include "NingliuMode.h"
+#include "VaultPose.h"
 #include "LibraryPages.h"
 #include "Components/SceneComponent.h"
 
 FString ANingliuMode::SchoolName(int id)const{
     if(id<0)id=School.site;
-    if(id<0||id>=nl::interiorCount)return TEXT("教学楼");
+    if(id<0||id>=nl::planSites)return TEXT("教学楼");
     return FString(UTF8_TO_TCHAR(nl::teachingSite(id).name));
 }
 FString ANingliuMode::RoomLabel(int id,bool compact)const{
+    if(School.social())return nl::commons::dorm(School.site)?TEXT("四人宿舍"):nl::commons::kitchen(School.site)?TEXT("一层餐厅"):TEXT("公共自习区");
     if(School.library())return id>=0&&id<nl::library::Zones?FString(UTF8_TO_TCHAR(nl::library::zones[id])):FString(TEXT("中央门厅"));
     if(School.mingde()&&id<0){
         if(nl::mingde::inLink(School.pos))return TEXT("西连廊");
@@ -27,7 +29,7 @@ int ANingliuMode::SchoolDoor()const{
     return nl::schoolEntrance(Sim->player);
 }
 void ANingliuMode::EnterSchool(int id){
-    if(!Sim||id<0||id>=nl::interiorCount||(!bSandbox&&SchoolDoor()!=id))return;
+    if(!Sim||id<0||id>=nl::planSites||(!bSandbox&&SchoolDoor()!=id))return;
     const bool courtDoor=id==nl::mingde::index&&SchoolDoor()==id&&nl::mingde::entrance(Sim->player,2.3);
     const bool north=id==nl::librarySite&&SchoolDoor()==id&&nl::teachingSite(id).local(Sim->player.p).z<0.;
     if(bSandbox){
@@ -42,14 +44,18 @@ void ANingliuMode::EnterSchool(int id){
     ScanId=-1;ScanEnd=0.;AnnouncementTime=0.;bPausedStory=false;
     if(bSandbox||Pin.Label==SchoolName(id))ClearPin();
     Sim->posture.reset();
-    School.enter(id);
+    School.enter(id);Tray=-1;
     if(north)nl::library::northLobby(School);
     if(courtDoor)nl::mingde::northLobby(School);
     if(School.library()&&!Journal.entry(nl::Footprint::Library).unlocked())RecordVisit(nl::Footprint::Library);
     School.sync(*Sim);Lessons.Dirty=true;
     bFirst=false;Zoom=1.;ViewYaw=School.facing;ViewPitch=-.107;ViewIdle=0.;bViewSet=false;
     Life->reset();Open(ENLPage::Play);Scene.Sound(TEXT("latch"),.242*SoundVolume);
-    if(School.library())Note(TEXT("图书馆  ·  G 阅读    Y 楼层导览    V 视角    R 离馆"),3.3);
+    if(School.social()){
+        if(nl::commons::kitchen(id)&&StoryLive()&&id==nl::commons::dining&&Edition.meal>=0&&Edition.beat==nl::story::Beat::Table)
+            Tray=Edition.meal;
+        Note(SchoolName()+TEXT("   ·   ")+RoomLabel(0)+TEXT("     Y 室内导览    R 出楼"),2.86);
+    }else if(School.library())Note(TEXT("图书馆  ·  G 阅读    Y 楼层导览    V 视角    R 离馆"),3.3);
     else if(School.mingde())Note(courtDoor?TEXT("明德楼北楼  ·  从西连廊可到南楼，Y 查看导览"):TEXT("明德楼南楼  ·  从西连廊可到北楼，Y 查看导览"),3.2);
     else Note(School.building().auditorium()?TEXT("南阶教室  ·  走近空座按 F 坐下，按 G 打开投影"):SchoolName()+TEXT("  ·  Y 楼层导览    V 切换视角    R 出楼"),3.3);
     if(!bSandbox)Save(false);
@@ -59,7 +65,7 @@ void ANingliuMode::LeaveSchool(bool street){
     auto door=School.library()?nl::library::outside(nl::library::usingNorth(School)):School.building().outside();
     if(School.mingde()&&nl::mingde::useNorth(School))door=nl::mingde::outside();
     const FString name=SchoolName();
-    School.leave();bElevator=bTightCamera=false;GuidedRoom=-1;
+    School.leave();Tray=-1;bElevator=bTightCamera=false;GuidedRoom=-1;
     bViewSet=false;Lessons.Dirty=true;Zoom=1.;
     if(!street)return;
     // The campus model has raised porches and stairs. Leave at the same
@@ -75,6 +81,7 @@ void ANingliuMode::LeaveSchool(bool street){
 }
 FString ANingliuMode::SchoolHint()const{
     if(!School.active())return {};
+    if(School.social())return SocialHint();
     const int room=School.here();
     if(School.library()){
         if(School.seat>=0)return TEXT("F 起身     A / D 换座     G 阅读     L 台灯     V 视角");
@@ -121,6 +128,7 @@ void ANingliuMode::SchoolAction(int code){
         Note(Pin.Label+TEXT("  ·  已标记入口，步行到门前按 F"),3.2);return;
     }
     if(!School.active())return;
+    if(School.social()){SocialAction(code);return;}
     int room=School.here();const auto& b=School.building();
 #include "LibraryActions.inl"
     if(code==511){LeaveSchool();return;}
@@ -215,7 +223,9 @@ void ANingliuMode::SchoolCamera(double dt){
     const auto* room=sitting?&School.rooms[School.chairs[School.seat].room]:nullptr;
     const bool prone=Sim->posture.mode()==2;
     const double lower=Sim->posture.mode()==1?.334:Sim->posture.mode()==4?.224:0.;
-    const double aimY=h-lower*nl::ease(Sim->posture.alpha())+(!sitting?Sim->posture.eye(1.386,Person.Gender==1):room->laboratory()?1.391:School.library()?1.288:room->kind==nl::RoomUse::Seminar?1.238:1.184);
+    const bool vaultCamera=Sim->traversal.visual()&&!sitting&&!Sim->posture.active()&&!Action.posing()&&Page!=ENLPage::Photo;
+    const auto vaultLens=vaultCamera?nl::vaultpose::lens(Sim->traversal,Sim->player,Sim->cadence,Person.Gender==1,1.386):nl::vaultpose::Lens{};
+    const double aimY=vaultCamera?h+vaultLens.aim:h-lower*nl::ease(Sim->posture.alpha())+(!sitting?Sim->posture.eye(1.386,Person.Gender==1):room->laboratory()?1.391:School.library()?1.288:room->kind==nl::RoomUse::Seminar?1.238:1.184);
     const double distance=nl::clamp(Zoom*(sitting?1.79:prone?3.22:Sim->posture.active()?2.87:2.334),1.01,3.78);
     const auto offset=right*(sitting?.287:.37)-front*(std::cos(ViewPitch)*distance);
     double endY=std::max(h+.256,aimY-std::sin(ViewPitch)*distance+(sitting?.406:.118));
@@ -223,15 +233,18 @@ void ANingliuMode::SchoolCamera(double dt){
     bool tight=available*distance<(bTightCamera?1.294:1.102);
     bool first=bFirst||Page==ENLPage::Photo||tight;
     bTightCamera=tight;
-    const auto forward=FVector(std::cos(ViewYaw)*std::cos(ViewPitch),std::sin(ViewYaw)*std::cos(ViewPitch),std::sin(ViewPitch));
+    const double lookPitch=vaultCamera?std::max(-1.32,ViewPitch+vaultLens.pitch):ViewPitch;
+    const auto forward=FVector(std::cos(ViewYaw)*std::cos(lookPitch),std::sin(ViewYaw)*std::cos(lookPitch),std::sin(lookPitch));
     FVector eye,look;
     if(first){
         const double bounce=.013*std::sin(2.*Sim->cadence)*nl::clamp(School.speed/3.,0.,1.);
         double level=sitting?(Person.Gender?1.212:1.276):Sim->posture.eye(Person.Gender?1.536:1.652,Person.Gender==1);
         const auto lean=prone?nl::front(School.facing-b.yaw)*((Person.Gender?.557:.594)*nl::ease(Sim->posture.alpha())):front*(sitting?.096:.027);
         eye=FNLScene::World(b.world(School.pos+lean),h+level+bounce);
+        if(vaultCamera)eye=FNLScene::World(vaultLens.p,vaultLens.h);
         look=eye+forward*900.;
-        if((!Action.posing()&&!prone&&!(BagVisibleAllowed()&&Bag.showing()&&Bag.mode()==1))||Page==ENLPage::Photo)People[Person.Gender].Show(false);
+        if((vaultCamera&&!People[Person.Gender].bArmsOnly)||
+           (!vaultCamera&&!Action.posing()&&!prone&&!(BagVisibleAllowed()&&Bag.showing()&&Bag.mode()==1))||Page==ENLPage::Photo)People[Person.Gender].Show(false);
     }else{
         auto target=FNLScene::World(b.world(School.pos+offset*available),nl::mix(aimY,endY,available));
         eye=target;

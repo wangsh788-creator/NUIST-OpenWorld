@@ -7,7 +7,9 @@
 #include "HAL/PlatformMisc.h"
 #include "UnrealClient.h"
 #include "AudioMixerBlueprintLibrary.h"
+#include "HAL/FileManager.h"
 #include "BreakFilm.inl"
+#include "TrailerFilm.inl"
 
 namespace {
 struct FFilmSetup { const TCHAR* Scene; double End; bool Clean; };
@@ -58,6 +60,7 @@ constexpr FFilmSetup Cuts[]={
 void ANingliuMode::FilmTest(){
     if(!bTest||!bFilm)return;
     if(bBreakFilm){BreakFilm();return;}
+    if(bTrailer){TrailerFilm();return;}
     if(TestIndex>=int(UE_ARRAY_COUNT(Cuts))){
         if(++TestFrame==8){
             UE_LOG(LogTemp,Display,TEXT("N219 FILM COMPLETE %d frames at %d fps"),FilmFrame,FilmRate);
@@ -242,7 +245,7 @@ void ANingliuMode::FilmTest(){
     if(Scenario==TEXT("garage")){
         cmd.throttle=t<2.15?.83:.12;ViewYaw=-.1654;ViewPitch=-.054;
     }
-    if(Scenario==TEXT("bloom")){ViewYaw=-1.14-.42*eased;ViewPitch=.29-.24*eased;}
+    if(Scenario==TEXT("bloom")){ViewYaw=1.34+.22*eased;ViewPitch=.19-.15*eased;}
     if(Scenario==TEXT("oldgate")){ViewYaw=.275+.215*eased;ViewPitch=.16-.044*eased;}
     if(Scenario==TEXT("shangwide")){ViewYaw=.216+.153*eased;ViewPitch=.202+.147*eased;}
     if(Scenario==TEXT("librarywide")){ViewYaw=-.216+.14*eased;ViewPitch=.191+.093*eased;}

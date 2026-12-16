@@ -152,10 +152,10 @@ inline bool handPath(int mode){return mode==3||mode==5||mode==6||mode==7;}
 // the next animation, including vehicle, swim and jump transitions.
 #ifndef NL_POSTURE_TEST
 void FNLRig::ReleasePosture(){
-    if(!PostureAnchors)return;
+    if(!PostureAnchors&&!StepAnchors)return;
     Offset(TEXT("thighL"),FVector::ZeroVector);
     Offset(TEXT("thighR"),FVector::ZeroVector);
-    PostureAnchors=false;
+    PostureAnchors=StepAnchors=false;
 }
 void FNLRig::Posture(int Mode,double Alpha,double Stride,double Travel,double Elapsed,double Time){
     ReleasePosture();

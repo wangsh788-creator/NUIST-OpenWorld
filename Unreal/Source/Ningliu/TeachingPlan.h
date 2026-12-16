@@ -12,16 +12,18 @@ struct TeachingSite {
     int levels;
     double axis,apron;
     bool east;
+    double landingHeight=-1.;
     V world(V p)const{return center+right(yaw)*p.x-front(yaw)*p.z;}
     V local(V p)const{return {(p-center).dot(right(yaw)),-(p-center).dot(front(yaw))};}
     V threshold(double offset=0.)const{return east?V{width*.5+offset,axis}:V{axis,depth*.5+offset};}
     double inward()const{return turn(yaw-(east?tau*.25:0.));}
-    Pose outside(double extra=0.)const{return {world(threshold(apron+extra)),base,inward()};}
+    Pose outside(double extra=0.)const{return {world(threshold(apron+extra)),landingHeight>=0.?landingHeight:base,inward()};}
     double displayLevel(int f)const{return f+(east?2:1);}
     bool auditorium()const{return levels==1;}
 };
 inline constexpr int teachingCount=6;
 inline constexpr int librarySite=teachingCount,interiorCount=librarySite+1;
+inline constexpr int planSites=interiorCount+55;
 const TeachingSite& teachingSite(int index);
 int schoolEntrance(Pose p,double reach=2.3);
 struct PlanBox {
@@ -74,10 +76,12 @@ struct TeachingPlan {
     // Each projector and lighting switch remembers the setting when revisited.
     static constexpr int capacity=16;
     std::array<ClassroomState,interiorCount*8*capacity> states{};
+    ClassroomState commonRoom;
     nl::library::Card card;
     bool northMingde=false;
     static constexpr double hall=1.64,stairWidth=4.84,start=.86,radius=.253;
-    bool active()const{return site>=0&&site<interiorCount;}
+    bool active()const{return site>=0&&site<planSites;}
+    bool social()const{return site>=interiorCount&&site<planSites;}
     bool library()const{return site==librarySite;}
     bool mingde()const{return site==1;}
     const TeachingSite& building()const{return teachingSite(site);}
@@ -109,8 +113,8 @@ struct TeachingPlan {
     PostureAccess canPosture(int mode)const;
     bool requestPosture(Run& sim,int mode);
     bool walkPosture(Run& sim,double dt,const Commands& keys,V input,double amount);
-    ClassroomState& state(int room){return states[(site*8+level)*capacity+room];}
-    const ClassroomState& state(int room)const{return states[(site*8+level)*capacity+room];}
+    ClassroomState& state(int room){return social()?commonRoom:states[(site*8+level)*capacity+room];}
+    const ClassroomState& state(int room)const{return social()?commonRoom:states[(site*8+level)*capacity+room];}
     void enter(int index,int floor=0);
     void leave();
     void changeLevel(int floor,bool atLift=true);
@@ -123,5 +127,6 @@ private:
     void furnish(int room);
 };
 }
+#include "Commons.inl"
 #include "LibraryPlan.inl"
 #include "MingdePlan.inl"

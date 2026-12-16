@@ -2,6 +2,11 @@
 from campus import *
 import landscape, central_track, feng_field
 import media
+import street_detail
+import venue_finish
+import skyline
+import waterside
+import facade_skin
 def models():
     for group in ('Vehicles','Avatar','Metro'):
         for path in sorted((ROOT/'Models'/group).glob('*.json')):
@@ -41,6 +46,11 @@ def campus():
     po('南门电动车位',-1365,390,'parking',-.13)
     po('校外取车点',-1348.1,430.2,'parking',-.1695)
     central_track.bake()
+    street_detail.bake(m)
+    venue_finish.bake(m)
+    skyline.bake(m)
+    waterside.bake(m,D)
+    facade_skin.paths(m,D,dr)
     m.save(assets/'terrain.bin')
     assets.joinpath('campus.json').write_text(json.dumps(D,ensure_ascii=False,separators=(',',':')),encoding='utf8')
     print({k:len(v) for k,v in D.items() if isinstance(v,list)})

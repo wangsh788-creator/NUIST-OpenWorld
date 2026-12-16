@@ -42,7 +42,8 @@
         expectResult(CanSkipPhoto()&&QuestStep==2&&PhotoCount==0&&Page==ENLPage::Photo,
             TEXT("missing photo stays in viewfinder and offers recovery"));
         FinishPhoto(EPhotoFinish::SkipImage);
-        expectResult(Page==ENLPage::Play&&QuestStep==3&&!Goal.IsSet&&PhotoCount==0&&!bHasSave&&Toast.Contains(TEXT("F6"))&&
+        expectResult(Page==ENLPage::Play&&QuestStep==3&&Goal.IsSet&&StorySite()==nl::commons::home&&
+            (Goal.Location-nl::teachingSite(nl::commons::home).outside().p).len()<.01&&PhotoCount==0&&!bHasSave&&Toast.Contains(TEXT("F6"))&&
             Toast.Contains(TEXT("未保存照片")),TEXT("skip completes in memory and reports an unavailable story slot"));
         VerificationSlots=TestDir/TEXT("Slots");
         Act(11);
