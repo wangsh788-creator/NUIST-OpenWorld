@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
- [ValidateSet('Smoke','Full','Access','Posts','Academy','Library','Contacts','Postures','Carry','Circulator','Feng','Mingde','Lessons','Response','Oval','Roam','Architecture','Passages','Activities','Impacts','Breaks','Wayfinding','Journal','Film')][string]$Suite='Smoke',
+ [ValidateSet('Smoke','Full','Access','Posts','Academy','Library','Soccer','Weather','Skies','Contacts','Postures','Carry','Circulator','Feng','Mingde','Lessons','Response','Oval','Roam','Architecture','Passages','Activities','Impacts','Breaks','Wayfinding','Journal','Film')][string]$Suite='Smoke',
  [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Take=('qa-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff')),
  [string]$Directory='artifacts/Windows',
  [switch]$Inspect
@@ -66,6 +66,18 @@ if($Suite -eq 'Postures'){
 if($Suite -eq 'Contacts'){
  $x=1600;$y=900
  $shots='delay07,delay07out,delay07resume,group071,group072girl-zoom-clean,group073night-clean,group074,group074girl-vee-clean,group074girl-crouch-clean,group074court-still-clean,group074track-wave-clean,group074orbit-clean,group073locked,group074locked,group071night-vee-clean,meet07phone,meet070chat,meet071chat,meet072chatrain,meet071lock,meet070active,meet071cancel,meet072map,meet070here,meet071here,meet072here,meet070face,meet071face,meet072face,meet070outsecond,meet071out,meet072out,meet070done,meet071done,meet072donesecond,meet070gift,meet070giftsecond,meet071gift,meet071giftsecond,meet072gift,meet072giftsecond,meet070letter,meet071letter,meet072letter,shutter,memories,group074track-wave-snap'
+}
+if($Suite -eq 'Skies'){
+ $x=1600;$y=900
+ $shots='sky03600qixwide-clean,sky05400qixwide-clean,sky09100qixwide-clean,sky10000qixwide-clean,sky10880qixwide-clean,sky11040qixwide-clean,sky11200qixwide-clean,sky12000qixwide-clean,sky12002qixwide-clean,sky08901qixwide-clean,sky08502qixwide-clean,sky11602librarywide-clean,sky07400librarywide-clean,sky10860valleyroof-clean,sky12002valleyavenue-clean,sky12002gymwide-clean,sky11602driver-clean,sky08902car-clean,sky11602car-clean,sky11202breakthin-clean,sky11902breakthinair-clean,sky11902breakthinclear-clean,sky11502breakwallair-clean,sky11902valleyold-clean,sky11902pitchgoal-clean,sky11110gymwide-clean,sky11110valleyair-clean,sky08301valleyair-clean,sky11890valleyair-clean,shutter,memories'
+}
+if($Suite -eq 'Weather'){
+ $x=1600;$y=900
+ $shots='observehint,observeovalhint,observeroute,observewind,observetemp,observerain,observeassist,observedone,observenotes,observemap,shutter,memories'
+}
+if($Suite -eq 'Soccer'){
+ $x=1600;$y=900
+ $shots='pitchinvite,pitchdashinvite,pitchmaininvite,pitchmaingoal,pitchgoal,pitchmainsouthsave,pitchweave,pitchdashfinish,pitchdashstart,pitchdash,pitchfirstgirlflight,pitchcurve,pitchfree,pitchgirlgoal,pitchmaingirlnightflight,pitchgirlflight-clean,pitchgoal-clean,pitchdash-clean,pitchfree-clean,pitchmaingoal-clean,pitchdashgirlnight,pitchmaincurve,pitchmainsouthgoal,pitchsouthgoal,pitchfirstgirlflight-clean,pitchsave,pitchfreeflight,shutter,memories'
 }
 if($Suite -eq 'Library'){
  $x=1600;$y=900
@@ -145,7 +157,8 @@ if($Suite -eq 'Film'){
  }
  if($captures.Count -ne $names.Length -or !$content.Contains("N219 REVIEW COMPLETE $($names.Length) captures")){throw 'Missing captures.'}
  if($content -notmatch 'N219 VERIFY DONE (\d+) checks 0 errors (\d+) simulation frames'){throw 'No verification summary.'}
- if([int]$Matches[1] -lt 2399 -or [int]$Matches[2] -lt 152234){throw 'Some tests have not run.'}
+ if([int]$Matches[1] -lt 2457 -or [int]$Matches[2] -lt 152236){throw 'Some tests have not run.'}
+ if($content -notmatch 'N219 VERIFY sports=football\+sprint observations=6 errors=0'){throw 'Soccer, sprint or weather checks failed.'}
  Write-Output $Matches[0]
  if($Suite -eq 'Contacts' -and (!$content.Contains('N219 VERIFY companions reopened separately from quest') -or !$content.Contains('N219 VERIFY roommate walk west east west 144 fps'))){throw 'Missing companion or court traversal tests.'}
  if(!$content.Contains('N219 VERIFY Fengyun courts=8 rims=16')){throw 'Missing outdoor basketball tests.'}

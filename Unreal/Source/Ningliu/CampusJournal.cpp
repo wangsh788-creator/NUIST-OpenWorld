@@ -11,7 +11,7 @@ void ANingliuMode::RecordVisit(nl::Footprint Entry){
 void ANingliuMode::JournalStep(){
     if(JournalUntil<=Seconds)JournalAlert=-1;
     if(!JournalLive()||JournalAlert>=0||!Journal.pending()||!bHUD||ToastTime>0.||Page!=ENLPage::Play||
-       bRide||Line.state.aboard||Court.active()||Record.pending()||Bikes.toss.active()||bPhotoDelay||Record.inside())return;
+       bRide||Line.state.aboard||Court.active()||Sports.active()||Record.pending()||Bikes.toss.active()||bPhotoDelay||Record.inside())return;
     JournalAlert=int(Journal.nextNotice());JournalUntil=Seconds+3.35;
     Scene.Sound(TEXT("message"),.21*SoundVolume,1.17);
 }

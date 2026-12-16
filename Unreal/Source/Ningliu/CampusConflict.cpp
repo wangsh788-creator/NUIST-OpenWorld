@@ -2,7 +2,7 @@
 
 bool ANingliuMode::ActionsAllowed()const{
     return bGameStarted&&Page==ENLPage::Play&&!bRide&&!Sim->posture.active()&&!Line.state.aboard&&!Flight.flying&&!Record.pending()&&
-        !Court.active()&&!Bikes.toss.active()&&Sim->driving<0&&Sim->onFloor&&!Sim->inWater&&
+        !Court.active()&&!Sports.active()&&!Bikes.toss.active()&&Sim->driving<0&&Sim->onFloor&&!Sim->inWater&&
         (!School.active()||(School.between<0&&School.seat<0));
 }
 

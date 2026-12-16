@@ -32,6 +32,8 @@ struct ANingliuMode{
     bool SideGuideAllowed()const;
     void ResetContactUI();
     void ContactAction(int Code);
+    int lastRouteCode=-1;
+    void FieldTrackContact(int code){lastRouteCode=code;}
     void ContactMeet();
     void ContactRoute();
     void ContactSave();
@@ -52,7 +54,7 @@ struct ANingliuMode{
     };
     Destination Pin,Goal,AfterParking;
     FString QuestLine,Toast;
-    State School,Record,Court,Track,Action,Bump;
+    State School,Record,Court,Sports,Track,Action,Bump;
     double Seconds=10.,Weather=.5,ViewYaw=0.,ToastTime=0.,SoundVolume=1.;
     int Hover=-1,QuestStep=3,StationPath=-1,TrackedBike=-1,calls=0;
     bool bGameStarted=true,bRide=false,bSandbox=false,canSave=true,tracking=false;
@@ -89,6 +91,7 @@ void scenario(nl::Run& run,bool sandbox){
     for(int who=0;who<3;++who){
         m.ContactAction(801+who);m.key(Key::G);
         REQUIRE(m.Contacts.entry(who).active());
+        REQUIRE(m.lastRouteCode==812||m.lastRouteCode==813);
         const auto actor=m.ContactActor(who,false);
         const nl::V p{actor.x,actor.z};
         const auto g=m.City.ground(p,actor.h,.45);
@@ -101,9 +104,10 @@ void scenario(nl::Run& run,bool sandbox){
     m.key(Key::Delete);m.key(Key::Escape);REQUIRE(m.Contacts.entry(0).active());
     m.key(Key::Enter);
     REQUIRE(m.Page==ENLPage::Play&&m.Contacts.tracked()==0);
+    REQUIRE(m.lastRouteCode==814||m.lastRouteCode==815);
     m.ContactRoute();REQUIRE(m.Goal.IsSet&&std::abs(m.Goal.Location.x-Bank::meeting(0).x)<.001);
     for(bool* b:{&m.bRide,&m.Line.state.aboard,&m.School.on,&m.Flight.flying,&m.Pin.IsSet,
-                &m.AfterParking.IsSet,&m.tracking,&m.Bikes.toss.on,&m.Record.on,&m.Action.on,&m.Court.on,&m.Track.on}){
+                &m.AfterParking.IsSet,&m.tracking,&m.Bikes.toss.on,&m.Record.on,&m.Action.on,&m.Court.on,&m.Sports.on,&m.Track.on}){
         *b=true;m.Goal={};m.ContactRoute();REQUIRE(!m.Goal.IsSet);*b=false;
     }
     m.Line.state.waiting=1;REQUIRE(!m.SideGuideAllowed());m.Line.state.waiting=-1;

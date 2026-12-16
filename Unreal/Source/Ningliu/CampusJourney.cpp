@@ -387,6 +387,7 @@ void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
     if(Page==ENLPage::Play){
         AdvanceResponse(delta);
         if(Track.active()&&Record.pending())Track.cancel();
+        if(Sports.active()&&Record.pending())Sports.stop();
         if(Record.pending()){
             Bump.reset();
             const bool meeting=Record.inside();
@@ -425,7 +426,8 @@ void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
             }
         }
         if(Court.active())CourtTick(delta,cmd);
-        const bool acting=ActionsAllowed()||(!Court.active()&&!Flight.flying&&!bRide&&Sim->driving<0&&Action.posing());
+        if(Sports.active())FieldBefore(cmd);
+        const bool acting=ActionsAllowed()||(!Sports.active()&&!Court.active()&&!Flight.flying&&!bRide&&Sim->driving<0&&Action.posing());
         if(acting){
             Gesture.look=ViewYaw;
             Action.before(*Sim,School,delta,Gesture,cmd);
@@ -460,8 +462,9 @@ void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
         }
         DamageStep(delta);Bump.step(*this,delta);
         if(acting)AfterContact(delta);
+        if(Sports.active())FieldAfter(delta);
         const bool stride=!bRide&&!Line.state.aboard&&!Flight.flying&&Sim->driving<0&&!School.active()&&!Bikes.toss.active()&&
-            !Record.pending()&&!Action.drill.active()&&!Sim->inWater&&!Court.active();
+            !Record.pending()&&!Action.drill.active()&&!Sim->inWater&&!Court.active()&&!Sports.active();
         const auto lap=Track.tick(Sim->player,delta,false,stride);
         using Lap=nl::TrackTrial::Event;
         if(lap==Lap::Split)Scene.Sound(TEXT("message"),.35*SoundVolume,1.+.08*Track.completed);
@@ -495,8 +498,8 @@ void ANingliuMode::Tick(float DeltaSeconds){
     nl::Commands cmd;if(!bPhotoDelay)ReadInput(delta,cmd);
     if(!bTest)AdvanceGameplay(delta,cmd);
     JournalStep();
-    UpdateMission();ContactRoute();RouteUpdate();
-    UpdateVisuals(delta);DrawCourt();UpdateCamera(delta);Interior.Tick(*this);UpdateAudio(delta);
+    UpdateMission();ContactRoute();FieldRoute();RouteUpdate();
+    UpdateVisuals(delta);DrawCourt();SportView.Draw(*this);UpdateCamera(delta);Interior.Tick(*this);UpdateAudio(delta);
     if(PC()&&PC()->GetViewTarget()!=Scene.Camera)PC()->SetViewTarget(Scene.Camera);
 }
 

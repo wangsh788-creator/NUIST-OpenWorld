@@ -33,6 +33,7 @@ void ANingliuMode::EnterSchool(int id){
     if(bSandbox){
         CancelBus();Bump.reset();Gesture={};Action.stop();Court.stop();bCourtTap=bCourtHeld=false;
         if(Track.active())Track.cancel();
+        Sports.stop();SportKeys={};
         ParkDriving();Flight.reset();ResetChallenge();
         bRide=false;Train->phase=nl::S8::Gone;Sim->metro.board(-1);
     }

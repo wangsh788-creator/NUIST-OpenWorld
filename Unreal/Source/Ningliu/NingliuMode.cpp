@@ -108,7 +108,7 @@ void ANingliuMode::EndPlay(const EEndPlayReason::Type Reason){
 }
 void ANingliuMode::Open(ENLPage NewPage){
     if(bInputName)EditName(false);
-    if(NewPage!=ENLPage::Play){Court.cancel();bCourtTap=bCourtHeld=false;Gesture={};Action.confirm=0.;Action.arming=false;Action.buffer=false;}
+    if(NewPage!=ENLPage::Play){Sports.pause();SportKeys={};Court.cancel();bCourtTap=bCourtHeld=false;Gesture={};Action.confirm=0.;Action.arming=false;Action.buffer=false;}
     if(NewPage!=ENLPage::Lesson)WeatherClass.close();
     if(NewPage!=ENLPage::Photo){bPortrait=false;PortraitFriends.clear();PortraitHint.Reset();}
     Previous=Page;Page=NewPage;PhaseSeconds=0;
@@ -143,10 +143,10 @@ void ANingliuMode::Start(bool bSkip){
     if(!Sim)return;
     if(bGameStarted&&!bSandbox&&Page!=ENLPage::Profile)Save(false);
     if(!Damage.sites.empty())BreakView.Clear(*this);
-    Damage.clear();Damage.allowFence=false;RepairIndex=0;bBreakFraming=false;Scene.StopBreakSounds();
+    Damage.clear();Damage.allowFence=false;RepairIndex=0;bBreakFraming=false;Scene.StopBreakSounds();Scene.StopFieldSounds();
     Foot.reset();
     Sim=MakeUnique<nl::Run>(City);Bikes.init(*Sim);Train=MakeUnique<nl::S8>(City);Life->reset();
-    Bump.reset();Action.stop();Gesture={};Record={};Response.clear();Track={};Court.stop();bCourtTap=bCourtHeld=false;Flight={};bCarry=true;School={};bElevator=bTightCamera=false;GuidedRoom=-1;
+    Bump.reset();Action.stop();Gesture={};Record={};Response.clear();Track={};Sports={};SportKeys={};Court.stop();bCourtTap=bCourtHeld=false;Flight={};bCarry=true;School={};bElevator=bTightCamera=false;GuidedRoom=-1;
     OnRoute=0;StationPath=-1;PassedGate=0;QuestStep=0;PhotoCount=0;
     bAutoExit=false;AutoLastIndex=-1;RouteMode=-1;Route.clear();TrackedBike=ScanId=-1;ScanEnd=0;
     bPausedStory=false;bPhotoDelay=false;
@@ -155,6 +155,7 @@ void ANingliuMode::Start(bool bSkip){
     BusRelief.reset();
     WeatherLessons.reset();WeatherClass.close();
     Contacts.reset();ResetContactUI();
+    FieldBook.reset();FieldUI.reset();
     Journal.reset();JournalAlert=-1;JournalIndex=0;JournalUntil=0.;
     Goal={};ClearPin();bReturnLater=false;StoryBackup.Empty();Toast.Empty();PhotoFile.Empty();
     bRide=true;bGameStarted=true;bSandbox=false;bFast=false;bFirst=false;bHUD=true;bLights=false;
@@ -289,6 +290,7 @@ void ANingliuMode::Interact(){
 }
 void ANingliuMode::SendTo(nl::V p,double Heading,double H){
     CancelBus();
+    Sports.stop();SportKeys={};
     if(Track.active())Track.tick({},0.,false,true,true);
     Bump.reset();LeaveSchool(false);ParkDriving();Flight.reset();bAutoExit=false;TrackedBike=-1;RouteMode=-1;
     bRide=false;Train->phase=nl::S8::Gone;StationPath=-1;Life->reset();Sim->metro.board(-1);
@@ -308,7 +310,9 @@ void ANingliuMode::Teleport(int Id){
         {{-1376.082,283.438},.072,-.1654},{{-1380.1,298.45},.06,-1.15},
         {{-1316.76,94.21},.055,-.14888},{{-1880.73,429.44},.055,2.546},
         {{-1767.845,384.82},.055,1.42478},{{-1803.43,392.34},.055,1.45715},
-        nl::TrackTrial::at(12.,40.),nl::feng::spawn()
+        nl::TrackTrial::at(12.,40.),nl::feng::spawn(),
+        {nl::feng::world(-.45,23.18),nl::feng::deck,-nl::feng::siteAngle},
+        {nl::feng::world(-38.34,-60.),nl::feng::deck,-nl::feng::siteAngle}
     };
     int i=FMath::Clamp(Id,0,int(UE_ARRAY_COUNT(Anchors))-1);
     const auto& D=Anchors[i];

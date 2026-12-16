@@ -33,7 +33,7 @@
 
 ## 运行独立模拟测试
 
-准备好资源、支持 C++20 的 MSVC x64、Windows SDK 和 Python 3，即可在安装 UE 之前运行下面的 44 组测试。下面的命令优先使用已设置的 `NINGLIU_VCVARS`。如果未设置，就用 Visual Studio 安装程序附带的 `vswhere.exe` 定位工具链。任一测试失败时循环会停止。
+准备好资源、支持 C++20 的 MSVC x64、Windows SDK 和 Python 3，即可在安装 UE 之前运行下面的 53 组测试。下面的命令优先使用已设置的 `NINGLIU_VCVARS`。如果未设置，就用 Visual Studio 安装程序附带的 `vswhere.exe` 定位工具链。任一测试失败时循环会停止。
 
 ```powershell
 if (!$env:NINGLIU_VCVARS) {
@@ -45,7 +45,7 @@ if (!$env:NINGLIU_VCVARS) {
 }
 if (!(Test-Path -LiteralPath $env:NINGLIU_VCVARS -PathType Leaf)) { throw '找不到 vcvars64.bat' }
 
-$tests = 'venues','academy','roam','access','sim','fleet','navigation','day','returns','action','court','impact','score','journal','library','lessons','track','response','mingde','speed','feng','sync','campusbus','busui','busdesign','bag','bag_hud','itemart','carry','pose','postures','posture_hud','posture_input','contacts','contacts_map','contact_actions','contact_hud','companions','bus_recovery','room_saves','break','breakcut','break-audio','break-archive'
+$tests = 'venues','academy','roam','access','sim','fleet','navigation','day','returns','action','court','impact','score','journal','library','lessons','track','response','mingde','speed','feng','sync','campusbus','busui','busdesign','bag','bag_hud','itemart','carry','pose','postures','posture_hud','posture_input','contacts','contacts_map','contact_actions','contact_hud','companions','bus_recovery','room_saves','break','breakcut','break-audio','break-archive','weather','precipitation','weather_observation','observation_map','field_actions','observation_hud','field-sports','transition','field-audio'
 foreach ($test in $tests) {
     & ".\tools\test-$test.cmd"
     if ($LASTEXITCODE -ne 0) { throw "测试失败 $test" }

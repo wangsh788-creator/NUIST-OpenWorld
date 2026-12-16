@@ -30,6 +30,9 @@
 | 动作与人像 | `PostureState.h`、`AvatarPose.inl`、`PostureMenu.h`、`PosturePlayKeys.inl` | `postures`、`pose`、`posture_hud`、`posture_input` |
 | 物品栏和外观 | `CampusBag.h`、`BagHUD.inl`、`CampusItemDesign.h`、`CampusCarry.inl` | `bag`、`bag_hud`、`itemart`、`carry` |
 | E1 乘车、站点、线路 | `CampusBus.h`、`CampusBusUI.h`、`BusAction.inl`、`BusMapHUD.inl` | `campusbus`、`busui`、`busdesign`、`bus_recovery` |
+| 昼夜、天气、降雨和异步天空切换 | `CampusClimate.inl`、`SkyTransition.inl` | `weather`、`precipitation`、`transition` |
+| 六站巡测和读数笔记 | `WeatherObservation.h`、`ObservationSession.h`、`FieldKeys.inl` | `weather_observation`、`observation_map`、`observation_hud` |
+| 足球、百米和球场声音 | `FieldSports.cpp`、`FieldSports.inl`、`FieldAudio.h` | `field_actions`、`field-sports`、`field-audio` |
 | 倒树、玻璃、墙体和校园报修 | `BreakState.inl`、`BreakGeometry.inl`、`BreakCut.h`、`CampusDamage.cpp`、`BreakVisual.cpp`、`BreakAudio.h`、`BreakArchive.h` | `break`、`breakcut`、`break-audio`、`break-archive` |
 | 室友邀约、纪念物、好友合拍 | `CampusContacts.h`、`ContactSession.h`、`JourneyContacts.inl`、`CampusPortrait.h` | `contacts`、`contacts_map`、`contact_actions`、`contact_hud`、`companions` |
 | 行驶速度、脚步与提示音 | `Movement.cpp`、`SoundClock.h`、`CampusAudioProbe.cpp` | `speed`、`sync` |
@@ -110,6 +113,7 @@ $env:PYTHONUTF8 = '1'
 | `Library`、`Mingde`、`Lessons` | 图书馆、南北连廊、观察课 |
 | `Feng`、`Oval`、`Response` | 风云赛场、主田径场及冲突响应 |
 | `Postures`、`Carry`、`Circulator` | 俯卧、蹲行、日常动作、人像、物品外观与环线乘车 |
+| `Skies`、`Weather`、`Soccer` | 不同时刻与天气、六站巡测、球场和百米 |
 | `Breaks` | 实景碰撞、碎片、树冠落地、穿过缺口、主线保存、报修与复原 |
 | `Contacts` | 邀约、东西看台步行交付、六件纪念物、好友合拍写入和重开 |
 | `Film` | 以 1920×1080、每秒 30 帧录制 150 秒，共 4,500 帧 |

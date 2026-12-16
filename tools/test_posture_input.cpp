@@ -25,7 +25,7 @@ struct ANingliuMode{
     nl::TeachingPlan School;
     nl::PostureMenu PoseMenu;
     bool bGameStarted=true,bRide=false,bAutoExit=true,bSandbox=false,nearFriends=false;
-    Mode Record,Track,Court,Action,Bump;
+    Mode Record,Track,Court,Sports,Action,Bump;
     struct{bool flying=false;} Flight;
     struct{struct{bool aboard=false;}state;} Line;
     struct{Mode toss;} Bikes;
@@ -112,7 +112,7 @@ void testMode(nl::Run& sim,bool sandbox){
         m.read(Key::LeftControl);sim.posture.advance(2.);
         m.read(key);test(m.passthrough&&!sim.posture.active(),"ordinary interaction resumes");
     }
-    for(bool* busy:{&m.bRide,&m.Flight.flying,&m.Line.state.aboard,&m.Track.value,&m.Court.value,&m.Action.drill.value}){
+    for(bool* busy:{&m.bRide,&m.Flight.flying,&m.Line.state.aboard,&m.Track.value,&m.Court.value,&m.Sports.value,&m.Action.drill.value}){
         *busy=true;
         for(Key key:{Key::LeftControl,Key::Comma,Key::Period}){
             m.read(key);test(m.passthrough&&!sim.posture.active()&&m.Page==ENLPage::Play,"reserved controls left alone");

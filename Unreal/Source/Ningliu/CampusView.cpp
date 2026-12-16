@@ -47,7 +47,7 @@ void ANingliuMode::UpdateVisuals(double Dt){
     const bool hands=!seated&&Action.posing()&&(bFirst||(indoor&&bTightCamera))&&!menu&&!ride&&!storyShot&&Page!=ENLPage::Photo;
     const bool groupGesture=storyShot&&Sim->posture.active()&&(Sim->posture.mode()==3||Sim->posture.mode()==6);
     const bool actingPose=Sim->posture.active()&&!menu&&!ride&&!seated&&!meeting&&(!storyShot||groupGesture)&&!Line.state.aboard&&
-        !Sim->inWater&&!Flight.flying&&!Bikes.toss.active()&&!Action.posing()&&!Court.active()&&(!indoor||School.seat<0);
+        !Sim->inWater&&!Flight.flying&&!Bikes.toss.active()&&!Action.posing()&&!Court.active()&&!Sports.active()&&(!indoor||School.seat<0);
     const bool canCarry=BagVisibleAllowed()&&!actingPose;
     const int carryItem=Bag.visible(canCarry);
     const bool showCarryArms=!portrait&&carryItem>0&&Bag.mode()==1&&(bFirst||(indoor&&bTightCamera));
@@ -83,7 +83,7 @@ void ANingliuMode::UpdateVisuals(double Dt){
         }
         if(arms)P.TogglePart(TEXT("glasses"),false);
         const bool swim=Sim->inWater&&!menu&&!storyShot&&!seated;
-        P.TogglePart(TEXT("bag"),Person.Bag<5&&!actingPose&&!swim&&!arms&&!Court.active()&&!Action.drill.active());
+        P.TogglePart(TEXT("bag"),Person.Bag<5&&!actingPose&&!swim&&!arms&&!Court.active()&&!Sports.active()&&!Action.drill.active());
         if(menu){
             focus={{-1532.7,249.15},.072,nl::halfTurn-.152+.14*std::sin(Seconds*.68)};
             P.Pose(focus);P.Walk(0,0,Seconds);
@@ -203,6 +203,9 @@ void ANingliuMode::UpdateVisuals(double Dt){
     double hour=menu?15.45*60:CurrentTime();double tilt=seated?Sim->cars[Sim->driving].pitch:0;
     if(Page==ENLPage::Home){focus={{-1540.,218.},27.,0};hour=17.24*60;}
     Scene.Light(focus,hour,menu?0.:Weather,Seconds,seated,bLights,tilt);
+    const bool closedCabin=Line.state.aboard||(seated&&Sim->cars[Sim->driving].type!=nl::Type::Scooter);
+    Scene.Climate.Update(Scene,City,focus,hour,menu?0.:Weather,menu?Seconds:WorldTime,Seconds,Quality,
+        !menu&&!indoor&&!ride&&!meeting&&!storyShot&&Page!=ENLPage::Home,closedCabin);
     Scene.Wake(focus,Sim->motion,Sim->cadence,WorldTime,!ride&&!menu&&!storyShot&&!seated&&Sim->inWater&&Page!=ENLPage::Home);
     Meeting.Draw(*this,meeting);
     Bump.animate(*this);
@@ -297,6 +300,7 @@ void ANingliuMode::UpdateCamera(double Dt){
     }
     if(Record.inside()&&bGameStarted){Meeting.Camera(*this,Dt);return;}
     if(Court.active()&&CourtCamera(Dt))return;
+    if(Sports.active()&&SportView.Camera(*this,Dt))return;
     if(Action.drill.active()&&!bFirst&&Page!=ENLPage::Photo){
         const nl::V source=Sim->player.p,other=Action.drill.npc.p;
         const auto mid=source+(other-source)*.478;

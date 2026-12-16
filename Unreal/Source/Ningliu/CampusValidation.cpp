@@ -1,6 +1,7 @@
 #include "NingliuMode.h"
 #include "JourneyLearning.inl"
 #include "JourneyContacts.inl"
+#include "JourneyField.inl"
 #include "VehicleLens.h"
 #include "JourneyBag.inl"
 #include "Dom/JsonObject.h"
@@ -415,6 +416,7 @@ void ANingliuMode::ValidateGameplay(){
 #include "LibraryValidation.inl"
     nl::study_save::Verify(expectResult);
     nl::contact_save::Verify(expectResult);nl::contact_save::VerifyWorld(*this,expectResult);
+    nl::field_save::Verify(expectResult);nl::field_save::VerifyWorld(*this,expectResult);
 #include "RiderValidation.inl"
 #include "ReturnValidation.inl"
 #include "ActionValidation.inl"
@@ -444,6 +446,7 @@ void ANingliuMode::ValidateGameplay(){
 #include "PhotoValidation.inl"
 #include "TravelValidation.inl"
 #include "JournalValidation.inl"
+#include "FieldValidation.inl"
 #include "TravelValidation06.inl"
 #include "BreakArchiveValidation.inl"
 #include "BreakValidation.inl"

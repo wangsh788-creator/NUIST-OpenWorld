@@ -2,13 +2,14 @@
 
 void ANingliuMode::EnableFreedom(){
     ResetContactUI();
+    FieldUI.reset();
     if(Sim->posture.active()){
         if(!School.active())Sim->player=Sim->getSafeSavePose();
         Sim->posture.reset();Sim->walking={};Sim->motion=0.;
     }
     BagUI.reset();BusUI={};
     BusRelief.reset();
-    Bump.reset();Court.stop();bCourtTap=bCourtHeld=false;Action.stop();Gesture={};Record={};Response.clear();Track={};
+    Bump.reset();Court.stop();bCourtTap=bCourtHeld=false;Action.stop();Gesture={};Record={};Response.clear();Track={};Sports={};SportKeys={};
     Damage.allowFence=true;RepairIndex=0;
     bSandbox=true;Sim->enableRoam();Flight={};bCarry=true;
     const FNLGoal destination=Pin.ParkingPost>=0?AfterParking:TrackedBike<0?Pin:FNLGoal{};
@@ -25,6 +26,7 @@ void ANingliuMode::ResetChallenge(){
 void ANingliuMode::FreeWarp(nl::Pose Target,int Vehicle,bool Air){
     if(!bSandbox||!Sim||Vehicle>=int(Sim->cars.size()))return;
     CancelBus();LeaveSchool(false);
+    Sports.stop();SportKeys={};
     if(Track.active())Track.tick({},0.,false,true,true);
     Bump.reset();Court.stop();Action.stop();Gesture={};
     const bool wasAir=Flight.flying;
@@ -115,6 +117,7 @@ void ANingliuMode::FreeAction(int Code){
         CancelBus();Sim->posture.reset();Bump.reset();Gesture={};bViewSet=false;
         if(Track.active())Track.cancel();
         Action.stop();Court.stop();
+        Sports.stop();SportKeys={};
         LeaveSchool(false);ParkDriving();Flight.reset();ResetChallenge();Sim->metro.board();
         bAutoExit=false;Train->begin();bRide=true;RailPan=0;RailPitch=.04;
         LookStart=Seconds;CameraStyle=0;StationPath=TrackedBike=-1;

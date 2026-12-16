@@ -2,8 +2,10 @@
 #include "CoreMinimal.h"
 #include "UObject/StrongObjectPtr.h"
 #include "CampusSim.h"
+#include "CampusClimate.h"
 #include "BreakVisual.h"
 #include "BreakAudio.h"
+#include "FieldAudio.h"
 
 class UStaticMesh;
 class UStaticMeshComponent;
@@ -66,6 +68,7 @@ struct FNLFacade {
     int32 Site=-1,Section=-1;
 };
 struct FNLScene {
+    FNLClimate Climate;
     TArray<FNLFacade> Facades;
     TArray<FNLBreakSource> FractureSources;
     TArray<UInstancedStaticMeshComponent*> Rails;
@@ -96,6 +99,9 @@ struct FNLScene {
     TWeakObjectPtr<UAudioComponent> BreakVoices[2];
     double BreakSound(nl::BreakCue Cue,double Speed,double Level=1.,uint32 Variant=0);
     void StopBreakSounds();
+    TWeakObjectPtr<UAudioComponent> FieldVoices[2];
+    void FieldSound(nl::fieldaudio::Event Event,double Volume);
+    void StopFieldSounds();
     void PreloadCues();
     void SyncRail(bool aboard,bool running);
     TArray<UInstancedStaticMeshComponent*> NearTrees;

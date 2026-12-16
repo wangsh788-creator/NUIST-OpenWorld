@@ -20,11 +20,13 @@
 #include "ParkRide.h"
 #include "CampusJournal.h"
 #include "TrackTrial.h"
+#include "FieldSportsView.h"
 #include "CampusLessons.h"
 #include "SoundClock.h"
 #include "BagSession.h"
 #include "PostureMenu.h"
 #include "ContactSession.h"
+#include "ObservationSession.h"
 #include "CampusPortrait.h"
 #include "CampusBusLook.h"
 #include "CampusBusUI.h"
@@ -35,7 +37,7 @@ class SEditableTextBox;
 class SWidget;
 class ANingliuMode;
 struct FNLHotspot { FVector2D Pos,Size;int Value=0; };
-enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory,Journal,Lesson,Bag,Repairs,Postures,Contacts };
+enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory,Journal,Lesson,Bag,Repairs,Postures,Contacts,Observation };
 struct FNLStudent {
     FString Name=TEXT("林小满");
     int Gender=0,Jacket=0,Hair=0,Pants=0,Bag=0,College=0;
@@ -91,6 +93,12 @@ public:
     void ContactAction(int Code);
     void ContactMeet();
     void ContactRoute();
+    nl::WeatherNotebook FieldBook;
+    nl::ObservationSession FieldUI;
+    nl::ObservationContext ObservationContext()const;
+    void ObserveAction(int Code);
+    void FieldRoute();
+    void FieldTrackContact(int Code);
     void ContactSave();
     void ContactEventNotice(int Who,nl::ContactEvent Event);
     bool BagVisibleAllowed()const;
@@ -185,6 +193,12 @@ public:
     nl::ParkRide Transfer;
     nl::CampusJournal Journal;
     nl::TrackTrial Track;
+    nl::sports::Match Sports;
+    nl::sports::Input SportKeys;
+    FNLFieldSportsView SportView;
+    bool FieldAction(int Choice);
+    void FieldBefore(nl::Commands& Cmd);
+    void FieldAfter(double Dt);
     nl::CampusLessons WeatherLessons;
     nl::LessonSession WeatherClass;
     void LessonAction(int Code);

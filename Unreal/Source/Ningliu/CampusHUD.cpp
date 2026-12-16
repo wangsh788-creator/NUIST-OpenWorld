@@ -331,7 +331,10 @@ void ANingliuHUD::DrawHUD(){
                 segmentOnMap(at(M->Route[i-1]),at(M->Route[i]),j?Sun:BlueBlack,j?(full?3.9:2.6):(full?7.:5.),j?1.:.89);
             diamond(r.x,r.z,full?11:8,Sun);
         }
+        if(page!=ENLPage::Repairs){
+#include "FieldMap.inl"
 #include "ContactMap.inl"
+        }
         if(inside(play,0)){
             auto p=marker(play,15.);double a=M->bRide?pose.ang:driving>=0?pose.ang:M->ViewYaw;
             auto f=nl::front(a),r=f.cw();
@@ -373,6 +376,7 @@ void ANingliuHUD::DrawHUD(){
 #include "BagHUD.inl"
 #include "PostureHUD.inl"
 #include "ContactHUD.inl"
+#include "WeatherFieldHUD.inl"
 #include "RepairHUD.inl"
     if(page==ENLPage::Map){
         rect(0,0,W,H,BlueBlack);
@@ -400,8 +404,8 @@ void ANingliuHUD::DrawHUD(){
         button(22,x,404,265,49,TEXT("清除标记"),TEXT("右键"));
         if(roam){
             word(TEXT("快速到达"),x,479,20,Ice,true);
-            const TCHAR* names[]={TEXT("地铁口"),TEXT("九柱门"),TEXT("气象楼"),TEXT("图书馆"),TEXT("逸夫楼"),TEXT("滨江楼"),TEXT("文达东口"),TEXT("东苑田径场"),TEXT("西苑"),TEXT("明德楼"),TEXT("老校门"),TEXT("尚贤楼"),TEXT("行政楼车库"),TEXT("门前花坛"),TEXT("东苑体育馆"),TEXT("中国气象谷"),TEXT("文畅楼梯"),TEXT("文畅车道"),TEXT("中苑主田径场"),TEXT("风云投篮")};
-            for(int i=0;i<UE_ARRAY_COUNT(names);i++)button(200+i,x+136*(i%2),497+(i/2)*31,128,28,names[i]);
+            const TCHAR* names[]={TEXT("地铁口"),TEXT("九柱门"),TEXT("气象楼"),TEXT("图书馆"),TEXT("逸夫楼"),TEXT("滨江楼"),TEXT("文达东口"),TEXT("东苑田径场"),TEXT("西苑"),TEXT("明德楼"),TEXT("老校门"),TEXT("尚贤楼"),TEXT("行政楼车库"),TEXT("门前花坛"),TEXT("东苑体育馆"),TEXT("中国气象谷"),TEXT("文畅楼梯"),TEXT("文畅车道"),TEXT("中苑主田径场"),TEXT("风云投篮"),TEXT("风云足球"),TEXT("风云百米")};
+            for(int i=0;i<UE_ARRAY_COUNT(names);i++)button(200+i,x+136*(i%2),497+(i/2)*27.75,128,25,names[i]);
         }else {
             word(TEXT("今天的约定"),x,510,20,Ice,true);
             word(TEXT("17:30   气象楼南广场"),x,555,19,Ivory,true);
@@ -477,7 +481,7 @@ void ANingliuHUD::DrawHUD(){
             word(TEXT("E1 是游戏里的校园环线。候车时看右上角提示，F 已被附近互动占用时可以按 J。       Tab 或方向键翻页"),x,y+705,17,Pale,false,0,1,false,1190);
             return;
         }
-        word(TEXT("体育馆   H  投篮       漫游   U  陪练    左键  连击    右键  防守    右键 + 空格  闪避       主线   长按左键动手会被处理"),x,y+670,17,Amber,false,0,1,false,1190);
+        word(TEXT("H   投篮、足球、跑步    足球中 E 换项       漫游   U  陪练    左键  连击    右键  防守    右键 + 空格  闪避       主线   长按左键动手会被处理"),x,y+670,17,Amber,false,0,1,false,1190);
         word(TEXT("K   电动车     E   门岗查验     X   趁隙 / 闯卡     J   自动出站     F   刷码或进楼    Y   室内导览    C   交通卡    F11   全屏    F10   退出"),x,y+705,17,Pale,false,0,1,false,1190);
         return;
     }
@@ -614,7 +618,8 @@ void ANingliuHUD::DrawHUD(){
                 button(940,x+195,y+128,181,44,TEXT("日常动作"),TEXT("中键"));
             if(roam){
                 word(TEXT("主线进度保留，随时可以回去。"),x,y+197,18,Ivory);
-                button(600,x,y+220,376,44,TEXT("翻阅校园手记"),TEXT("I"));
+                button(600,x,y+220,181,44,TEXT("校园手记"),TEXT("I"));
+                button(850,x+195,y+220,181,44,TEXT("气象笔记"),TEXT("O"));
             }else {
                 word(M->QuestStep>=3?TEXT("到齐了！下次来广场还能再拍。"):TEXT("到哪啦？我们在气象楼南边的广场。"),x,y+198,18,Ivory);
                 word(M->QuestStep>=3?TEXT("接下来去哪儿逛逛？"):M->LateForPhoto()?TEXT("别急，我们等你到了再拍。"):TEXT("17:30 之前到，等你拍合影！"),x,y+234,18,Pale);
@@ -631,7 +636,8 @@ void ANingliuHUD::DrawHUD(){
             }else{
                 button(40,x,y+419,181,55,TEXT("电动车"),TEXT("K"));
                 button(11,x+195,y+419,181,55,TEXT("保存旅程"),TEXT("F6"));
-                button(600,x,y+486,376,49,FString::Printf(TEXT("校园手记      %02d / 16"),M->Journal.unlocked()),TEXT("I"));
+                button(600,x,y+486,181,49,FString::Printf(TEXT("手记 %02d/16"),M->Journal.unlocked()),TEXT("I"));
+                button(850,x+195,y+486,181,49,TEXT("气象笔记"),TEXT("O"));
                 const auto& pass=M->Sim->metro;
                 word(pass.inside()?TEXT("S8   /   已进站     ")+M->TripStation(pass.origin):
                     pass.journeys>0?TEXT("S8   /   ")+M->TripStation(pass.lastOrigin)+TEXT("  →  ")+M->TripStation(pass.lastExit):
@@ -709,16 +715,10 @@ void ANingliuHUD::DrawHUD(){
         }
         return;
     }
-    if(M->Weather>.52&&!M->bRide&&!linePassenger&&!M->School.active()&&!M->City.covered(pose)){
-        double mix=nl::ease((M->Weather-.52)/.48);
-        for(int j=0;j<int(320*mix);j++){
-            double x=std::fmod(j*1241.25+M->Seconds*122.,W),y=std::fmod(j*781.51+M->Seconds*(876.+j%16*24.),H);
-            line(x,y,x+2.,y+8+j%10,0xdae9fc,1.,mix*(.10+.036*(j%5)));
-        }
-    }
     if(!M->bHUD||M->bPhotoDelay)return;
     double margin=39.;
 #include "CourtHUD.inl"
+#include "FieldSportsHUD.inl"
 #include "BusPassengerHUD.inl"
     if(M->bRide){
         rect(margin,margin,449,98,BlueBlack,.84);
@@ -824,8 +824,10 @@ void ANingliuHUD::DrawHUD(){
     word(TEXT("Tab"),W-margin-38,margin+24,16,Ivory,true,.5);
 #include "PassHUD.inl"
 #include "TrackHUD.inl"
+#include "FieldInvite.inl"
 #include "PostureHint.inl"
 #include "ContactHint.inl"
+#include "FieldHint.inl"
     if(M->bGuide){
         FString hint=M->Hint();double width=nl::clamp(16.*hint.Len()+32.,163.,598.);
         double cx=M->bRide?C+95.:C;

@@ -16,6 +16,15 @@
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 找教室，K 找电动车。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
 
+## v0.9.0 · 风从球场来
+
+[下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.9.0/Ningliu219-v0.9.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.9.0)
+
+- 从晨光到夜色，天空、地面湿润程度和降雨随游戏时间变化。晴天和降雨都能完成巡测。
+- 按 **O** 选一条观测路线。在六个站点看风向、估算降水、读气温，带着自己的数据回看巡测笔记。
+- 在风云赛场和中苑主田径场的内场按 **H** 带球、挑射、罚点球或绕杆。到风云赛场西侧直道跑百米，每 25 米记录分段。
+- 新增 11 类球场声音，触球、扑救、击柱、进网和发令分别触发。
+
 ## v0.8.0 · 撞击与修复
 
 [下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.8.0/Ningliu219-v0.8.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.8.0)

@@ -2,6 +2,7 @@
 #include "JourneyBag.inl"
 #include "JourneyLearning.inl"
 #include "JourneyContacts.inl"
+#include "JourneyField.inl"
 #include "JourneyBreaks.inl"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
@@ -48,6 +49,14 @@ FString ANingliuMode::SaveText() const{
     Num(TEXT("version"),3);Root->SetStringField(TEXT("name"),Person.Name);
     if(!bSandbox&&!nl::break_save::Write(*Root,Damage))return {};
     if(!bSandbox&&Track.best>0.)Num(TEXT("ovalPB"),Track.best);
+    if(!bSandbox){
+        const auto& stats=Sports.records;
+        if(stats.penalty[0])Num(TEXT("fengPenalties"),stats.penalty[0]);
+        if(stats.penalty[1])Num(TEXT("mainPenalties"),stats.penalty[1]);
+        if(stats.weave[0]>0.)Num(TEXT("fengDrillPB"),stats.weave[0]);
+        if(stats.weave[1]>0.)Num(TEXT("mainDrillPB"),stats.weave[1]);
+        if(stats.sprint>0.)Num(TEXT("fengSprintPB"),stats.sprint);
+    }
     if(!bSandbox&&Record.count()){
         Num(TEXT("conduct"),int(Record.stage));Num(TEXT("citations"),Record.school);
         Num(TEXT("visits"),Record.visits);Num(TEXT("involved"),int(Record.whom));
@@ -144,6 +153,7 @@ FString ANingliuMode::SaveText() const{
     }
     nl::study_save::Write(*Root,Journal,WeatherLessons);
     nl::contact_save::Write(*Root,Contacts);
+    nl::field_save::Write(*Root,FieldBook);
     FString Text;FJsonSerializer::Serialize(Root,TJsonWriterFactory<>::Create(&Text));return Text;
 }
 bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
@@ -269,9 +279,12 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     if(bValidateOnly)return true;
     previewDamage.restore();
     BreakView.Clear(*this);
-    Damage=MoveTemp(stagedDamage);City.damage=&Damage;RepairIndex=0;Scene.StopBreakSounds();
+    Damage=MoveTemp(stagedDamage);City.damage=&Damage;RepairIndex=0;Scene.StopBreakSounds();Scene.StopFieldSounds();
     Bump.reset();Record=report;Response.clear();Track={};
     Track.restoreBest(nl::clamp(Num(TEXT("ovalPB")),0.,999999.));
+    Sports={};SportKeys={};
+    Sports.records=nl::sports::Records::fromArchive(Num(TEXT("fengPenalties")),Num(TEXT("mainPenalties")),
+                           Num(TEXT("fengDrillPB")),Num(TEXT("mainDrillPB")),Num(TEXT("fengSprintPB")));
     Court.stop();Action.stop();Gesture={};bCourtTap=bCourtHeld=false;
     School=std::move(inside);bTightCamera=bElevator=false;GuidedRoom=guide;Lessons.Dirty=true;
     Person.Name=SavedName.Left(12);
@@ -406,6 +419,8 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     JournalIndex=0;JournalAlert=-1;JournalUntil=0.;
     nl::study_save::Read(*Root,QuestStep>=3,pass.journeys,Journal,WeatherLessons);
     nl::contact_save::Read(*Root,Contacts);ResetContactUI();
+    nl::field_save::Read(*Root,FieldBook);FieldUI.reset();
+    if(Contacts.tracked()>=0&&FieldBook.tracked()>=0)FieldBook.track(-1);
     nl::bag_save::Read(*Root,Bag);BagUI.reset();
     Line.restore({});BusUI={};
     BusRelief.reset();

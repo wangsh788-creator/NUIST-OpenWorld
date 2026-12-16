@@ -23,6 +23,9 @@
 #include "Sound/SoundWaveProcedural.h"
 #include "Components/AudioComponent.h"
 #include "BreakAudio.inl"
+#include "FieldAudio.inl"
+
+#include "CampusClimate.inl"
 
 void FNLScene::Sky(){
     UWorld* W=Host->GetWorld();
@@ -103,38 +106,37 @@ void FNLScene::Sky(){
 void FNLScene::Light(const nl::Pose& Focus,double Time,double Rain,double Seconds,bool bCar,bool bBeams,double Pitch){
     if(std::abs(Time-LastLighting)>.075||std::abs(LastRain-Rain)>.009){
         LastLighting=Time;LastRain=Rain;
-        const double Hour=Time/60.;
-        const double elevation=std::sin((Hour-5.78)*nl::halfTurn/12.65);
-        Solar=nl::ease((elevation+.1)*3.52);
-        const double dusk=nl::ease((.68-elevation)*1.99);
-        const double warm=dusk*Solar*(1-Rain);
-        const double az=(Hour-12.)*14.6-1;
-        const double degrees=std::max(8.,elevation*68.);
+        const auto air=nl::weather::sample(Focus.p,Time,Rain,0.);
+        Solar=air.solar;
+        const double warm=air.gold;
+        const double night=1.-air.twilight;
+        const bool moon=air.sunAltitude<-.092;
+        const double az=(moon?air.moonAzimuth:air.sunAzimuth)*360./nl::tau+180.;
+        const double degrees=std::max(2.,(moon?air.moonAltitude:air.sunAltitude)*360./nl::tau);
         Sun->SetActorRotation(FRotator(-degrees,az,0));
         auto* D=Sun->GetLightComponent();
-        D->SetLightColor(FLinearColor::LerpUsingHSV(FLinearColor(.47f,.621f,1),FLinearColor(1.f,.94f-.38f*warm,.86f-.60f*warm),Solar));
-        D->SetIntensity(float(.285+Solar*(3.935+1.41*std::max(0.,elevation))*(1-Rain*.79)));
+        const float amber=float(warm);
+        D->SetLightColor(moon?FLinearColor(.41f,.59f,1.f):FLinearColor(1.f,.94f-.38f*amber,.86f-.60f*amber));
+        const double direct=Solar*(4.18+1.47*std::max(0.,std::sin(air.sunAltitude)));
+        D->SetIntensity(float((direct+.305*night)*(1.-.8*Rain)));
         auto* L=SkyLight->GetLightComponent();
-        L->SetIntensity(float(.43+Solar*(.79+Rain*.32)));L->SetLightColor(FLinearColor(.53+.47*Solar,.67+.31*Solar,1));
-        FLinearColor Tint(1.-.16*Rain,1.-.12*Rain,1.-.05*Rain);
-        Tint*=FLinearColor::LerpUsingHSV(FLinearColor(.088f,.16f,.31f),FLinearColor::White,Solar);
-        SkyMat->SetVectorParameterValue(TEXT("Tint"),Tint);
-        SkyMat->SetScalarParameterValue(TEXT("Dusk"),dusk);
-        SkyMat->SetScalarParameterValue(TEXT("Brightness"),float((1.82-.76*Rain)*(.144+.86*Solar)));
+        L->SetIntensity(float(.45+Solar*(.79+Rain*.29)));
+        L->SetLightColor(FLinearColor(.52+.48*Solar,.65+.34*Solar,1.-.11*warm));
+        if(!Climate.Live()){
+            SkyMat->SetVectorParameterValue(TEXT("Tint"),FLinearColor::LerpUsingHSV(FLinearColor(.088f,.16f,.31f),FLinearColor::White,Solar));
+            SkyMat->SetScalarParameterValue(TEXT("Dusk"),float(warm));
+            SkyMat->SetScalarParameterValue(TEXT("Brightness"),float((1.82-.76*Rain)*(.144+.86*Solar)));
+        }
         auto* G=Fog->GetComponent();
-        G->SetFogDensity(float(.0101+.024*Rain+.005*(1.-Solar)));
+        G->SetFogDensity(float(.0097+.018*Rain+.017*air.storm+.004*night));
         G->SetFogInscatteringColor(FLinearColor(.018+.51*Solar+.25*warm,.031+.62*Solar-.04*warm,.067+.69*Solar-.25*warm));
         G->SetDirectionalInscatteringColor(FLinearColor(.43f,.3f,.19f)*float(Solar*(1.-Rain)));
         if(Glow)Glow->SetScalarParameterValue(TEXT("Emit"),float(.36+4.8*(1.-Solar)+Rain*.57));
-        for(auto K:{TEXT("asphalt"),TEXT("paving"),TEXT("cement"),TEXT("slabs"),TEXT("tarmac")})if(auto** M=Materials.Find(K)){
-            (*M)->SetScalarParameterValue(TEXT("Roughness"),.82f-.66f*Rain);
-            float g=float(1.-.32*Rain);(*M)->SetVectorParameterValue(TEXT("Tint"),FLinearColor(g,g,g));
-        }
         if(auto** M=Materials.Find(TEXT("signboard")))(*M)->SetScalarParameterValue(TEXT("Emit"),float(.22+.6*(1-Solar)));
         Camera->GetCameraComponent()->PostProcessSettings.AutoExposureBias=float(-.16+.58*(1.-Solar)+.27*Rain);
     }
     FVector focusPt=World(Focus);
-    if(Seconds-LastLampRefresh>.38||(focusPt-LastFocus).SizeSquared()>1620000){
+    if(Seconds-LastLampRefresh>.38||Seconds<LastLampRefresh||(focusPt-LastFocus).SizeSquared()>1620000){
         LastFocus=focusPt;LastLampRefresh=Seconds;
         for(int i=0;i<HallLights.Num();++i){
             auto* L=HallLights[i];
@@ -157,7 +159,7 @@ void FNLScene::Light(const nl::Pose& Focus,double Time,double Rain,double Second
         auto* Lamp=Headlamps[j];
         if(bOn)Lamp->SetActorLocationAndRotation(World(Focus.p+nl::front(Focus.ang)*2.23+nl::right(Focus.ang)*(j==0?-.65:.65),Focus.h+.81),
             FRotator(FMath::RadiansToDegrees(Pitch)-5.8,FMath::RadiansToDegrees(Focus.ang)+(j==0?-4.:4.),0));
-        Lamp->GetLightComponent()->SetIntensity(bOn?5280:0);
+        Lamp->GetLightComponent()->SetIntensity(bOn?float(5280.+1380.*(1.-Solar)+760.*Rain):0.f);
     }
 }
 void FNLScene::View(FVector Eye,FVector Aim,double Fov,double Roll){
@@ -185,15 +187,15 @@ USoundWave* FNLScene::Wave(const FString& Name,bool bLoop){
 void FNLScene::PreloadCues(){
     if(bSilent)return;
     nl::breakaudio::prepare();
+    nl::fieldaudio::prepare();
     for(const TCHAR* Cue:{TEXT("step"),TEXT("step_alt"),TEXT("grass"),TEXT("splash"),TEXT("swing"),TEXT("touch"),
         TEXT("bounce"),TEXT("swish"),TEXT("scuff"),TEXT("guard"),TEXT("shutter"),TEXT("horn"),TEXT("latch"),
         TEXT("stamp"),TEXT("message"),TEXT("timber"),TEXT("panel"),TEXT("masonry"),TEXT("bell"),TEXT("start"),
         TEXT("next"),TEXT("arrive"),TEXT("xie"),TEXT("pass"),TEXT("return"),TEXT("door"),TEXT("close")})Wave(Cue,false);
     for(const TCHAR* Cue:{TEXT("campus"),TEXT("train"),TEXT("car"),TEXT("bus"),TEXT("bike"),TEXT("music"),TEXT("rain")})Wave(Cue,true);
 }
-double FNLScene::BreakSound(nl::BreakCue Cue,double Speed,double Level,uint32 Variant){
-    if(bSilent||!Host||!std::isfinite(Level)||Level<.001)return 0.;
-    const auto Samples=nl::breakaudio::render(Cue,Speed,Variant);
+static double PlayCampusTransient(AActor* Host,const nl::breakaudio::PCM& Samples,double Level,
+                                  TWeakObjectPtr<UAudioComponent> (&Voices)[2],float Tail){
     if(Samples.empty())return 0.;
     auto* Waveform=NewObject<USoundWaveProcedural>();
     Waveform->NumChannels=1;
@@ -211,10 +213,26 @@ double FNLScene::BreakSound(nl::BreakCue Cue,double Speed,double Level,uint32 Va
     // An exhausted procedural FIFO emits silence. Explicitly retire its
     // auto-destroy component, retaining only one quieter overlapping tail.
     Voice->StopDelayed(Waveform->Duration+.09f);
-    if(auto* Old=BreakVoices[1].Get())Old->Stop();
-    if(auto* Last=BreakVoices[0].Get())Last->SetVolumeMultiplier(.22f*Last->VolumeMultiplier);
-    BreakVoices[1]=BreakVoices[0];BreakVoices[0]=Voice;
+    if(auto* Old=Voices[1].Get())Old->Stop();
+    if(auto* Last=Voices[0].Get())Last->SetVolumeMultiplier(Tail*Last->VolumeMultiplier);
+    Voices[1]=Voices[0];Voices[0]=Voice;
     return Waveform->Duration;
+}
+double FNLScene::BreakSound(nl::BreakCue Cue,double Speed,double Level,uint32 Variant){
+    if(bSilent||!Host||!std::isfinite(Level)||Level<.001)return 0.;
+    return PlayCampusTransient(Host,nl::breakaudio::render(Cue,Speed,Variant),Level,BreakVoices,.22f);
+}
+void FNLScene::FieldSound(nl::fieldaudio::Event Event,double Volume){
+    if(bSilent||!Host)return;
+    const double Level=nl::fieldaudio::level(Event,Volume,RailVoice&&RailVoice->IsPlaying());
+    if(Level<.001)return;
+    PlayCampusTransient(Host,nl::fieldaudio::clip(Event.cue,Event.take),Level,FieldVoices,.67f);
+}
+void FNLScene::StopFieldSounds(){
+    for(auto& Voice:FieldVoices){
+        if(auto* C=Voice.Get())C->Stop();
+        Voice.Reset();
+    }
 }
 void FNLScene::StopBreakSounds(){
     for(auto& Voice:BreakVoices){
@@ -259,9 +277,9 @@ void FNLScene::Loop(const FString& Clip,double Level,double Rate){
     else if(!C->IsPlaying())C->Play();
 }
 void FNLScene::Mute(){
-    StopBreakSounds();
+    StopBreakSounds();StopFieldSounds();
     SyncRail(false,false);
     for(auto& Track:Tracks)if(Track.Value)Track.Value->SetPaused(true);
 }
-void FNLScene::Clear(){StopBreakSounds();SyncRail(false,false);RailVoice=RailMotor=nullptr;Waves.Empty();for(auto& Track:Tracks)if(Track.Value)Track.Value->Stop();Tracks.Empty();Keep.Empty();}
+void FNLScene::Clear(){Climate.Stop();StopBreakSounds();StopFieldSounds();SyncRail(false,false);RailVoice=RailMotor=nullptr;Waves.Empty();for(auto& Track:Tracks)if(Track.Value)Track.Value->Stop();Tracks.Empty();Keep.Empty();}
 

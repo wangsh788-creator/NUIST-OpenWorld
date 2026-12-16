@@ -18,15 +18,30 @@ void ANingliuMode::SetTestShot(const FString& Shot){
     Scenario=Shot;Person=FNLStudent{};bHasSave=false;bGuide=true;
     bPausedStory=false;Zoom=1;RailPan=0;RailPitch=.044;Weather=0;WeatherMode=0;
     Start(false);
+    // QA-only time and weather override for the same viewpoint across a full day.
+    if(Shot.StartsWith(TEXT("sky"))&&Shot.Len()>8){
+        const int minute=FCString::Atoi(*Shot.Mid(3,4));
+        const int state=FCString::Atoi(*Shot.Mid(7,1));
+        const FString target=Shot.Mid(8);
+        if(!target.StartsWith(TEXT("sky")))SetTestShot(target);
+        Sim->skytime=nl::clamp(double(minute),0.,1439.);
+        Weather=TargetWeather=state==2?1.:state==1?.39:0.;
+        WeatherMode=1+state;
+        Scene.Climate.Movement.last=-1.;
+        Scenario=Shot;ToastTime=0.;
+        return;
+    }
     if(Shot.StartsWith(TEXT("break"))){BreakShot(Shot);return;}
 #include "CompanionShots.inl"
 #include "ContactShots.inl"
+#include "ObservationShots.inl"
 #include "PostureShots.inl"
 #include "TravelShots06.inl"
 #include "MingdeShots.inl"
 #include "LibraryShots.inl"
 #include "LessonShots.inl"
 #include "ActionShots.inl"
+#include "FieldShots.inl"
     if(Shot.StartsWith(TEXT("journal"))||Shot.StartsWith(TEXT("lookpause"))){
         SendTo({-1527.34,253.46},-.14,.055);ToastTime=0.;PassedGate=1;QuestStep=2;
         if(Shot.StartsWith(TEXT("lookpause"))){
@@ -545,6 +560,14 @@ void ANingliuMode::AutomatedTest(){
     FParse::Value(FCommandLine::Get(),TEXT("NingHold="),Hold);
     const int32 settle=TestIndex==0?FMath::Max(Hold,68):FMath::Max(Hold,8);
     if(TestFrame>=settle){
+        const bool settled=Scene.Climate.Settled(Seconds);
+        if(!settled&&TestFrame<240)return;
+        if(!settled)UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD weather did not settle for %s"),*Scenario);
+        if(Scenario.StartsWith(TEXT("sky"))){
+            auto& air=Scene.Climate;
+            UE_LOG(LogTemp,Display,TEXT("N219 SKY SHOT %s clock %.2f req %.2f sec %.2f transition %.2f duration %.2f mix %.2f wet %.2f live=%d working=%d ready=%d"),
+                *Scenario,WorldTime,air.RequestedTime,Seconds,air.Transition,air.Duration,air.PreviousBlend,air.Movement.wetness,int(air.Live()),int(air.Work.IsValid()),int(air.Work.IsReady()));
+        }
         FString ShotName=FPaths::MakeValidFileName(TestShots[TestIndex]);
         FString Path=TestDir/(ShotName+TEXT(".png"));
         auto eye=Scene.Camera->GetActorLocation();

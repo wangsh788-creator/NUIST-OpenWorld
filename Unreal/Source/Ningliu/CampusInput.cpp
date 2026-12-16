@@ -14,10 +14,11 @@ double WrapHour(double Minutes){return std::fmod(Minutes+1440.,1440.);}
 #include "BusAction.inl"
 #include "JourneyPostures.inl"
 #include "ContactActions.inl"
+#include "FieldActions.inl"
 
 bool ANingliuMode::CanPortrait()const{
     return bGameStarted&&Sim&&!bPausedStory&&!bRide&&!Line.state.aboard&&Sim->driving<0&&!Flight.flying&&
-        !Record.pending()&&!Bikes.toss.active()&&!Sim->inWater&&!Action.drill.active()&&Sim->onFloor&&
+        !Record.pending()&&!Bikes.toss.active()&&!Sim->inWater&&!Action.drill.active()&&!Sports.active()&&Sim->onFloor&&
         (!School.active()||(School.seat<0&&School.between<0));
 }
 void ANingliuMode::BeginPortrait(bool Enabled){
@@ -51,13 +52,14 @@ void ANingliuMode::SelectCompany(int pick){
 bool ANingliuMode::BagVisibleAllowed()const{
     return bGameStarted&&Sim&&Sim->driving<0&&!bRide&&!Line.state.aboard&&!Sim->inWater&&
         !Flight.flying&&!Action.posing()&&!Action.drill.active()&&!Record.pending()&&!Bikes.toss.active()&&
-        !Court.active()&&!Bump.active()&&!Sim->posture.active()&&(!School.active()||School.seat<0)&&
+        !Court.active()&&!Sports.active()&&!Bump.active()&&!Sim->posture.active()&&(!School.active()||School.seat<0)&&
         !bPausedStory&&Page!=ENLPage::Home&&Page!=ENLPage::Profile&&Page!=ENLPage::Inspection&&(Page!=ENLPage::Photo||Portrait());
 }
 
 void ANingliuMode::Act(int Code){
     if(Code>=1460&&Code<=1466){RepairAction(Code);return;}
     if(Code>=800&&Code<=825){ContactAction(Code);return;}
+    if(Code>=850&&Code<=889){ObserveAction(Code);return;}
     if(Code>=940&&Code<=954){PostureAction(Code);return;}
     if(nl::busui::code(Code)){BusAction(Code);return;}
     if(Code==900&&bGameStarted){
@@ -187,11 +189,11 @@ void ANingliuMode::Act(int Code){
     if(Code>=40&&Code<=51)BikeAction(Code);
     if(Code>=100&&Code<108)Profile(Code-100,1);
     if(Code>=110&&Code<118)Profile(Code-110,-1);
-    if(Code>=200&&Code<220)Teleport(Code-200);
+    if(Code>=200&&Code<222)Teleport(Code-200);
     if(Code>=300&&Code<310){ClearPin();Teleport(Code-300);}
 }
 void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
-    Gesture={};bCourtHeld=bCourtTap=false;
+    Gesture={};bCourtHeld=bCourtTap=false;SportKeys={};
     auto* Controller=PC(); if(!Controller||bTest||bInputName||KeyDelay>0)return;
     auto press=[&](FKey K){return Controller->WasInputKeyJustPressed(K);};
     auto hold=[&](FKey K){return Controller->IsInputKeyDown(K);};
@@ -232,7 +234,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         return;
     }
 #include "BusKeys.inl"
-    if(bSandbox&&bGameStarted&&Page!=ENLPage::Photo&&Page!=ENLPage::Bag&&Page!=ENLPage::Postures&&Page!=ENLPage::Contacts&&press(EKeys::Q)){
+    if(bSandbox&&bGameStarted&&Page!=ENLPage::Photo&&Page!=ENLPage::Bag&&Page!=ENLPage::Postures&&Page!=ENLPage::Contacts&&Page!=ENLPage::Observation&&press(EKeys::Q)){
         if(Page==ENLPage::Roam)Open(ENLPage::Play);else FreeAction(400);return;
     }
     if(Page!=ENLPage::Play&&Page!=ENLPage::Photo){
@@ -252,6 +254,8 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         }
 #include "PostureMenuKeys.inl"
 #include "ContactKeys.inl"
+        if(Page==ENLPage::Observation&&press(EKeys::F5)){Sandbox();return;}
+#include "FieldKeys.inl"
         if(Page==ENLPage::Bag){
             if(press(EKeys::F3)||back){Act(back?921:922);return;}
             if(confirm){Act(926);return;}
@@ -398,6 +402,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(press(EKeys::F5))Sandbox();
         }else if(Page==ENLPage::Phone){
             if(press(EKeys::N)){ContactAction(800);return;}
+            if(press(EKeys::O)){ObserveAction(850);return;}
             if(press(EKeys::Period)||press(EKeys::MiddleMouseButton)){PostureAction(940);return;}
             if(press(EKeys::I)){JournalAction(600);return;}
             if(press(EKeys::F6)){Act(11);return;}
@@ -449,7 +454,11 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     if(press(EKeys::F1)){Open(ENLPage::Help);return;}
     if(press(EKeys::F5)){Sandbox();return;}
 #include "PosturePlayKeys.inl"
-    if(press(EKeys::N)&&!Court.active()&&!Track.active()&&!Action.drill.active()&&
+    if(press(EKeys::O)&&!Sports.active()&&!School.active()&&!bRide&&!Line.state.aboard&&
+       !Flight.flying&&!Court.active()&&!Track.active()&&!Action.drill.active()){
+        ObserveAction(850);return;
+    }
+    if(press(EKeys::N)&&!Sports.active()&&!Court.active()&&!Track.active()&&!Action.drill.active()&&
        !bRide&&!Line.state.aboard&&!Flight.flying&&!School.active()){
         ContactMeet();return;
     }
@@ -464,6 +473,17 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     if(press(EKeys::F9)){if(!bSandbox)Resume();return;}
     if(press(EKeys::F2)){bHUD=!bHUD;return;}
     if(press(EKeys::P)){Act(10);return;}
+    if(Sports.active()){
+        if(press(EKeys::H)){FieldAction(0);return;}
+        if(press(EKeys::E)&&Sports.soccer()){FieldAction(1);return;}
+        if(press(EKeys::R)){FieldAction(2);return;}
+        if(press(EKeys::V)){bFirst=!bFirst;ViewPitch=bFirst?-.174:-.132;bViewSet=false;}
+        Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
+        Cmd.sprint=hold(EKeys::LeftShift)||hold(EKeys::RightShift);Cmd.view=ViewYaw;
+        SportKeys={click,hold(EKeys::LeftMouseButton),press(EKeys::RightMouseButton),Cmd.steer};
+        Zoom=nl::clamp(Zoom-scroll*.09,.81,1.36);
+        return;
+    }
     if(bSandbox){
         if(press(EKeys::T))Act(hold(EKeys::LeftShift)?15:14);
         if(press(EKeys::B))Act(13);
@@ -482,6 +502,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     }
     if(press(EKeys::H)&&!bRide&&!Flight.flying&&Sim->driving<0&&!School.active()){
         if(Track.active()){Track.cancel();return;}
+        if(FieldAction(0))return;
         if(Sim->onFloor&&!Bikes.toss.active()&&Track.start(Sim->player)){
             Scene.Sound(TEXT("stamp"),.48*SoundVolume);ToastTime=0.;return;
         }

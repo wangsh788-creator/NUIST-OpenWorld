@@ -165,6 +165,7 @@ void Procedural(FNLScene& Scene,const FBuffer& B,UMaterialInterface* Surface,con
     Piece->SetProcMeshSection(0,Section);
     Piece->SetCastShadow(Kind!=TEXT("paint")&&Kind!=TEXT("glass")&&Kind!=TEXT("distant")&&Kind!=TEXT("glow")&&Kind!=TEXT("water")&&Kind!=TEXT("signboard"));
     Piece->SetMaterial(0,Surface);
+    if(terrain&&Kind==TEXT("window"))Scene.Climate.InstallWindows(Scene,Piece,Section);
     if(bChunk)Piece->SetCullDistance(Kind==TEXT("paint")?50000.f:Kind==TEXT("signboard")?75000.f:235000.f);
     Piece->RegisterComponent();
     static const TSet<FString> breakable={TEXT("solid"),TEXT("metal"),TEXT("window"),TEXT("glass"),

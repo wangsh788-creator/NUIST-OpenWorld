@@ -22,7 +22,7 @@ void ANingliuMode::DamageStep(double dt){
 }
 bool ANingliuMode::MayRepair()const{
     if(!Sim||Damage.sites.empty()||bRide||Flight.flying||Bikes.toss.active()||Record.pending()||
-       Line.state.aboard||Court.active()||Track.active()||Action.drill.active()||School.active())return false;
+       Line.state.aboard||Court.active()||Sports.active()||Track.active()||Action.drill.active()||School.active())return false;
     return Sim->mayRepair();
 }
 int ANingliuMode::RepairVehicle()const{

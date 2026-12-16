@@ -287,3 +287,5 @@ bool ANingliuMode::CourtCamera(double Dt){
     Scene.View(desired,desired+direction*1000.,std::max(55.,horizontal));
     return true;
 }
+
+#include "FieldSports.inl"

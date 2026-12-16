@@ -185,6 +185,7 @@ void ANingliuMode::RushGate(){
 }
 void ANingliuMode::GateChallenge(){
     if(!bSandbox)return;
+    Sports.stop();SportKeys={};
     if(School.active())LeaveSchool();
     const auto source=bRide?Train->car():Sim->focus();
     if(bRide||Sim->driving>=0||Flight.flying||Sim->metro.inside())FreeWarp(source,-1);

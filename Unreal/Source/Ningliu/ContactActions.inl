@@ -1,7 +1,7 @@
 // Include at file scope in CampusInput.cpp.
 nl::ContactContext ANingliuMode::ContactContext()const{
     const bool walk=bGameStarted&&Page==ENLPage::Play&&Sim&&!bRide&&!Line.state.aboard&&
-        !Flight.flying&&!School.active()&&!Bikes.toss.active()&&!Record.pending()&&!Court.active()&&
+        !Flight.flying&&!School.active()&&!Bikes.toss.active()&&!Record.pending()&&!Sports.active()&&!Court.active()&&
         !Track.active()&&!Action.posing()&&!Bump.active()&&Sim->driving<0&&Sim->onFloor&&
         !Sim->inWater&&StationPath<0&&!Sim->metro.inside()&&!Sim->metro.live();
     return {CurrentTime(),Weather,QuestStep>=3,LateForPhoto(),WeatherLessons.completed(),walk};
@@ -32,7 +32,7 @@ bool ANingliuMode::SideGuideAllowed()const{
         School.active()||Flight.flying||StationPath>=0||Sim->metro.inside()||Sim->metro.live()||
         Pin.IsSet||AfterParking.IsSet||TrackedBike>=0||TrackingRecovery()||Bikes.toss.active()||
         Sim->returnBike>=0||Sim->forcing||Sim->escort>=0||Record.pending()||Action.posing()||
-        Court.active()||Track.active()||GuardHere()>=0||City.gateAt(Sim->focus(),4.75)>=0)return false;
+        Court.active()||Sports.active()||Track.active()||GuardHere()>=0||City.gateAt(Sim->focus(),4.75)>=0)return false;
     // Never supersede the time-sensitive group picture. The violet map pin
     // and the player's N interaction remain available during the main journey.
     return bSandbox||QuestStep>=3;
@@ -67,6 +67,7 @@ void ANingliuMode::ContactAction(int code){
     if(Page!=ENLPage::Contacts||code<801||code>825)return;
     const auto result=ContactUI.act(code,Contacts,ContactContext());
     if(result==Result::Ignored)return;
+    FieldTrackContact(code);
     Hover=-1;Clicks.Reset();ToastTime=0.;
     if(result==Result::Close){Open(ENLPage::Phone);return;}
     if(result==Result::Go){

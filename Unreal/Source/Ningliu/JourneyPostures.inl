@@ -1,7 +1,7 @@
 // Include at file scope in CampusInput.cpp after ANingliuMode declarations.
 nl::PostureAccess ANingliuMode::PostureStatus(int mode)const{
     if(!Sim||!bGameStarted||bRide||Line.state.aboard||Flight.flying||Bump.active()||Sim->driving>=0||Bikes.toss.active()||
-       Court.active()||Track.active()||Record.pending()||Action.posing())return nl::PostureAccess::Busy;
+       Court.active()||Sports.active()||Track.active()||Record.pending()||Action.posing())return nl::PostureAccess::Busy;
     if(School.active())return School.canPosture(mode);
     return Sim->canPosture(mode);
 }

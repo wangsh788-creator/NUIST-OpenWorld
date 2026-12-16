@@ -109,6 +109,9 @@ void ANingliuMode::BikeResult(const char* Result){
 }
 void ANingliuMode::BikeAction(int Id){
     if(Line.state.aboard){Note(TEXT("下车后可使用电动车。"),1.7);return;}
+    if(Sports.active()&&!bSandbox&&(Id==43||Id==45||Id==46||Id==47)){
+        Note(TEXT("先回到场地按 H 结束运动，再使用电动车。"),2.4);return;
+    }
     if(!Sim)return;
     if(Id==48&&!bSandbox){
         if(CanPauseRecovery()){
