@@ -1,5 +1,6 @@
 #include "NingliuMode.h"
 #include "ProceduralMeshComponent.h"
+#include "Engine/Texture2D.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -72,6 +73,7 @@ UProceduralMeshComponent* BallPart(AActor* owner,USceneComponent* parent){
     part->SetGenerateOverlapEvents(false);
     return part;
 }
+#include "CourtScore.inl"
 UProceduralMeshComponent* BuildBall(FNLScene& scene){
     auto* ball=BallPart(scene.Host,scene.Host->GetRootComponent());
     FProcMeshSection leather;leather.bEnableCollision=false;
@@ -186,7 +188,9 @@ void ANingliuMode::CourtTick(double Dt,nl::Commands& cmd){
         const double delta=nl::turn(look-ViewYaw);
         if(std::abs(delta)<.42)ViewYaw=nl::turn(ViewYaw+delta*(1.-std::exp(-Dt*8.5)));
     }
+    const int shotsBefore=Court.attempts,madeBefore=Court.made;
     Court.step(Dt,Sim->player,ViewYaw,bCourtHeld,bCourtTap,Sim->motion);
+    Journal.court(shotsBefore,madeBefore,Court.attempts,Court.made,CurrentTime(),JournalLive());
     bCourtTap=false;
     cmd.jump=cmd.brake=false;
     cmd.view=ViewYaw;
@@ -202,6 +206,8 @@ void ANingliuMode::CourtTick(double Dt,nl::Commands& cmd){
     if(Court.sound.swish)Scene.Sound(TEXT("swish"),.71*SoundVolume);
 }
 void ANingliuMode::DrawCourt(){
+    if(bGameStarted&&Sim)
+        DrawScore(Scene,CourtDisplay,DisplayedScore,Court,CurrentTime(),Sim->focus().p);
     const bool visible=Court.active()&&bGameStarted&&Sim&&!bRide&&!Flight.flying&&Sim->driving<0&&
         Page!=ENLPage::Photo&&Page!=ENLPage::Home&&Page!=ENLPage::Profile;
     if(!visible){

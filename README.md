@@ -16,6 +16,15 @@
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 找教室，K 找电动车。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
 
+## v0.4.0 · 校园手记
+
+[下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.4.0/Ningliu219-v0.4.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.4.0)
+
+- 默认鼠标视角灵敏度提高 25%。按 Esc 后用左右键调整，范围 50% 到 300%。点数值或按 Home 恢复默认，两种模式共用设置。
+- 按 I 翻开校园手记。16 枚印章记录初访时间和次数，按 Enter 标记下一站，按 G 翻看校园实拍。走完楼梯和驶过 S 弯分别盖章。旧旅程可补记已有出站与合影记录。
+- 体育馆的电子记分牌跟随练习更新。抬头查看得分、命中数、连中和持球计时，空场时显示校园时间。
+- 修正去中国气象谷的示范路线，骑车时先到校内停车点，再步行过老门与外门。
+
 ## v0.3.0 · 下车以后
 
 [下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.3.0/Ningliu219-v0.3.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.3.0)

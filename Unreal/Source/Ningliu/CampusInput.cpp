@@ -12,6 +12,8 @@ namespace {
 double WrapHour(double Minutes){return std::fmod(Minutes+1440.,1440.);}
 }
 void ANingliuMode::Act(int Code){
+    if(Code>=600&&Code<640){JournalAction(Code);return;}
+    if(Code>=61&&Code<=63&&Page==ENLPage::Pause){AdjustLook(Code==61?-25:Code==62?25:0);return;}
     if(Code>=500&&Code<600){SchoolAction(Code);return;}
     if(Code>=400&&Code<500){FreeAction(Code);return;}
     if(Code==0){Person=FNLStudent{};bGameStarted=false;Open(ENLPage::Profile);}
@@ -111,7 +113,7 @@ void ANingliuMode::Act(int Code){
     if(Code==36){bHUD=!bHUD;}
     if(Code==37)Open(ENLPage::Pause);
     if(Code==38){
-        if(Page==ENLPage::Album)Open(ENLPage::Phone);
+        if(Page==ENLPage::Album){if(bJournalAlbum)JournalAction(600);else Open(ENLPage::Phone);}
         else Open(ENLPage::Play);
     }
     if(Code>=40&&Code<=51)BikeAction(Code);
@@ -158,6 +160,16 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         if(Controller->GetMousePosition(px,py)){LastCursor=Cursor;Cursor=FVector2D(px,py);}
         Hover=-1;for(const auto& Zone:Clicks)if(Cursor.X>=Zone.Pos.X&&Cursor.Y>=Zone.Pos.Y&&Cursor.X<=Zone.Pos.X+Zone.Size.X&&Cursor.Y<=Zone.Pos.Y+Zone.Size.Y)Hover=Zone.Value;
         if(click&&Hover>=0){Act(Hover);return;}
+        if(Page==ENLPage::Journal){
+            if(back||press(EKeys::I))JournalAction(601);
+            else if(confirm)JournalAction(602);
+            else if(press(EKeys::G))JournalAction(603);
+            else if(prev||next||up||down||scroll!=0){
+                const int amount=prev||next?((JournalIndex&1)?-1:1):up?-2:down?2:-scroll;
+                JournalAction(610+(JournalIndex+amount+nl::CampusJournal::count)%nl::CampusJournal::count);
+            }
+            return;
+        }
         if(Page==ENLPage::Directory){
             if(back||press(EKeys::Y)){Open(ENLPage::Play);return;}
             if(press(EKeys::F5)){Sandbox();return;}
@@ -238,15 +250,19 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             }
         }else if(Page==ENLPage::Help){if(back||confirm||press(EKeys::F1))Act(21);}
         else if(Page==ENLPage::Album){
-            if(back||press(EKeys::Tab)){Open(ENLPage::Phone);return;}
+            if(back||press(EKeys::Tab)){Act(38);return;}
             if(next||down||scroll<0)Act(27);
             if(prev||up||scroll>0)Act(26);
         }else if(Page==ENLPage::Pause){
+            if(prev||press(EKeys::Hyphen)){AdjustLook(-25);return;}
+            if(next||press(EKeys::Equals)){AdjustLook(25);return;}
+            if(press(EKeys::Home)){AdjustLook(0);return;}
             if(back||press(EKeys::P)||confirm)Open(ENLPage::Play);
             if(press(EKeys::M))Open(ENLPage::Map);
             if(press(EKeys::F1))Open(ENLPage::Help);
             if(press(EKeys::F5))Sandbox();
         }else if(Page==ENLPage::Phone){
+            if(press(EKeys::I)){JournalAction(600);return;}
             if(press(EKeys::F6)){Act(11);return;}
             if(press(EKeys::C)){Act(57);return;}
             if(press(EKeys::K)){BikeAction(40);return;}
@@ -271,15 +287,8 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         return;
     }
     float dx=0,dy=0;Controller->GetInputMouseDelta(dx,dy);
-    double sensitivity=.00255*(Page==ENLPage::Photo?.62:1.);
     dx+=float(axis(EKeys::Right,EKeys::Left)*Dt*710);dy+=float(axis(EKeys::Up,EKeys::Down)*Dt*560);
-    if(std::abs(dx)+std::abs(dy)>.1)ViewIdle=0.;else ViewIdle+=Dt;
-    if(bRide){
-        RailPan=nl::turn(RailPan+dx*sensitivity);
-        RailPitch=nl::clamp(RailPitch+dy*sensitivity,-1.22,1.21);
-    }else{
-        ViewYaw=nl::turn(ViewYaw+dx*sensitivity);ViewPitch=nl::clamp(ViewPitch+dy*sensitivity,-1.28,1.18);
-    }
+    TurnView(dx,dy,Dt);
     if(Page==ENLPage::Photo){
         if(back||press(EKeys::P)||press(EKeys::RightMouseButton)){FinishPhoto(EPhotoFinish::Cancel);return;}
         if(press(EKeys::Y)&&CanSkipPhoto()){FinishPhoto(EPhotoFinish::SkipImage);return;}
@@ -289,6 +298,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     }
     if(back){Open(ENLPage::Pause);return;}
     if(press(EKeys::M)){Open(ENLPage::Map);return;}
+    if(press(EKeys::I)){JournalAction(600);return;}
     if(press(EKeys::Tab)){Open(ENLPage::Phone);return;}
     if(press(EKeys::F1)){Open(ENLPage::Help);return;}
     if(press(EKeys::F5)){Sandbox();return;}
@@ -459,6 +469,7 @@ void ANingliuMode::FinishPhoto(EPhotoFinish How){
         QuestStep=3;
         if(TrackedBike<0&&Pin.IsSet&&(Pin.Location-Sim->player.p).len()<13.){Pin={};RouteMode=-1;}
     }
+    RecordVisit(nl::Footprint::GroupPhoto);
     UpdateMission();
     if(!Save(false)){
         Note(skip?TEXT("合影已完成，未保存照片。旅程存档失败，请按 F6 重试。"):
@@ -468,3 +479,16 @@ void ANingliuMode::FinishPhoto(EPhotoFinish How){
     else Note(!LateForPhoto()?TEXT("合影已保存  ·  到校第一天完成，继续自由探索吧。"):TEXT("四个人都到齐了  ·  晚一点也没关系。合影已保存。"),7.);
 }
 
+
+// Mouse deltas already integrate motion over the frame. Arrow input is
+// converted to the same units once before reaching this point.
+void ANingliuMode::TurnView(double Dx,double Dy,double Dt){
+    const double gain=.00255*(LookPercent*.01)*(Page==ENLPage::Photo?.62:1.);
+    if(std::abs(Dx)+std::abs(Dy)>.1)ViewIdle=0.;else ViewIdle+=Dt;
+    if(bRide){
+        RailPan=nl::turn(RailPan+Dx*gain);
+        RailPitch=nl::clamp(RailPitch+Dy*gain,-1.22,1.21);
+    }else{
+        ViewYaw=nl::turn(ViewYaw+Dx*gain);ViewPitch=nl::clamp(ViewPitch+Dy*gain,-1.28,1.18);
+    }
+}

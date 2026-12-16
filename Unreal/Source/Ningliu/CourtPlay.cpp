@@ -301,6 +301,7 @@ void CourtPlay::step(double dt,Pose player,double view,bool heldNow,bool tap,dou
     const int count=int(std::floor(remainder/interval+1.e-9));
     remainder-=count*interval;
     for(int i=0;i<count;++i){
+        if(inHands()&&heldTicks<24*ticksPerSecond)++heldTicks;
         phaseTime+=interval;
         if(result!=Result::Pending)resultAge+=interval;
         if(phase==Phase::Lifting){
@@ -318,7 +319,7 @@ void CourtPlay::step(double dt,Pose player,double view,bool heldNow,bool tap,dou
             ball.p.h+=gravity*.5*passTime*passTime*t*(1.-t);
             ball.rotate(interval);
             if(t>=1.-1.e-9){
-                phase=Phase::Ready;phaseTime=held=power=0.;
+                phase=Phase::Ready;phaseTime=held=power=0.;heldTicks=0;
                 aim(player,view);
             }
         }

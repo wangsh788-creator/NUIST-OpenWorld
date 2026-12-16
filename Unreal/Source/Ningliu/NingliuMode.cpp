@@ -82,7 +82,7 @@ void ANingliuMode::BeginPlay(){
         P->bAutoManageActiveCameraTarget=false;P->SetViewTarget(Scene.Camera);
         if(P->PlayerCameraManager)P->PlayerCameraManager->ViewPitchMax=89.95f;
     }
-    bHasSave=HasSavedJourney();
+    bHasSave=HasSavedJourney();ReadLookSetting();
     bReady=true;
     if(bTest&&FParse::Param(FCommandLine::Get(),TEXT("NingVerify")))ValidateGameplay();
     Open(ENLPage::Home);
@@ -100,10 +100,11 @@ void ANingliuMode::Open(ENLPage NewPage){
     if(bInputName)EditName(false);
     if(NewPage!=ENLPage::Play){Court.cancel();bCourtTap=bCourtHeld=false;Gesture={};Action.confirm=0.;Action.arming=false;Action.buffer=false;}
     Previous=Page;Page=NewPage;PhaseSeconds=0;
+    if(Page!=ENLPage::Album||Previous!=ENLPage::Journal)bJournalAlbum=false;
     bConfirmJourney=false;ConfirmMessage.Reset();
     Hover=-1;Clicks.Reset();PageChoice=0;bViewSet=false;
     if(Page==ENLPage::Album)RefreshAlbum();
-    else if(Previous==ENLPage::Album){PersonalPhoto=AerialPhoto=nullptr;AlbumFiles.Reset();}
+    else if(Previous==ENLPage::Album||Previous==ENLPage::Journal){PersonalPhoto=AerialPhoto=nullptr;AlbumFiles.Reset();}
     if(Page==ENLPage::Bikes)BikeSelect=Sim->driving>=0&&Bikes.valid(Sim->driving)&&Sim->driving!=nl::BikeFleet::own?1:0;
     if(Page==ENLPage::Map){
         MapCenter=Sim->focus().p;MapSize=1850;
@@ -134,6 +135,7 @@ void ANingliuMode::Start(bool bSkip){
     bAutoExit=false;AutoLastIndex=-1;RouteMode=-1;Route.clear();TrackedBike=ScanId=-1;ScanEnd=0;
     bPausedStory=false;bPhotoDelay=false;
     Zoom=1;MapSize=1775;RouteLength=0;
+    Journal.reset();JournalAlert=-1;JournalIndex=0;JournalUntil=0.;
     Goal={};ClearPin();bReturnLater=false;StoryBackup.Empty();Toast.Empty();PhotoFile.Empty();
     bRide=true;bGameStarted=true;bSandbox=false;bFast=false;bFirst=false;bHUD=true;bLights=false;
     bIntroAnnounced=false;ViewIdle=0;ViewYaw=.25;ViewPitch=-.156;RailPan=0;RailPitch=.044;
@@ -247,7 +249,10 @@ void ANingliuMode::Interact(){
         bViewSet=false;ViewIdle=5;ViewPitch=-.178;ViewYaw=Sim->focus().ang;
         Scene.Sound(was?TEXT("latch"):TEXT("start"),.59*SoundVolume);
         if(!was)Note(TEXT("W 加速   S 制动 / 倒车   空格 手刹   V 切换视角   F 下车"),5.8);
-        else if(Bikes.valid(old)){Bikes.departed(*Sim,old);BikeNotice();ResumeWalk();if(!bSandbox)Save(false);}
+        else if(Bikes.valid(old)){
+            if(Bikes.hasPermit(old))RecordVisit(nl::Footprint::SharedReturn);
+            Bikes.departed(*Sim,old);BikeNotice();ResumeWalk();if(!bSandbox)Save(false);
+        }
         else if(HasTransfer())ResumeWalk();
         else Note(TEXT("已停车  ·  F 可再次上车"),2.);
     }else if(bSandbox&&was)FreeWarp(Sim->focus(),-1);

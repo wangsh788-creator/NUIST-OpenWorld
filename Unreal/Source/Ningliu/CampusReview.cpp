@@ -18,6 +18,24 @@ void ANingliuMode::SetTestShot(const FString& Shot){
     bPausedStory=false;Zoom=1;RailPan=0;RailPitch=.044;Weather=0;WeatherMode=0;
     Start(false);
 #include "ActionShots.inl"
+    if(Shot.StartsWith(TEXT("journal"))||Shot.StartsWith(TEXT("lookpause"))){
+        SendTo({-1527.34,253.46},-.14,.055);ToastTime=0.;PassedGate=1;QuestStep=2;
+        if(Shot.StartsWith(TEXT("lookpause"))){
+            Open(ENLPage::Pause);LookPercent=Shot.EndsWith(TEXT("fast"))?200:125;return;
+        }
+        const int n=Shot==TEXT("journalempty")?0:Shot==TEXT("journalall")?16:6;
+        for(int i=0;i<n;++i)Journal.record(nl::Footprint(i),958.+i*4.,true);
+        if(Shot==TEXT("journalstamp")){JournalStep();return;}
+        if(Shot==TEXT("journalphone")){Open(ENLPage::Phone);return;}
+        if(Shot==TEXT("journalroam"))bSandbox=true;
+        JournalAction(600);
+        if(Shot==TEXT("journalall"))JournalAction(625);
+        else if(Shot==TEXT("journalcover")||Shot==TEXT("journalphoto"))JournalAction(611);
+        else if(Shot!=TEXT("journalempty"))JournalAction(622);
+        if(Shot==TEXT("journalphoto"))JournalAction(603);
+        if(Shot==TEXT("journalmap"))JournalAction(602);
+        return;
+    }
     if(Shot.StartsWith(TEXT("impact"))){ImpactShot(Shot);return;}
     // Each still starts from the real walkable ground or the same flight
     // controls used by the player. Eye angles follow the local street axes.
@@ -100,7 +118,7 @@ void ANingliuMode::SetTestShot(const FString& Shot){
             auto& bike=Sim->cars[chosen];bike.pose={at,.055,gate.out.yaw()};
             Sim->driving=chosen;Bikes.scanned=chosen;
             Pin={gate.center+gate.out*27.,TEXT("校门外"),.055,true};
-            if(Shot.Contains(TEXT("long")))Pin={{-1879.75,435.70},TEXT("中国气象谷"),.055,true};
+            if(Shot.Contains(TEXT("long")))Pin={{-1876.50,457.70},TEXT("中国气象谷"),.055,true};
             UpdateMission();RouteUpdate();
             if(Shot.Contains(TEXT("park"))||Shot.Contains(TEXT("walk"))){
                 bike.pose={gate.bay+gate.out.cw()*.71,.055,gate.out.yaw()};Seconds+=.48;
@@ -485,7 +503,7 @@ void ANingliuMode::AutomatedTest(){
     if(Scenario==TEXT("shutter")){
         if(TestFrame==12){Capture();return;}
         if(TestFrame<14||bPhotoDelay)return;
-        if(PhotoCount!=1||QuestStep!=3||Page!=ENLPage::Play)
+        if(PhotoCount!=1||QuestStep!=3||Page!=ENLPage::Play||Journal.entry(nl::Footprint::GroupPhoto).visits!=1)
             UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD shutter photos=%d quest=%d"),PhotoCount,QuestStep);
     }
     int32 Hold=23;

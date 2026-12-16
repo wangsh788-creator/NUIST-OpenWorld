@@ -301,6 +301,7 @@ void ANingliuMode::ValidateGameplay(){
         walkIn.view=g.out.yaw();
         for(int n=0;n<70;++n)frame(1./60,walkIn);
         expectResult(!Sim->metro.inside()&&Sim->metro.journeys==1&&Sim->metro.lastOrigin==g.station,TEXT("paired fare taps"));
+        expectResult(Journal.entry(nl::Footprint::MetroExit).visits==1,TEXT("only a completed exit stamps S8"));
         const auto exitSave=SaveText();
         expectResult(LoadText(exitSave)&&Sim->metro.balance==18&&!Sim->metro.inside()&&Sim->metro.journeys==1,TEXT("one fare across save and restore"));
         ResetOnFoot();expectResult(City.paidSite(Sim->player)<0,TEXT("reset stays outside"));
@@ -414,6 +415,7 @@ void ANingliuMode::ValidateGameplay(){
 #include "ImpactValidation.inl"
 #include "PhotoValidation.inl"
 #include "TravelValidation.inl"
+#include "JournalValidation.inl"
     // Exercise the on-disk path with a unique QA directory only.
     VerificationSlots=TestDir/TEXT("TemporarySaves")/FGuid::NewGuid().ToString(EGuidFormats::Digits);
     bHasSave=false;

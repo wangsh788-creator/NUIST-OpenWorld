@@ -1,0 +1,100 @@
+#pragma once
+#include "CourtPlay.h"
+
+// Engine-independent layout in the same east/north/up frame as CourtPlay.
+// All three displays share one opaque, emissive atlas and one mesh section.
+namespace nl::score {
+struct State {
+    int minute=-1,points=0,made=0,attempts=0,streak=0;
+    int clock=-1,feedback=0;
+    bool active()const{return clock>=0;}
+    bool operator==(const State&)const=default;
+};
+inline State read(const CourtPlay& court,double campusMinutes){
+    State s;
+    s.minute=(int(campusMinutes)%1440+1440)%1440;
+    if(!court.active())return s;
+    s.points=court.points;s.made=court.made;s.attempts=court.attempts;s.streak=court.streak;
+    s.clock=court.shotSeconds();
+    if(!court.inHands()&&court.result!=CourtPlay::Result::Pending)
+        s.feedback=court.award>0?court.award:-1;
+    return s;
+}
+
+// The plate sits in front of the legacy fixed numerals, which permits
+// using earlier terrain packages while migrating the procedural model.
+struct Quad {
+    int end; // 0 north wall, +1 north basket, -1 south basket
+    double x,y,z,w,h;
+    double u0,v0,u1,v1;
+    uint32_t tint;
+};
+enum Glyph:int {Colon=10,Slash,Plus,Dash,White,Black};
+inline constexpr uint32_t neutral=0xffffff,amber=0xffad42,mint=0x64f8bf,
+                          cool=0xc6f1ff,red=0xff6244;
+constexpr double wallY=16.51-hall::center-.449;
+constexpr double hoopY=12.777;
+
+template<class Send>
+void compose(const State& s,Send send){
+    // Left 768x512 contains the two screen faces. The 4x4 grid on the
+    // right contains digits, punctuation, and plain white / black cells.
+    const double top=s.active()?0.:256.;
+    send(Quad{0,0.,wallY,8.795,14.52,4.97,
+              3./1024.,(top+3.)/512.,765./1024.,(top+253.)/512.,neutral});
+    auto sprite=[&](int side,int glyph,double x,double z,double w,double h,uint32_t tint){
+        const double u=768.+64*(glyph%4),v=128.*(glyph/4);
+        const int facing=side<0?-1:1;
+        const double y=side?side*(hoopY-(glyph==Black?0.:.004)):wallY-.008;
+        send(Quad{side,x*facing,y,z,w,h,(u+3.)/1024.,(v+3.)/512.,
+                  (u+61.)/1024.,(v+125.)/512.,tint});
+    };
+    // Nominal positions use the original 768 by 256 design grid.
+    auto mapX=[](double u){return (u-384.)*14.52/762.;};
+    auto mapZ=[](double v){return 8.795+(128.-v)*4.97/250.;};
+    auto time=[&](int side,double z,double pitch,double height,uint32_t tint){
+        const int hr=s.minute/60,m=s.minute%60;
+        const int glyphs[]={hr/10,hr%10,Colon,m/10,m%10};
+        for(int i=0;i<5;++i){
+            const double pos=(i-2)*pitch;
+            sprite(side,glyphs[i],pos,z,pitch*(i==2?.68:.86),height,tint);
+        }
+    };
+    time(0,mapZ(s.active()?100.:195.),.852,s.active()?1.54:1.29,cool);
+    if(s.active()){
+        // Fit whole values, including runs beyond the original two digits.
+        auto counter=[&](int number,int denominator,double x,double z,double width,double height,uint32_t tint){
+            int buf[21],n=0;
+            auto append=[&](int v,int places){
+                const int start=n;
+                do{buf[n++]=v%10;v/=10;}while(v||n-start<places);
+            };
+            if(denominator>=0){append(denominator,1);buf[n++]=Slash;}
+            append(number,denominator>=0?1:2);
+            const double pitch=std::min(width/n,.623*height);
+            const double h=std::min(height,2.18*pitch);
+            for(int i=0;i<n;++i)
+                sprite(0,buf[n-1-i],x+(i-(n-1)*.5)*pitch,z,pitch*.84,h,tint);
+        };
+        counter(s.points,-1,mapX(131.),mapZ(146.),3.95,2.38,amber);
+        counter(s.made,s.attempts,mapX(637.),mapZ(146.),4.08,2.16,amber);
+        counter(s.streak,-1,mapX(439.),mapZ(187.5),2.16,1.00,mint);
+        // LED strip shows the first five steps of the current run. The
+        // numeric counter continues past five.
+        for(int i=0;i<5;++i)
+            sprite(0,White,(i-2)*.83,mapZ(234.),.687,.104,i<s.streak?mint:0x284251);
+    }
+    for(int side:{-1,1}){
+        sprite(side,Black,0.,4.297,.659,.451,neutral);
+        if(!s.active()){
+            time(side,4.297,.122,.208,amber);
+            continue;
+        }
+        const int left=s.feedback>0?Plus:s.feedback<0?Dash:s.clock/10;
+        const int right=s.feedback>0?s.feedback:s.feedback<0?Dash:s.clock%10;
+        const uint32_t colour=s.feedback>0?mint:s.feedback<0||s.clock<=5?red:amber;
+        sprite(side,left,-.132,4.297,.203,.372,colour);
+        sprite(side,right,.132,4.297,.203,.372,colour);
+    }
+}
+} // namespace nl::score

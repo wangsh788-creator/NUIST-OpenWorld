@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
- [ValidateSet('Smoke','Full','Access','Posts','Academy','Roam','Architecture','Passages','Activities','Impacts','Wayfinding','Film')][string]$Suite='Smoke',
+ [ValidateSet('Smoke','Full','Access','Posts','Academy','Roam','Architecture','Passages','Activities','Impacts','Wayfinding','Journal','Film')][string]$Suite='Smoke',
  [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Take=('qa-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff')),
  [string]$Directory='artifacts/Windows',
  [switch]$Inspect
@@ -49,7 +49,11 @@ if($Suite -eq 'Passages'){
 }
 if($Suite -eq 'Activities'){
  $x=1600;$y=900
- $shots='teacherdesk,teachernote,teachernotesigned,policedesk,policenote,conduct,holdwarn,stopped,strike,strikestumble,spar,sparhit,sparguard,sparfirst,sparwin,sparlose,spargirldodge,basket0,basket1,basketgirl2,basket3,basket4,basketnight5,help,aerial48,basketgirl1-clean,basket2-clean,basket4-clean,sparhit-clean,teacherdesk-clean,policenote-clean,aerial00,aerial27,shutter,memories'
+ $shots='teacherdesk,teachernote,teachernotesigned,policedesk,policenote,conduct,holdwarn,stopped,strike,strikestumble,spar,sparhit,sparguard,sparfirst,sparwin,sparlose,spargirldodge,basket0,basket1,basketgirl2,basket3,basket4,basketnight5,basketnorth5,basketlate0,scoreidle-clean,scorelive-clean,scorenight-clean,scorereset-clean,help,aerial48,basketgirl1-clean,basket2-clean,basket4-clean,sparhit-clean,teacherdesk-clean,policenote-clean,aerial00,aerial27,shutter,memories'
+}
+if($Suite -eq 'Journal'){
+ $x=1600;$y=900
+ $shots='journalempty,journalcover,journalstamp,journalnext,journalmap,journalall,journalphoto,journalphone,journalroam,lookpause,lookpausefast,waylongmap,scoreidle-clean,scorelive-clean,scorenight-clean,scorereset-clean,shutter,memories'
 }
 if($Suite -eq 'Wayfinding'){
  $x=1600;$y=900
@@ -97,7 +101,7 @@ if($Suite -eq 'Film'){
  }
  if($captures.Count -ne $names.Length -or !$content.Contains("N219 REVIEW COMPLETE $($names.Length) captures")){throw 'Missing captures.'}
  if($content -notmatch 'N219 VERIFY DONE (\d+) checks 0 errors (\d+) simulation frames'){throw 'No verification summary.'}
- if([int]$Matches[1] -lt 1184 -or [int]$Matches[2] -lt 130354){throw 'Some tests have not run.'}
+ if([int]$Matches[1] -lt 1342 -or [int]$Matches[2] -lt 130354){throw 'Some tests have not run.'}
  Write-Output $Matches[0]
  if(!$content.Contains('N219 VERIFY physical contacts=20')){throw 'Missing contact tests.'}
  if(!$content.Contains('N219 VERIFY activities=2 records=2 isolated=1')){throw 'Missing activity checks.'}

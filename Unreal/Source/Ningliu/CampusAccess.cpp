@@ -120,6 +120,7 @@ void ANingliuMode::UpdateAccess(){
         Note(TripStation(pass.site)+TEXT("  ·  进站成功，沿楼梯前往站台。"),3.2);
         if(!bSandbox)Save(false);
     }else if(event==Pass::Exited){
+        RecordVisit(nl::Footprint::MetroExit);
         if(pass.bank<0||pass.bank%2||StationPath/2!=pass.lastExit){StationPath=-1;bAutoExit=false;}
         else if(StationPath>=0)OnRoute=std::max(9,OnRoute);
         Note(FString::Printf(TEXT("已出站  ·  %s  →  %s     扣费 %d 元     余额 %d 元"),*TripStation(pass.lastOrigin),*TripStation(pass.lastExit),Pass::fare,pass.balance),4.);

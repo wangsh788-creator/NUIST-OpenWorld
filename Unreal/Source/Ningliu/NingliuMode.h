@@ -12,16 +12,18 @@
 #include "MeetingScene.h"
 #include "ImpactView.h"
 #include "CourtPlay.h"
+#include "CourtScore.h"
 #include "TeachingScene.h"
 #include "Pathfinder.h"
 #include "ParkRide.h"
+#include "CampusJournal.h"
 #include "NingliuMode.generated.h"
 
 class SEditableTextBox;
 class SWidget;
 class ANingliuMode;
 struct FNLHotspot { FVector2D Pos,Size;int Value=0; };
-enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory };
+enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory,Journal };
 struct FNLStudent {
     FString Name=TEXT("林小满");
     int Gender=0,Jacket=0,Hair=0,Pants=0,Bag=0,College=0;
@@ -65,6 +67,8 @@ public:
     FNLMeetingScene Meeting;
     nl::CourtPlay Court;
     UProceduralMeshComponent* CourtBall=nullptr;
+    UProceduralMeshComponent* CourtDisplay=nullptr;
+    nl::score::State DisplayedScore;
     bool bCourtHeld=false,bCourtTap=false;
     void ToggleCourt();
     void CourtTick(double Dt,nl::Commands& cmd);
@@ -112,6 +116,18 @@ public:
     FString Status,Toast,QuestLine,PhotoFile,Scenario,TestDir;
     FNLGoal Goal,Pin,AfterParking;
     nl::ParkRide Transfer;
+    nl::CampusJournal Journal;
+    int JournalIndex=0,JournalAlert=-1,LookPercent=125;
+    double JournalUntil=0.;
+    bool JournalLive()const{return bGameStarted&&!bSandbox;}
+    void RecordVisit(nl::Footprint Entry);
+    void JournalStep();
+    int JournalImage()const;
+    bool bJournalAlbum=false,bJournalPhone=false;
+    void JournalAction(int Code);
+    void ReadLookSetting();
+    void AdjustLook(int Delta);
+    void TurnView(double Dx,double Dy,double Dt);
     bool bFoundBike=false,bReturnLater=false;
     bool TrackingRecovery()const{return Bikes.onQuest()&&!bReturnLater;}
     bool CanPauseRecovery()const{

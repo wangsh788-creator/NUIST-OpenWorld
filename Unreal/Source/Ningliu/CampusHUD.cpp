@@ -344,13 +344,26 @@ void ANingliuHUD::DrawHUD(){
             x+7,y+h-10,full?12.:11.5,Pale,false,0,1.,false,full?451.:180.);
     };
     auto toast=[&](){
-        if(M->ToastTime<=0||M->Toast.IsEmpty())return;
+        if(M->ToastTime<=0||M->Toast.IsEmpty()){
+            if(page==ENLPage::Play&&M->bHUD&&M->JournalLive()&&M->JournalAlert>=0&&M->JournalUntil>M->Seconds){
+                const auto& note=nl::CampusJournal::card(M->JournalAlert);
+                double alpha=nl::ease((M->JournalUntil-M->Seconds)*3.);
+                double row=H-174.;
+                rect(C-209,row,418,51,BlueBlack,alpha*.94);
+                rect(C-209,row,4,51,Ice,alpha);
+                word(FString::Printf(TEXT("新手记   %02d / 16"),M->Journal.unlocked()),C-188,row+25,17,Ice,true,0,alpha);
+                word(UTF8_TO_TCHAR(note.title),C-47,row+25,19,Ivory,true,0,alpha,false,177.);
+                word(TEXT("I   翻阅"),C+189,row+25,16,Sun,true,1,alpha);
+            }
+            return;
+        }
         double alpha=nl::ease(M->ToastTime*3.5);
         double wid=std::min(875.,std::max(270.,M->Toast.Len()*18.7+43.));
         rect(C-wid/2,H-168,wid,47,BlueBlack,.93*alpha);
         rect(C-wid/2,H-168,3,47,Sun,alpha);
         word(M->Toast,C,H-145,18,Ivory,true,.5,alpha,false,wid-35.);
     };
+#include "JournalHUD.inl"
     if(page==ENLPage::Map){
         rect(0,0,W,H,BlueBlack);
         word(TEXT("校园地图"),48,49,34,Ivory,true);
@@ -426,7 +439,7 @@ void ANingliuHUD::DrawHUD(){
         const TCHAR* groups[]={TEXT("步行与驾驶"),TEXT("地铁与旅程"),TEXT("自由漫游")};
         const TCHAR* controls[3][9][2]={
             {{TEXT("WASD"),TEXT("走动或控制载具")},{TEXT("鼠标"),TEXT("环顾四周")},{TEXT("Shift"),TEXT("奔跑")},{TEXT("空格"),TEXT("跳跃、蹬水或手刹")},{TEXT("F"),TEXT("上车、下车或互动")},{TEXT("V"),TEXT("第一 / 第三人称")},{TEXT("滚轮"),TEXT("镜头远近")},{TEXT("H  /  L"),TEXT("鸣笛 / 车灯")},{TEXT("R"),TEXT("复位或返回地铁口")}},
-            {{TEXT("空格"),TEXT("快进至车站")},{TEXT("F  /  G"),TEXT("下地铁 / 继续乘坐")},{TEXT("R"),TEXT("在站台换向")},{TEXT("M"),TEXT("校园地图和标记")},{TEXT("Tab"),TEXT("手机与校园相册")},{TEXT("P"),TEXT("相机，点左键拍照")},{TEXT("F2"),TEXT("显示或隐藏界面")},{TEXT("F6  /  F9"),TEXT("存档 / 读取")},{TEXT("Esc"),TEXT("暂停和设置")}},
+            {{TEXT("空格"),TEXT("快进至车站")},{TEXT("F  /  G"),TEXT("下地铁 / 继续乘坐")},{TEXT("R"),TEXT("在站台换向")},{TEXT("M"),TEXT("校园地图和标记")},{TEXT("Tab  /  I"),TEXT("手机 / 校园手记")},{TEXT("P"),TEXT("相机，点左键拍照")},{TEXT("F2"),TEXT("显示或隐藏界面")},{TEXT("F6  /  F9"),TEXT("存档 / 读取")},{TEXT("Esc"),TEXT("暂停，左右调灵敏度")}},
             {{TEXT("F5"),TEXT("切换模式，保留旅程")},{TEXT("1"),TEXT("驾驶轿车")},{TEXT("2"),TEXT("驾驶校园小公交")},{TEXT("3  /  5"),TEXT("自有车 / 共享车")},{TEXT("4"),TEXT("再次搭乘 S8")},{TEXT("Q"),TEXT("漫游面板与教学楼")},{TEXT("Z"),TEXT("飞行 / 落地")},{TEXT("B  /  0"),TEXT("换天气 / 暂停时间")},{TEXT("Enter"),TEXT("在地图中传送")}}
         };
         for(int j=0;j<3;j++){
@@ -573,7 +586,7 @@ void ANingliuHUD::DrawHUD(){
             word(roam?TEXT("自由漫游"):TEXT("室友群   /   4 人"),x,y+150,24,Sun,true);
             if(roam){
                 word(TEXT("主线进度保留，随时可以回去。"),x,y+197,18,Ivory);
-                word(TEXT("行驶    ")+Range(M->Sim->driven)+TEXT("      步行    ")+Range(M->Sim->metres),x,y+232,17,Pale);
+                button(600,x,y+220,376,44,TEXT("翻阅校园手记"),TEXT("I"));
             }else {
                 word(M->QuestStep>=3?TEXT("到齐了！下次来广场还能再拍。"):TEXT("到哪啦？我们在气象楼南边的广场。"),x,y+198,18,Ivory);
                 word(M->QuestStep>=3?TEXT("接下来去哪儿逛逛？"):M->LateForPhoto()?TEXT("别急，我们等你到了再拍。"):TEXT("17:30 之前到，等你拍合影！"),x,y+234,18,Pale);
@@ -590,7 +603,7 @@ void ANingliuHUD::DrawHUD(){
             }else{
                 button(40,x,y+419,181,55,TEXT("电动车"),TEXT("K"));
                 button(11,x+195,y+419,181,55,TEXT("保存旅程"),TEXT("F6"));
-                word(TEXT("步行     ")+Range(M->Sim->metres)+TEXT("      行车     ")+Range(M->Sim->driven),x,y+518,17,Pale);
+                button(600,x,y+486,376,49,FString::Printf(TEXT("校园手记      %02d / 16"),M->Journal.unlocked()),TEXT("I"));
                 const auto& pass=M->Sim->metro;
                 word(pass.inside()?TEXT("S8   /   已进站     ")+M->TripStation(pass.origin):
                     pass.journeys>0?TEXT("S8   /   ")+M->TripStation(pass.lastOrigin)+TEXT("  →  ")+M->TripStation(pass.lastExit):
@@ -612,19 +625,28 @@ void ANingliuHUD::DrawHUD(){
             button(2,x+195,y+189,181,49,TEXT("操作指南"),TEXT("F1"));
             button(12,x,y+250,181,49,roam?TEXT("返回旅程"):TEXT("自由漫游"),TEXT("F5"));
             button(roam?400:11,x+195,y+250,181,49,roam?TEXT("漫游选项"):TEXT("存档"));
-            word(TEXT("画面与声音"),x,y+347,21,Ice,true);
+            word(TEXT("画面、声音与视角"),x,y+347,21,Ice,true);
             button(16,x,y+381,181,48,TEXT("画质   ")+FString(QualityLabel(M->Quality)));
             button(20,x+195,y+381,181,48,TEXT("全屏"),TEXT("F11"));
             button(17,x,y+441,181,48,FString::Printf(TEXT("音量   %.0f%%"),100*M->SoundVolume));
             button(18,x+195,y+441,181,48,M->bMusic?TEXT("音乐    开"):TEXT("音乐    关"));
             button(24,x,y+501,181,48,M->bGuide?TEXT("引导    开"):TEXT("引导    关"));
             button(36,x+195,y+501,181,48,M->bHUD?TEXT("界面    开"):TEXT("界面    关"));
+            button(61,x,y+561,52,48,TEXT("－"));
+            button(62,x+324,y+561,52,48,TEXT("＋"));
+            const bool resetHot=zone(63,x+60,y+561,256,48);
+            rect(x+60,y+561,256,48,resetHot?Ivory:Deep);
+            word(FString::Printf(TEXT("视角灵敏度    %d%%"),M->LookPercent),x+188,y+582,17,resetHot?Ink:Ivory,true,.5);
+            rect(x+60,y+605,256,4,Ink);
+            rect(x+60,y+605,256*(M->LookPercent-50)/250.,4,Sun);
+            word(TEXT("←  →  调整      点击数值恢复 125%"),x+188,y+625,14,Pale,false,.5);
             button(7,x,y+644,181,52,TEXT("回到标题"));
             button(3,x+195,y+644,181,52,TEXT("退出"),TEXT("F10"));
         }
         toast();return;
     }
     if(page==ENLPage::Photo){
+        if(M->bTest&&!M->bHUD)return;
         double d=64.,k=42.;
         for(int i=0;i<4;i++){
             double dx=(i%2)?-1.:1.,dy=i>1?-1.:1.;

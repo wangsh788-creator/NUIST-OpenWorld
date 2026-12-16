@@ -51,7 +51,7 @@ foreach($line in [IO.File]::ReadAllLines((Join-Path $root $manifest),$encoding))
 foreach($key in 'Ningliu.exe','Ningliu/Binaries/Win64/Ningliu.exe','Ningliu/Content/Campus/assets/routes.dat','Ningliu/Content/Paks/Ningliu-Windows.ucas','README.txt','Assets.txt','NOTICES.txt'){
   if(!$files.Contains($key)){throw "Required file missing $key"}
 }
-if($files.Count -ne 161){throw "Recheck distribution scope before packing. Count $($files.Count)"}
+if($files.Count -ne 162){throw "Recheck distribution scope before packing. Count $($files.Count)"}
 if(!$CheckOnly){
   if([IO.File]::Exists($target) -or [IO.File]::Exists($hashfile)){throw 'This backup already exists. Use -CheckOnly to verify or -Tag to make a new one.'}
   $stream=[IO.File]::Open($target,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)

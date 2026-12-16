@@ -30,6 +30,11 @@ struct CourtPlay {
     static constexpr double goalY=12.425,goalH=.055+3.035+.023*.5;
     static constexpr double ringR=.243-.021*.5,wire=.0115;
     static constexpr double interval=1./480.,riseTime=80.*interval,ramp=1.2;
+    // A practice pace clock, with no shot penalty. It advances only while
+    // the player holds the ball, on the same fixed ticks as the shot.
+    static constexpr int ticksPerSecond=int(1./interval+.5);
+    int heldTicks=0;
+    int shotSeconds()const{return 24-heldTicks/ticksPerSecond;}
     static CourtVector hoop(int side){return {0.,side*goalY,goalH};}
     static int worth(V pos,int side);
     static double heading(V dir){return turn(std::atan2(dir.x,dir.z)-hall::angle);}

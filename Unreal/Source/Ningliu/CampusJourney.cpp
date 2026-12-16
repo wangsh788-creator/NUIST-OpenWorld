@@ -373,7 +373,10 @@ void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
         else if(School.active())SchoolUpdate(delta,cmd);
         else if(Flight.flying)Flight.tick(*Sim,delta,cmd,ViewPitch);
         else {
-            ExitAssist(delta,cmd);Bikes.before(*Sim,cmd);Sim->tick(delta,cmd,Weather);
+            ExitAssist(delta,cmd);Bikes.before(*Sim,cmd);
+            const auto beforeTick=Sim->focus();
+            Sim->tick(delta,cmd,Weather);
+            Journal.travel(City,beforeTick,Sim->focus(),Sim->driving>=0,CurrentTime(),JournalLive());
             UpdateAccess();
             if(Sim->stairBoundary&&(ToastTime<=0||!Toast.Contains(TEXT("楼梯"))))
                 Note(TEXT("这里是行人楼梯，请下车步行。车辆请走南侧的文畅隧道。"),3.7);
@@ -406,6 +409,7 @@ void ANingliuMode::Tick(float DeltaSeconds){
     if(bTest)AutomatedTest();
     nl::Commands cmd;if(!bPhotoDelay)ReadInput(delta,cmd);
     if(!bTest)AdvanceGameplay(delta,cmd);
+    JournalStep();
     UpdateMission();RouteUpdate();
     UpdateVisuals(delta);DrawCourt();UpdateCamera(delta);Interior.Tick(*this);UpdateAudio(delta);
     if(PC()&&PC()->GetViewTarget()!=Scene.Camera)PC()->SetViewTarget(Scene.Camera);

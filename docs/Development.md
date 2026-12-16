@@ -1,6 +1,6 @@
 # 《宁六路 219 号》开发指南
 
-第一次运行请看[源码构建与测试](SourceBuild.md)。本页说明 v0.2.0 的代码入口、资源生成流程和实机检查方法。所有命令都从仓库根目录执行。
+第一次运行请看[源码构建与测试](SourceBuild.md)。本页说明本项目的代码入口、资源生成流程和实机检查方法。所有命令都从仓库根目录执行。
 
 ## 校园怎样加载
 
@@ -122,7 +122,7 @@ $take = 'film-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 
 ### 生成版本包
 
-在 PowerShell 7 下，在 `$game` 指向刚打包的 `Windows` 文件夹时，运行以下命令。需要 Node.js。`verify-package.cjs` 核对可执行文件、117 个项目资源、引擎文件清单与使用说明，再把本次哈希写入 `.work/Windows.stage.sha256`。`pack-native.ps1` 只打包这 161 个文件，排除存档、个人照片和日志，压缩后逐项解码核验。发布的 v0.2.0 Windows 游戏包另有[逐文件 SHA-256](Win64.sha256)，本地重新编译的文件可能因工具链和打包时间不同而有所变化。
+在 PowerShell 7 下，在 `$game` 指向刚打包的 `Windows` 文件夹时，运行以下命令。需要 Node.js。`verify-package.cjs` 核对可执行文件、118 个项目资源、引擎文件清单与使用说明，再把本次哈希写入 `.work/Windows.stage.sha256`。`pack-native.ps1` 只打包这 162 个文件，排除存档、个人照片和日志，压缩后逐项解码核验。当前发布的 Windows 游戏包另有[逐文件 SHA-256](Win64.sha256)，本地重新编译的文件可能因工具链和打包时间不同而有所变化。
 
 ```powershell
 node .\tools\verify-package.cjs --stage "--candidate=$game"

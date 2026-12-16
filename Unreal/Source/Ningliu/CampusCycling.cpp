@@ -16,6 +16,7 @@ void ANingliuMode::BikeNotice(){
     const int code=Bikes.event;
     Bikes.event=0;
     if(code<=0||code>18)return;
+    if(code==8)RecordVisit(nl::Footprint::BikeRecovered);
     const TCHAR* text[]={
         TEXT(""),TEXT("附近一辆共享电动车被骑走了。"),TEXT("附近有人归还了共享电动车。"),
         TEXT("车快没电了，按 K 可以换车。"),TEXT("电量已耗尽。停车后按 F 下车，再按 K 换车。"),

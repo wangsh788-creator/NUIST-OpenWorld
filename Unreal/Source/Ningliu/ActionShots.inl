@@ -1,12 +1,36 @@
 // These shots use the live game state, including contact timing and gate actors.
+if(Shot.StartsWith(TEXT("score"))){
+    // Use a real shooting position off the backboard axis. Replaying
+    // seven attempts gives different points, makes, attempts and streak.
+    EnableFreedom();
+    const auto at=nl::hall::court(6.,7.);
+    const auto facing=(nl::hall::court(0.,nl::CourtPlay::goalY)-at).yaw();
+    SendTo(at,facing,nl::CourtPlay::deck);
+    Sim->skytime=Shot.Contains(TEXT("night"))?1191.:850.;
+    if(!Shot.Contains(TEXT("idle"))){
+        Court.begin(Sim->player,facing,false);
+        for(int n=0;n<7;++n){
+            Court.step(n==2?.01:Court.ramp*Court.ideal,Sim->player,facing,true,true);
+            Court.step(Court.riseTime,Sim->player,facing,false,false);
+            for(int j=0;j<480&&!Court.ready();++j)Court.step(1./60.,Sim->player,facing,false,false);
+        }
+        if(Shot.Contains(TEXT("reset")))ToggleCourt();
+    }
+    const auto display=nl::hall::court(0.,nl::score::wallY)-at;
+    ViewYaw=display.yaw();ViewPitch=std::atan2(8.995-1.712,display.len());
+    Open(ENLPage::Photo);PhotoFov=51.;ToastTime=0.;return;
+}
 if(Shot.StartsWith(TEXT("basket"))){
     EnableFreedom();
-    const double facing=nl::turn(nl::halfTurn-nl::hall::angle);
-    SendTo(nl::hall::court(0.,-6.),facing,.062);
+    const bool north=Shot.Contains(TEXT("north"));
+    const double facing=nl::turn((north?0.:nl::halfTurn)-nl::hall::angle);
+    SendTo(nl::hall::court(0.,north?6.:-6.),facing,.062);
     Sim->skytime=Shot.Contains(TEXT("night"))?1191.:850.;
     Person.Gender=Shot.Contains(TEXT("girl"))?1:0;
     ApplyLook();
     Court.review(Sim->player,ViewYaw,Person.Gender==1,FCString::Atoi(*Shot.Right(1)));
+    if(Shot.Contains(TEXT("late")))
+        for(int j=0;j<20;++j)Court.step(1.,Sim->player,ViewYaw,false,false);
     bViewSet=false;ToastTime=0.;return;
 }
 if(Shot.StartsWith(TEXT("spar"))){

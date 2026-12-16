@@ -1,6 +1,6 @@
 # 从源码运行《宁六路 219 号》
 
-v0.2.0 面向 Windows x64。以下命令在仓库根目录用 Windows PowerShell 5.1 或 PowerShell 7 执行。仓库已附带运行所需的场景、导航、贴图、[相册图片](Aerials.md)和音频。编译游戏和运行本文的 12 组 C++ 测试，无需另装 Python、Node.js 或下载原尺寸照片。
+本项目面向 Windows x64。以下命令在仓库根目录用 Windows PowerShell 5.1 或 PowerShell 7 执行。仓库已附带运行所需的场景、导航、贴图、[相册图片](Aerials.md)和音频。编译游戏和运行本文的 14 组 C++ 测试，无需另装 Python、Node.js 或下载原尺寸照片。
 
 ## 准备资源
 
@@ -9,7 +9,7 @@ v0.2.0 面向 Windows x64。以下命令在仓库根目录用 Windows PowerShell
 .\tools\prepare-source.ps1 -CheckOnly
 ```
 
-[准备脚本](../tools/prepare-source.ps1)按清单把 `Play` 下的 117 个文件同步到 `Unreal/Content/Campus`，其中有 12 个场景和数据文件、22 张贴图、49 张相册图片和 34 个 WAV。脚本按 SHA-256 比对源文件和副本，另检查 `Unreal/Content/Runtime` 中 7 个材质和 34 个音频包的文件头。第二条命令只读复查，成功时显示 `Copied 0`。
+[准备脚本](../tools/prepare-source.ps1)按清单把 `Play` 下的 118 个文件同步到 `Unreal/Content/Campus`，其中有 12 个场景和数据文件、23 张贴图、49 张相册图片和 34 个 WAV。脚本按 SHA-256 比对源文件和副本，另检查 `Unreal/Content/Runtime` 中 7 个材质和 34 个音频包的文件头。第二条命令只读复查，成功时显示 `Copied 0`。
 
 修改资源时以 `Play` 为准，改完重新同步。改动 WAV 后，还要按[开发指南](Development.md#更新音频和材质)重新导入 UE 音频包。UE 会将整个 `Campus` 目录复制到游戏包。如果脚本报告清单外的文件，先把它移到目录外再重试。出现文件头错误时，请检查下载是否完整。
 
@@ -33,7 +33,7 @@ v0.2.0 面向 Windows x64。以下命令在仓库根目录用 Windows PowerShell
 
 ## 运行独立模拟测试
 
-只需准备好资源、支持 C++20 的 MSVC x64 和 Windows SDK，即可在安装 UE 之前运行这 12 组测试。下面的命令优先使用已设置的 `NINGLIU_VCVARS`。如果未设置，就用 Visual Studio 安装程序附带的 `vswhere.exe` 定位工具链。任一测试失败时循环会停止。
+只需准备好资源、支持 C++20 的 MSVC x64 和 Windows SDK，即可在安装 UE 之前运行这 14 组测试。下面的命令优先使用已设置的 `NINGLIU_VCVARS`。如果未设置，就用 Visual Studio 安装程序附带的 `vswhere.exe` 定位工具链。任一测试失败时循环会停止。
 
 ```powershell
 if (!$env:NINGLIU_VCVARS) {
@@ -45,33 +45,33 @@ if (!$env:NINGLIU_VCVARS) {
 }
 if (!(Test-Path -LiteralPath $env:NINGLIU_VCVARS -PathType Leaf)) { throw '找不到 vcvars64.bat' }
 
-$tests = 'sim','navigation','access','fleet','academy','venues','returns','roam','day','impact','action','court'
+$tests = 'sim','navigation','access','fleet','academy','venues','returns','roam','day','impact','action','court','score','journal'
 foreach ($test in $tests) {
     & ".\tools\test-$test.cmd"
     if ($LASTEXITCODE -ne 0) { throw "测试失败 $test" }
 }
 ```
 
-配置好工具链后可单独运行任一组。`.\tools\test-navigation.cmd` 会依次运行寻路和班车测试，因此 12 组命令一共运行 13 个测试程序。除篮球测试 `court` 外，各组都从 `Unreal/Content/Campus/assets/routes.dat` 读取地图。临时编译产物放在 `.work` 下。
+配置好工具链后可单独运行任一组。`.\tools\test-navigation.cmd` 会依次运行寻路和班车测试，因此 14 组命令一共运行 15 个测试程序。除篮球测试 `court` 和记分牌测试 `score` 外，各组都从 `Unreal/Content/Campus/assets/routes.dat` 读取地图。临时编译产物放在 `.work` 下。
 
 ## 打包和检查 Windows 版
 
 完成编辑器目标编译后，执行以下命令。`package` 包含烘焙步骤，单独烘焙可用 `-Task cook`。两种任务开始前都会执行 `prepare-source.ps1 -CheckOnly`。若副本与源文件不同，先重新同步。
 
 ```powershell
-.\tools\ue.ps1 -Task package -Tag v020 -SeparateArchive
+.\tools\ue.ps1 -Task package -Tag v040 -SeparateArchive
 ```
 
 打包成功后，在 `N219 ARCHIVE` 输出的目录中打开 `Windows\Ningliu.exe`。这是独立的 Win64 Development 版本。请保留完整的 `Windows` 目录。`-SeparateArchive` 每次在 `artifacts/rebuilds` 下创建新目录，方便保留旧版本及其存档。
 
-以下命令选取最近生成的 `v020` 包，离屏运行内置检查并核对 12 张截图。请在打包成功后执行。
+以下命令选取最近生成的 `v040` 包，离屏运行内置检查并核对 12 张截图。请在打包成功后执行。
 
 ```powershell
-$archive = Get-ChildItem -LiteralPath .\artifacts\rebuilds -Directory -Filter 'v020-*' |
+$archive = Get-ChildItem -LiteralPath .\artifacts\rebuilds -Directory -Filter 'v040-*' |
     Sort-Object Name -Descending | Select-Object -First 1
-if (!$archive) { throw '找不到 v020 打包目录，请核对 N219 ARCHIVE 输出' }
+if (!$archive) { throw '找不到 v040 打包目录，请核对 N219 ARCHIVE 输出' }
 $game = Join-Path $archive.FullName 'Windows'
 .\tools\review.ps1 -Directory $game -Suite Smoke
 ```
 
-通过时终端会显示 `N219 VERIFY DONE` 摘要、`0 errors` 和 `Verified 12 images`，最后给出截图目录。脚本要求至少 1,184 项检查和 130,354 个模拟帧。这些数字是检查门槛，实际计数以本次日志为准。查看画面细节、运行专项检查或重建模型与地图，请参考[开发指南](Development.md)。
+通过时终端会显示 `N219 VERIFY DONE` 摘要、`0 errors` 和 `Verified 12 images`，最后给出截图目录。脚本要求至少 1,342 项检查和 130,354 个模拟帧。这些数字是检查门槛，实际计数以本次日志为准。查看画面细节、运行专项检查或重建模型与地图，请参考[开发指南](Development.md)。

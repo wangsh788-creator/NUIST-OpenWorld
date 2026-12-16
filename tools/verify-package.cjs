@@ -32,7 +32,7 @@ for(let curr=windows;curr!=='.';curr=path.dirname(curr))assert(!fs.lstatSync(cur
 const pack=windows+'/Ningliu/Content/Campus',src='Unreal/Content/Campus';
 const campus=files(src).map(f=>f.slice(src.length+1));
 assert.deepEqual(files(pack).map(f=>f.slice(pack.length+1)),campus,'packaged asset names changed');
-assert.equal(campus.length,117);
+assert.equal(campus.length,118);
 const nonCampus=fs.readFileSync('tools/win64-files.txt','utf8').trim().split(/\r?\n/);
 assert.equal(nonCampus.length,44);
 const dist=files(windows);

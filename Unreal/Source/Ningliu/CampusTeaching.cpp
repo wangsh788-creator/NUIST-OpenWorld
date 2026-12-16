@@ -93,6 +93,7 @@ void ANingliuMode::SchoolAction(int code){
         if(School.byLift()){bElevator=true;Open(ENLPage::Directory);ToastTime=0.;return;}
         if(School.byDesk())code=513;
         else if(School.sit(School.closestSeat())){
+            Journal.attend(School.site,CurrentTime(),JournalLive());
             School.sync(*Sim);SchoolSeatTime=Seconds;
             ViewYaw=School.facing;ViewPitch=School.rooms[room].laboratory()?-.243:.017;
             bViewSet=false;ToastTime=0.;Scene.Sound(TEXT("step_alt"),.138*SoundVolume);return;

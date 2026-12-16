@@ -100,6 +100,8 @@
         Person.Gender=gender;FreeAction(453);show();DrawCourt();
         expectResult(Court.active()&&!Action.drill.active()&&!ActionsAllowed()&&CourtBall&&
             !Partner.Root->IsVisible()&&Court.aligned,TEXT("basketball replaces sparring"));
+        expectResult(CourtDisplay&&DisplayedScore.active()&&DisplayedScore.clock==24&&DisplayedScore.points==0,
+                     TEXT("LED practice clock at possession start"));
         for(int n=0;n<129;++n){
             bCourtHeld=n>=10&&n<32;bCourtTap=n==10;
             frame(1./30.);
@@ -107,7 +109,12 @@
         }
         expectResult(Court.ready()&&Court.made==1&&Court.attempts==1&&Court.points==2&&Court.streak==1,
                      TEXT("actual shot to rebound at 30 fps"));
-        FreeAction(452);
+        DrawCourt();
+        expectResult(DisplayedScore.points==2&&DisplayedScore.streak==1&&DisplayedScore.made==1&&
+                     DisplayedScore.attempts==1&&DisplayedScore.minute==int(CurrentTime())%1440,
+                     TEXT("LED results agree with the court and campus time"));
+        FreeAction(452);DrawCourt();
+        expectResult(!DisplayedScore.active(),TEXT("LED idle after leaving practice"));
         expectResult(!Court.active()&&Action.drill.active(),TEXT("swap from basketball to sparring"));
     }
     FreeAction(453);ToggleFlight();show();DrawCourt();

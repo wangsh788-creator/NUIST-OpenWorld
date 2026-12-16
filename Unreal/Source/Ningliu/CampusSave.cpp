@@ -116,6 +116,14 @@ FString ANingliuMode::SaveText() const{
         Vehicles.Add(MakeShared<FJsonValueObject>(Obj));
     }
     Root->SetArrayField(TEXT("vehicles"),Vehicles);
+    TArray<TSharedPtr<FJsonValue>> fieldNotes;
+    Journal.write([&](const char* key,int first,int visits){
+        auto row=MakeShared<FJsonObject>();
+        row->SetStringField(TEXT("key"),UTF8_TO_TCHAR(key));
+        row->SetNumberField(TEXT("first"),first);row->SetNumberField(TEXT("visits"),visits);
+        fieldNotes.Add(MakeShared<FJsonValueObject>(row));
+    });
+    Root->SetArrayField(TEXT("journal"),fieldNotes);
     FString Text;FJsonSerializer::Serialize(Root,TJsonWriterFactory<>::Create(&Text));return Text;
 }
 bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
@@ -330,6 +338,20 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
             AfterParking={foot.p,Label.Left(32),foot.h,true};
         }
     }
+    Journal.reset();JournalIndex=0;JournalAlert=-1;JournalUntil=0.;
+    const TArray<TSharedPtr<FJsonValue>>* fieldNotes=nullptr;
+    if(Root->TryGetArrayField(TEXT("journal"),fieldNotes)&&fieldNotes){
+        const int size=FMath::Min(64,fieldNotes->Num());
+        for(int i=0;i<size;++i){
+            const auto& item=(*fieldNotes)[i];const TSharedPtr<FJsonObject>* row=nullptr;
+            if(!item||!item->TryGetObject(row)||!row||!row->IsValid())continue;
+            FString key;double first,visits;
+            if((*row)->TryGetStringField(TEXT("key"),key)&&key.Len()<=40&&!key.Contains(TEXT(" "))&&
+                (*row)->TryGetNumberField(TEXT("first"),first)&&(*row)->TryGetNumberField(TEXT("visits"),visits)){
+                Journal.restore(TCHAR_TO_UTF8(*key),first,visits);
+            }
+        }
+    }else Journal.seedLegacy(QuestStep>=3,pass.journeys);
     Scene.Quality(Quality);ApplyLook();Life->reset();
     ToastTime=0.;Flight={};bCarry=true;bSandbox=false;bGameStarted=true;bPausedStory=false;LastSave=Seconds;
     Open(ENLPage::Play);
@@ -440,3 +462,23 @@ void ANingliuMode::Sandbox(){
     }
 }
 
+
+// The camera control belongs to the player, independent of story slots.
+// In particular, returning from free play cannot undo an adjustment.
+void ANingliuMode::ReadLookSetting(){
+    LookPercent=125;
+    const FString dir=bTest?VerificationSlots:FPaths::ProjectSavedDir()/TEXT("Config");
+    if(dir.IsEmpty())return;
+    FString text;
+    if(!FFileHelper::LoadFileToString(text,*(dir/TEXT("NingliuLook.txt"))))return;
+    const int value=FCString::Atoi(*text);
+    if(value>=50&&value<=300&&value%25==0&&text.TrimStartAndEnd()==FString::FromInt(value))LookPercent=value;
+}
+void ANingliuMode::AdjustLook(int Delta){
+    LookPercent=Delta?FMath::Clamp(LookPercent+Delta,50,300):125;
+    const FString dir=bTest?VerificationSlots:FPaths::ProjectSavedDir()/TEXT("Config");
+    if(!dir.IsEmpty()&&!SafeWrite(dir/TEXT("NingliuLook.txt"),FString::FromInt(LookPercent))){
+        Note(TEXT("本次已调整，暂时无法保存视角设置。"),3.);return;
+    }
+    Scene.Sound(TEXT("message"),.08*SoundVolume);
+}
