@@ -178,7 +178,7 @@ void ANingliuMode::Start(bool bSkip){
     bRide=true;bGameStarted=true;bSandbox=false;bFast=false;bFirst=false;bHUD=true;bLights=false;
     bIntroAnnounced=false;ViewIdle=0;ViewYaw=.25;ViewPitch=-.156;RailPan=0;RailPitch=.044;
     Weather=0;TargetWeather=0;WeatherMode=0;LastSave=Seconds;
-    WorldTime=0;LookStart=Seconds;CameraStyle=0;
+    WorldTime=0;RailStartWorld=0.;bRailManual=bSkip;CameraStyle=0;
     Sim->metro.board();
     Train->begin(bSkip);ApplyLook();Open(ENLPage::Play);
     Scene.SyncRail(false,false);Train->announcement=0;
@@ -235,7 +235,7 @@ void ANingliuMode::Board(int Target,int Direction){
     Sim->metro.board(Sim->metro.origin);
     ParkDriving();bAutoExit=false;StationPath=-1;TrackedBike=-1;
     bRide=true;Train->begin(true,Target,Direction);RailPan=0;RailPitch=.037;CameraStyle=0;
-    Train->tick(.1,true);Train->tick(1.7,true);Train->leave();bViewSet=false;ClearPin();LookStart=Seconds;
+    Train->tick(.1,true);Train->tick(1.7,true);Train->leave();bViewSet=false;ClearPin();RailStartWorld=WorldTime;bRailManual=true;
     Scene.SyncRail(false,false);Train->announcement=0;AnnouncementTime=0.;
     Scene.Sound(TEXT("close"),.57*SoundVolume);
 }
@@ -262,7 +262,9 @@ void ANingliuMode::Interact(){
                 else Train->time=Train->duration-.02;
                 Scene.SyncRail(false,false);Train->announcement=0;
                 AnnouncementTime=Scene.Sound(Train->target==0?TEXT("arrive"):TEXT("xie"),.77*SoundVolume,
-                    1.,Train->arrivalLead()-(Train->duration-Train->time));CameraStyle=0;
+                    1.,Train->arrivalLead()-(Train->duration-Train->time));
+                if(CameraStyle!=0||!bRailManual){RailPan=0.;RailPitch=.04;}
+                CameraStyle=0;bRailManual=true;RailStartWorld=WorldTime-25.;
             }
             return;
         }

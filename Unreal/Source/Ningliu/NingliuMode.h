@@ -235,6 +235,9 @@ public:
     void ReadLookSetting();
     void AdjustLook(int Delta);
     void TurnView(double Dx,double Dy,double Dt);
+    bool RailFlyby() const;
+    double CabinPan() const;
+    void NextRailCamera();
     bool bFoundBike=false,bReturnLater=false;
     bool TrackingRecovery()const{return Bikes.onQuest()&&!bReturnLater;}
     bool CanPauseRecovery()const{
@@ -253,8 +256,9 @@ public:
     nl::StepClock Foot;
     bool bAudioCheck=false;
     void AudioProbe();
-    double DeltaFrame=.016,Passed=0,SoundVolume=.73,HintTime=0,LookStart=0;
+    double DeltaFrame=.016,Passed=0,SoundVolume=.73,HintTime=0,RailStartWorld=0;
     double RailPan=0,RailPitch=.04,CameraPulse=0,Probe=0;
+    bool bRailManual=false;
     nl::V MapCenter{-1920,414},MapCursor{},CameraAt{};
     int Quality=2,PageChoice=0,Section=0,OnRoute=0,StationPath=-1,QuestStep=0,PassedGate=0;
     int AlbumIndex=0,WeatherMode=0,CameraStyle=0,PhotoCount=0,LastHour=16;
@@ -335,7 +339,7 @@ public:
     void MarkBike(int Id);
     void AdvanceGameplay(double Dt,nl::Commands Cmd);
     void ValidateGameplay();
-    void Act(int Code);
+    void Act(int Code,bool FineLook=false);
     void ReadInput(double Dt,nl::Commands& Commands);
     void UpdateMission();
     void UpdateVisuals(double Dt);
@@ -351,6 +355,7 @@ public:
     bool bBreakFilm=false,bTrailer=false;
     void TrailerFilm();
     nl::V FilmSurface{},FilmNormal{};
+    nl::WeatherReading FilmReading{};
     void BreakFilm();
     void AutomatedTest();
     void LocationShot(const FString& Shot);

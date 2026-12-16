@@ -75,7 +75,8 @@ FString ANingliuMode::SaveText() const{
     Root->SetStringField(TEXT("bikeFleet"),FString(UTF8_TO_TCHAR(Bikes.encode().c_str())));
     Num(TEXT("weather"),Weather);Num(TEXT("weatherMode"),WeatherMode);
     Num(TEXT("zoom"),Zoom);Num(TEXT("camera"),CameraStyle);Num(TEXT("lights"),bLights?1:0);
-    Num(TEXT("railPan"),RailPan);Num(TEXT("railPitch"),RailPitch);Num(TEXT("rideElapsed"),Seconds-LookStart);
+    Num(TEXT("railPan"),RailPan);Num(TEXT("railPitch"),RailPitch);Num(TEXT("rideElapsed"),WorldTime-RailStartWorld);
+    if(bRide)Num(TEXT("railManual"),bRailManual?1:0);
     Num(TEXT("trackedBike"),TrackedBike);
     if(bReturnLater&&Bikes.onQuest())Num(TEXT("recoveryLater"),1);
     if(Pin.IsSet&&Pin.ParkingPost>=0&&AfterParking.IsSet){
@@ -420,7 +421,11 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     Zoom=nl::clamp(Num(TEXT("zoom"),1),.61,2.3);CameraStyle=Id(TEXT("camera"),2);
     Weather=TargetWeather=nl::clamp(Num(TEXT("weather")),0,1);WeatherMode=Id(TEXT("weatherMode"),3);
     bLights=Id(TEXT("lights"),1)!=0;RailPan=nl::turn(Num(TEXT("railPan")));RailPitch=nl::clamp(Num(TEXT("railPitch"),.04),-1.22,1.21);
-    LookStart=Seconds-Num(TEXT("rideElapsed"),Train->time);
+    RailStartWorld=WorldTime-nl::clamp(Num(TEXT("rideElapsed"),Train->time),0.,1.e8);
+    // Old saves used the pan angle as a proxy for manual mode. Keep
+    // their first frame and let the next real input take over smoothly.
+    const bool wasManual=CameraStyle!=0||std::abs(RailPan)>=.05;
+    bRailManual=bRide&&Num(TEXT("railManual"),wasManual?1.:0.)>=.5;
     FString Label;const TSharedPtr<FJsonObject>* Mark=nullptr;
     if(Root->TryGetStringField(TEXT("pinName"),Label)&&Root->TryGetObjectField(TEXT("pin"),Mark)&&Mark&&ValidPose(*Mark)){
         auto pose=ReadPose(**Mark);Pin={pose.p,Label.Left(32),pose.h,true};

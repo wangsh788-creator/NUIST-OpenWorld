@@ -263,12 +263,12 @@ void ANingliuMode::SetTestShot(const FString& Shot,bool bStageOverlay){
     }
     if(Shot==TEXT("intro")||Shot==TEXT("cabin")||Shot==TEXT("front")||Shot==TEXT("s8")){
         double t=Shot==TEXT("intro")?1.3:Shot==TEXT("front")?6.1:8.65;
-        Train->tick(t,true);LookStart=Seconds-t;WorldTime=t;
+        Train->tick(t,true);RailStartWorld=0.;WorldTime=t;
         CameraStyle=Shot==TEXT("front")?2:Shot==TEXT("s8")?1:0;
         return;
     }
     Train->begin(true,Shot==TEXT("xie")?1:0,1);
-    Train->tick(.1,true);Train->tick(1.8,true);LookStart=Seconds-25.;WorldTime=25;
+    Train->tick(.1,true);Train->tick(1.8,true);RailStartWorld=0.;WorldTime=25;bRailManual=true;
     if(Shot==TEXT("doors")||Shot==TEXT("xie"))return;
     Interact();ToastTime=0;
     if(Shot==TEXT("platform"))return;

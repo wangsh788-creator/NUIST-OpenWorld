@@ -15,7 +15,7 @@
         };
         auto photoResult=[&](const FString& path,double age){
             const FString photoId=FGuid::NewGuid().ToString(EGuidFormats::Digits);
-            PhotoFile=PhotoDirectory()/(TEXT("NUIST-")+photoId+TEXT(".png"));
+            PhotoFile=PhotoDirectory()/(TEXT("NUIST-")+photoId+(bPausedStory?TEXT("-group.png"):TEXT(".png")));
             PhotoPending=PhotoDirectory()/(TEXT("Pending-")+photoId+TEXT(".png"));
             if(path!=missingPhoto)IFileManager::Get().Copy(*PhotoPending,*path,false);
             bPhotoDelay=true;PhotoRequestTime=FPlatformTime::Seconds()-age;
@@ -67,6 +67,7 @@
         expectResult(photoEntries()==1&&IFileManager::Get().FileSize(*PhotoFile)==IFileManager::Get().FileSize(*photoFixture),
             TEXT("only the complete image reaches the album even if story saving fails"));
         VerificationSlots=TestDir/TEXT("Slots");
+        const FString originalGroup=IssuePhoto;
         Pin={{-1359.,365.},TEXT("测试目的地"),.07,true};UpdateMission();
         Act(10);photoResult(missingPhoto,2.);FinishPhoto(EPhotoFinish::SkipImage);
         expectResult(Page==ENLPage::Photo&&bPausedStory&&!CanSkipPhoto()&&!PhotoProblem.IsEmpty()&&PhotoCount==1,
@@ -76,6 +77,20 @@
             Goal.Label==Pin.Label,TEXT("group retake increments once and preserves navigation"));
         expectResult(Resume()&&QuestStep==3&&PhotoCount==2&&Pin.IsSet&&photoEntries()==2,TEXT("retaken photo count survives resume"));
 
+        expectResult(!originalGroup.IsEmpty()&&IssuePhoto==originalGroup,TEXT("normal retakes keep the original cover"));
+        IssuePhoto=TEXT("NUIST-Moved-group.png");
+        Act(10);FinishPhoto(EPhotoFinish::Cancel);
+        expectResult(IssuePhoto==TEXT("NUIST-Moved-group.png"),TEXT("cancel cannot claim an unrelated photo"));
+        Act(10);photoResult(photoFixture,2.);
+        const FString repairedGroup=FPaths::GetCleanFilename(PhotoFile);
+        expectResult(repairedGroup.EndsWith(TEXT("-group.png"))&&repairedGroup!=originalGroup&&
+                     IssuePhoto==repairedGroup&&Resume()&&IssuePhoto==repairedGroup,
+                     TEXT("reshooting at the plaza repairs a missing cover after reloading"));
+        IssuePhoto.Reset();
+        Act(10);photoResult(photoFixture,2.);
+        expectResult(!IssuePhoto.IsEmpty()&&IssuePhoto!=repairedGroup&&IssuePhoto==FPaths::GetCleanFilename(PhotoFile),
+                     TEXT("legacy saves can attach a fresh group photo"));
+        UE_LOG(LogTemp,Display,TEXT("N219 VERIFY issue photo legacy and moved file"));
         expectResult(LoadText(beforePhoto)&&QuestStep==2,TEXT("restore the pre-photo checkpoint for explicit skip"));
         Interact();photoResult(missingPhoto,2.);FinishPhoto(EPhotoFinish::SkipImage);
         expectResult(QuestStep==3&&PhotoCount==0&&Toast.Contains(TEXT("未保存照片"))&&Resume()&&QuestStep==3&&PhotoCount==0,

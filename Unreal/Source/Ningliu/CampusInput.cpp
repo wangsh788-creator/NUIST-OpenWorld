@@ -57,7 +57,7 @@ bool ANingliuMode::BagVisibleAllowed()const{
         !bPausedStory&&Page!=ENLPage::Home&&Page!=ENLPage::Profile&&Page!=ENLPage::Inspection&&(Page!=ENLPage::Photo||Portrait());
 }
 
-void ANingliuMode::Act(int Code){
+void ANingliuMode::Act(int Code,bool FineLook){
     if(Code==2||Page==ENLPage::Help){ManualAction(Code);return;}
     if(Code>=1700&&Code<1720){StoryAction(Code);return;}
     if(Code>=1460&&Code<=1466){RepairAction(Code);return;}
@@ -81,7 +81,10 @@ void ANingliuMode::Act(int Code){
     }
     if(Code>=700&&Code<=710){LessonAction(Code);return;}
     if(Code>=600&&Code<640){JournalAction(Code);return;}
-    if(Code>=61&&Code<=63&&Page==ENLPage::Pause){AdjustLook(Code==61?-25:Code==62?25:0);return;}
+    if(Code>=61&&Code<=63&&Page==ENLPage::Pause){
+        const int step=FineLook?5:25;
+        AdjustLook(Code==61?-step:Code==62?step:0);return;
+    }
     if(Code>=500&&Code<600){SchoolAction(Code);return;}
     if(Code>=400&&Code<500){FreeAction(Code);return;}
     if(Code==0){Person=FNLStudent{};bGameStarted=false;Open(ENLPage::Profile);}
@@ -205,6 +208,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     Gesture={};bCourtHeld=bCourtTap=false;SportKeys={};
     auto* Controller=PC(); if(!Controller||bTest||bInputName||KeyDelay>0)return;
 #include "HandbookRelease.inl"
+    const bool shiftHeld=hold(EKeys::LeftShift)||hold(EKeys::RightShift);
     auto axis=[&](FKey Plus,FKey Minus){return (hold(Plus)?1.:0.)-(hold(Minus)?1.:0.);};
     const bool confirm=press(EKeys::Enter),back=press(EKeys::Escape)||press(EKeys::BackSpace);
     const bool up=press(EKeys::Up)||press(EKeys::W),down=press(EKeys::Down)||press(EKeys::S);
@@ -223,7 +227,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         Cmd.view=ViewYaw;Cmd.jumpHeld=hold(EKeys::SpaceBar);Cmd.allowTraversal=true;
         if(Sim->traversal.armed){
             Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
-            Cmd.sprint=hold(EKeys::LeftShift)||hold(EKeys::RightShift);
+            Cmd.sprint=shiftHeld;
         }
         return;
     }
@@ -263,7 +267,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         float px=0,py=0;
         if(Controller->GetMousePosition(px,py)){LastCursor=Cursor;Cursor=FVector2D(px,py);}
         Hover=-1;for(const auto& Zone:Clicks)if(Cursor.X>=Zone.Pos.X&&Cursor.Y>=Zone.Pos.Y&&Cursor.X<=Zone.Pos.X+Zone.Size.X&&Cursor.Y<=Zone.Pos.Y+Zone.Size.Y)Hover=Zone.Value;
-        if(click&&Hover>=0){Act(Hover);return;}
+        if(click&&Hover>=0){Act(Hover,shiftHeld);return;}
         if(Page==ENLPage::Story){
             if(back||press(EKeys::B))StoryAction(1701);
             else if(confirm||press(EKeys::F)||press(EKeys::SpaceBar))StoryAction(1705);
@@ -367,7 +371,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             else if(press(EKeys::K))BikeAction(40);
             else if(press(EKeys::M))Open(ENLPage::Map);
             else if(press(EKeys::Z))ToggleFlight();
-            else if(press(EKeys::T))Act(hold(EKeys::LeftShift)?15:14);
+            else if(press(EKeys::T))Act(shiftHeld?15:14);
             else if(press(EKeys::Zero))Act(25);
             else if(press(EKeys::B))Act(13);
             else if(press(EKeys::One))NewCar(0);
@@ -431,8 +435,8 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(next||down||scroll<0)Act(27);
             if(prev||up||scroll>0)Act(26);
         }else if(Page==ENLPage::Pause){
-            if(prev||press(EKeys::Hyphen)){AdjustLook(hold(EKeys::LeftShift)?-5:-25);return;}
-            if(next||press(EKeys::Equals)){AdjustLook(hold(EKeys::LeftShift)?5:25);return;}
+            if(prev||press(EKeys::Hyphen)||press(EKeys::Subtract)){Act(61,shiftHeld);return;}
+            if(next||press(EKeys::Equals)||press(EKeys::Add)){Act(62,shiftHeld);return;}
             if(press(EKeys::End)){Act(1460);return;}
             if(press(EKeys::Home)){AdjustLook(0);return;}
             if(back||press(EKeys::P)||confirm)Open(ENLPage::Play);
@@ -452,7 +456,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(press(EKeys::M))Open(ENLPage::Map);
             if(press(EKeys::G))Open(ENLPage::Album);
             if(press(EKeys::F5))Sandbox();
-            if(bSandbox&&press(EKeys::T))Act(14);
+            if(bSandbox&&press(EKeys::T))Act(shiftHeld?15:14);
             if(bSandbox&&press(EKeys::B))Act(13);
         }else if(Page==ENLPage::Map){
             if(back||press(EKeys::M)){Open(ENLPage::Play);return;}
@@ -517,13 +521,13 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         if(press(EKeys::R)){FieldAction(2);return;}
         if(press(EKeys::V)){bFirst=!bFirst;ViewPitch=bFirst?-.174:-.132;bViewSet=false;}
         Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
-        Cmd.sprint=hold(EKeys::LeftShift)||hold(EKeys::RightShift);Cmd.view=ViewYaw;
+        Cmd.sprint=shiftHeld;Cmd.view=ViewYaw;
         SportKeys={click,hold(EKeys::LeftMouseButton),press(EKeys::RightMouseButton),Cmd.steer};
         Zoom=nl::clamp(Zoom-scroll*.09,.81,1.36);
         return;
     }
     if(bSandbox){
-        if(press(EKeys::T))Act(hold(EKeys::LeftShift)?15:14);
+        if(press(EKeys::T))Act(shiftHeld?15:14);
         if(press(EKeys::B))Act(13);
         if(press(EKeys::Zero))Act(25);
         if(press(EKeys::One)){NewCar(0);return;}
@@ -535,7 +539,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     }
     if(Line.state.aboard)return;
     if(press(EKeys::V)&&!Court.active()){
-        if(bRide){CameraStyle=(CameraStyle+1)%3;RailPan=0;RailPitch=.04;}
+        if(bRide)NextRailCamera();
         else {bFirst=!bFirst;ViewPitch=-.079;bViewSet=false;ViewYaw=Sim->focus().ang;}
     }
     if(press(EKeys::H)&&!bRide&&!Flight.flying&&Sim->driving<0&&!School.active()){
@@ -553,7 +557,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     if(Court.active()){
         bCourtTap=click;bCourtHeld=hold(EKeys::LeftMouseButton);
         Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
-        Cmd.sprint=hold(EKeys::LeftShift);Cmd.view=ViewYaw;return;
+        Cmd.sprint=shiftHeld;Cmd.view=ViewYaw;return;
     }
     if(ActionsAllowed()){
         Gesture={click,hold(EKeys::LeftMouseButton),hold(EKeys::RightMouseButton),ViewYaw};
@@ -573,11 +577,11 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         Cmd.jumpHeld=hold(EKeys::SpaceBar);Cmd.allowTraversal=true;
         Zoom=nl::clamp(Zoom-scroll*.12,.61,2.3);
         Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
-        Cmd.sprint=hold(EKeys::LeftShift)||hold(EKeys::RightShift);Cmd.view=ViewYaw;
+        Cmd.sprint=shiftHeld;Cmd.view=ViewYaw;
         return;
     }
     if(!bRide&&!Flight.flying){
-        if(press(EKeys::X)&&Bikes.returning(*Sim)&&(!bSandbox||hold(EKeys::LeftShift))){SlipGate();return;}
+        if(press(EKeys::X)&&Bikes.returning(*Sim)&&(!bSandbox||shiftHeld)){SlipGate();return;}
         if(press(EKeys::J)&&Bikes.returning(*Sim)){FenceRoute();return;}
         if(press(EKeys::G)&&(Bikes.returning(*Sim)||Bikes.mayToss(*Sim))){LiftBike(false);return;}
     }
@@ -606,7 +610,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         Flight.speed=nl::clamp(Flight.speed*std::pow(1.25,scroll),1.5,70.);
     }else Zoom=nl::clamp(Zoom-scroll*.12,.61,2.3);
     Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
-    Cmd.sprint=hold(EKeys::LeftShift)||hold(EKeys::RightShift);Cmd.jump=press(EKeys::SpaceBar);Cmd.brake=hold(EKeys::SpaceBar);
+    Cmd.sprint=shiftHeld;Cmd.jump=press(EKeys::SpaceBar);Cmd.brake=hold(EKeys::SpaceBar);
     Cmd.jumpHeld=Cmd.brake;Cmd.allowTraversal=true;
     Cmd.view=ViewYaw;
 }
@@ -692,7 +696,14 @@ void ANingliuMode::FinishPhoto(EPhotoFinish How){
     const bool firstGroup=group&&QuestStep<3;
     bPhotoDelay=false;bPausedStory=false;PhotoProblem.Reset();Open(ENLPage::Play);
     if(!group){Note(TEXT("照片已保存  ·  Tab 打开手机，G 查看相册"),3.4);return;}
-    if(!skip&&(firstGroup||IssuePhoto.IsEmpty()))IssuePhoto=FPaths::GetCleanFilename(PhotoFile);
+    // Keep the first group shot unless this journey has no printable file.
+    // An old album may contain other saves' group photos. Never scan it to
+    // guess a match. Only a successful new group photo can repair the link.
+    if(!skip&&(firstGroup||IssuePhoto.IsEmpty()||
+        IFileManager::Get().FileSize(*(PhotoDirectory()/FPaths::GetCleanFilename(IssuePhoto)))<128)){
+        IssuePhoto=FPaths::GetCleanFilename(PhotoFile);
+        PrintPhoto=nullptr;
+    }
     if(firstGroup){
         QuestStep=3;
         if(TrackedBike<0&&Pin.IsSet&&(Pin.Location-Sim->player.p).len()<13.){Pin={};RouteMode=-1;}
@@ -708,6 +719,11 @@ void ANingliuMode::FinishPhoto(EPhotoFinish How){
 }
 
 
+void ANingliuMode::NextRailCamera(){
+    CameraStyle=(CameraStyle+1)%3;
+    RailPan=0.;RailPitch=.04;bRailManual=true;
+}
+
 // Mouse deltas already integrate motion over the frame. Arrow input is
 // converted to the same units once before reaching this point.
 void ANingliuMode::TurnView(double Dx,double Dy,double Dt){
@@ -717,6 +733,11 @@ void ANingliuMode::TurnView(double Dx,double Dy,double Dt){
         PortraitYaw=nl::turn(PortraitYaw+Dx*gain);
         PortraitPitch=nl::clamp(PortraitPitch+Dy*gain,-1.32,.49);
     }else if(bRide){
+        if(!bRailManual&&(Dx!=0.||Dy!=0.)){
+            // Bake in the previous frame's angle once, even on a vertical drag.
+            RailPan=CabinPan();
+            bRailManual=true;
+        }
         RailPan=nl::turn(RailPan+Dx*gain);
         RailPitch=nl::clamp(RailPitch+Dy*gain,-1.22,1.21);
     }else{

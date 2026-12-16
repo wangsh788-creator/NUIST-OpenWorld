@@ -5,6 +5,8 @@
 #include "VehicleLens.h"
 #include "JourneyBag.inl"
 #include "Dom/JsonObject.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Containers/StringConv.h"

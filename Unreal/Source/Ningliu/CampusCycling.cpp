@@ -36,7 +36,7 @@ void ANingliuMode::BikeNotice(){
         TEXT("车已落地。步行绕过校门，再按 F 取车。")
     };
     if(code>2||((Page==ENLPage::Bikes||Page==ENLPage::Scan)&&ToastTime<.1)){
-        if(code==6&&bSandbox)Note(TEXT("保安转身时按左 Shift + X。也可按 X 闯卡，或按 J 找围墙。"),4.8);
+        if(code==6&&bSandbox)Note(TEXT("保安转身时按 Shift + X。也可按 X 闯卡，或按 J 找围墙。"),4.8);
         else if(code==18&&bSandbox&&!Bikes.onQuest())Note(TEXT("车已落地，步行绕过去按 F 取车，或按 Z 飞过去。"),3.8);
         else if(code==11)Note(FString::Printf(TEXT("闯卡成功  × %d  ·  未获通行证"),Sim->breaches),4.1);
         else Note(text[code],code==14?1.5:code==16?2.25:code>=5?4.35:3.);

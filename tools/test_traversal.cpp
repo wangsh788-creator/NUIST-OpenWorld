@@ -1,6 +1,7 @@
 // Deterministic end-to-end walk and room checks. No engine or save data.
 #include "TeachingPlan.h"
 #include "TraversalMotion.h"
+#include "VaultPose.h"
 #include <cstdio>
 #include <fstream>
 #include <iostream>
@@ -303,6 +304,144 @@ void rooms(const City& city){
     const auto free=travel(r,room.facing,.019,true,&room);
     check(free.landed&&room.pos.x>.61,"vacant position available");
 }
+// At the landing, slowly turn through both near-parallel views. A hard
+// cutoff near -0.44 m produced half a metre of motion in one 0.05° step.
+void landingPan(){
+    TraversalState t{};
+    t.kind=TraversalKind::Climb;t.u=1.;t.top.h=1.995;
+    const double pitch=-.178;
+    for(double angle:{0.,1.49,-2.53}){
+        t.grip.ang=t.top.ang=angle;
+        const Pose at{t.top.p+front(angle)*(t.topLength+.553),.055,angle};
+        for(double zoom:{.895,1.,1.26}){
+            double previous=0.,peak=0.,jump=0.;
+            for(int i=0;i<=7200;++i){
+                const double view=angle+tau*(i/7200.-.5);
+                const auto offset=right(view)*.36-front(view)*(3.68*std::cos(pitch)*zoom);
+                const auto lift=vaultpose::armLift(t,at,offset,at.h+1.29,pitch);
+                if(i)jump=std::max(jump,std::abs(previous-lift));
+                peak=std::max(peak,lift);previous=lift;
+            }
+            check(close(previous,0.)&&peak>.7,"landing clears fence only for obstructed bearings");
+            check(jump<.017,"continuous yaw across both tangents at the landing");
+        }
+    }
+}
+// Only the obstacle being crossed is absent from the reference map. A
+// nearby tree, parapet or second wall must still stop the regular boom.
+void landing(const City& city){
+    City reference=city;
+    constexpr double pitch=-.178;
+    int dry[2]{},wet=0,clear[2]{},occluded=0,held=0,resumed=0;
+    auto attempt=[&](int type,int index,V mid,V dir){
+        const double yaw=dir.yaw(),dt=1./60.;
+        const auto start=mid-dir*.791;
+        auto floor=city.ground(start);
+        if(floor.wet||std::abs(floor.h-.055)>.12||city.blocked(start,floor.h,.286,1.73))return;
+        Run sim(city);sim.place(start,yaw,floor.h);
+        const auto trip=travel(sim,yaw,dt,true,nullptr,false);
+        const auto& state=sim.traversal;
+        if(!trip.landed||trip.retreated||state.onto||!sim.onFloor||
+           std::abs(state.top.h-(type?1.22:1.995))>.01||
+           (sim.player.p-mid).dot(dir)<.37)return;
+        if(sim.inWater){
+            if(type){
+                ++wet;
+                check(close(vaultpose::armLift(state,sim.player,dir*-3.29,sim.player.h+1.29,pitch),0.),"swimming keeps its camera",index);
+            }
+            return;
+        }
+        ++dry[type];
+        const auto foot=sim.player.p;
+        bool shortened=false,clean=true,moved=false,blocked=false;
+        bool bounded=true,unclipped=true,safe=true,recovered=true,continuous=true;
+        double lastLift=-1.;
+        auto follow=[&](double zoom){
+            const auto at=sim.player;
+            const double view=at.ang+.62,distance=3.68*zoom;
+            const V offset=right(view)*.36-front(view)*(std::cos(pitch)*distance);
+            const double y=at.h+(state.visual()?vaultpose::lens(state,at,0.,true).aim:1.29);
+            const Pose base{at.p,y},eye{at.p+offset,y-std::sin(pitch)*distance};
+            const auto lift=vaultpose::armLift(state,at,offset,y,pitch);
+            if(!(lift>=0.&&lift<1.9)){bounded=false;return;}
+            if(zoom==1.){
+                if(lastLift>=0.&&std::abs(at.h-floor.h)<.04)continuous&=std::abs(lift-lastLift)<.48;
+                lastLift=lift;
+            }
+            const double rise=lift>.001?lift*city.cameraFraction(base,{at.p,y+lift},0.):0.;
+            const Pose pivot{at.p,y+rise},target{eye.p,eye.h+1.52*rise};
+            const auto f=city.cameraFraction(pivot,target,.1);
+            // An independent, finer probe of the shortened arm must stay
+            // outside solids. Do not demand full length past a second object.
+            const double limit=reference.cameraFraction(pivot,target,.1);
+            if(limit<.999||reference.cameraFraction(base,eye,.1)<.999||rise+.002<lift){
+                clean=false;
+                if(limit<.985)blocked=true;
+                safe&=f<=limit+.001;
+                for(int i=1;i<=72;++i){
+                    const double u=f*i/72.;
+                    V q=at.p+offset*u;
+                    const auto h=mix(pivot.h,target.h,u)-.024;
+                    safe&=!city.resolve(q,h,.058,.051,h);
+                }
+                return;
+            }
+            unclipped&=f>.985;
+            // A low bridge handrail may miss the ray even without lift.
+            // Check the chest pivot's clearance once the landing settles.
+            if(!state.visual()&&close(at.p,foot,.04))unclipped&=pivot.h>state.top.h+.16;
+            if(!state.visual()&&!type&&city.cameraFraction(base,eye,.1)<.80)shortened=true;
+            if((at.p-foot).dot(dir)>4.9){
+                moved=true;
+                recovered&=lift<.01;
+            }
+        };
+        for(int k=0;k<55;++k){
+            if(k<15||k==54)for(double z:{.895,1.})follow(z);
+            sim.tick(dt,{});
+        }
+        if(clean){
+            ++clear[type];
+            if(shortened)++held;
+            check(!state.visual()&&close(sim.player.p,foot,.04),"rest after landing",index);
+            check(close(vaultpose::armLift(state,sim.player,dir*3.29,sim.player.h+1.29,pitch),0.),"camera turned away",index);
+        }
+        Commands walk;walk.view=yaw;walk.throttle=1.;
+        for(int k=0;k<116&&!moved;++k){
+            sim.tick(dt,walk);
+            if(!sim.onFloor||sim.inWater||(sim.player.p-foot-dir*(sim.player.p-foot).dot(dir)).len()>.15)break;
+            if(k%3==0)for(double z:{.895,1.})follow(z);
+        }
+        check(bounded&&continuous,"bounded, smooth landing lift",index);
+        check(unclipped,"boom clears the crossed rail",index);
+        check(safe,"second obstruction clips boom safely",index);
+        check(recovered,"follow height returns beyond rail",index);
+        if(blocked)++occluded;
+        if(moved&&clean)++resumed;
+    };
+    for(int i=0;i<int(city.fences.size());++i){
+        const auto span=city.fences[i];
+        const auto axis=span.b-span.a;
+        if(axis.len()<3.)continue;
+        reference.fences[i].a+=axis*3.;reference.fences[i].b+=axis*3.;
+        for(double sign:{-1.,1.})attempt(0,i,(span.a+span.b)*.5,axis.cw().unit()*sign);
+        reference.fences[i]=span;
+    }
+    for(int i=0;i<int(city.blocks.size());++i){
+        const auto& rail=city.blocks[i];const auto& p=rail.outline.pts;
+        if(p.size()!=4||!close(rail.top,1.22,.002)||!close(rail.bottom,-.17,.002))continue;
+        const auto axis=p[1]-p[0];
+        if(axis.len()<2.4)continue;
+        reference.blocks[i].top=-10.;
+        for(double t:{-.29,0.,.29})for(double sign:{-1.,1.})
+            attempt(1,i,(p[0]+p[2])*.5+axis*t,axis.cw().unit()*sign);
+        reference.blocks[i].top=rail.top;
+    }
+    std::printf("Landing fence %d/%d bridge %d/%d wet %d obstructed %d protected %d resumed %d\n",
+                clear[0],dry[0],clear[1],dry[1],wet,occluded,held,resumed);
+    check(clear[0]>=8&&clear[1]>=1&&wet>=4,"real landing camera fixtures");
+    check(held>=8&&resumed>=4&&occluded>0,"prevention, recovery and obstruction sampled");
+}
 void perimeter(const City& city){
     int sample=0;
     for(const auto& span:city.fences){
@@ -325,12 +464,12 @@ void perimeter(const City& city){
 int main(int argc,char** argv){
     City city;Course sample;
     if(!sample.load(city)){std::fprintf(stderr,"synthetic course failed\n");return 2;}
-    simple(city);changes(city);
+    simple(city);changes(city);landingPan();
     if(argc>=2){
         std::ifstream in(argv[1],std::ios::binary);
         std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in),{}};
         if(!city.load(bytes.data(),bytes.size())){std::fprintf(stderr,"map unavailable\n");return 2;}
-        stations(city);perimeter(city);rooms(city);
+        stations(city);perimeter(city);landing(city);rooms(city);
         if(argc>=3)shoreline(city,argv[2]);
     }
     std::printf("%d checks, %d failures.\n",checks,errors);

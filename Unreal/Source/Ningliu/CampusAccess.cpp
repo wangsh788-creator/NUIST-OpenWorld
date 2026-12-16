@@ -166,7 +166,7 @@ void ANingliuMode::UpdateAccess(){
     }
     if(Sim->bikeBoundary&&ToastTime<=0.){
         const int post=GuardHere();
-        if(Bikes.returning(*Sim))Note(post<0?TEXT("靠近围墙按住 G，把车抛进校内。"):bSandbox?TEXT("保安转身时按左 Shift + X。按 X 可直接闯卡。"):TEXT("推到门岗前，等保安转身时按 X。"),2.35);
+        if(Bikes.returning(*Sim))Note(post<0?TEXT("靠近围墙按住 G，把车抛进校内。"):bSandbox?TEXT("保安转身时按 Shift + X。按 X 可直接闯卡。"):TEXT("推到门岗前，等保安转身时按 X。"),2.35);
         else if(post<0)Note(TEXT("电动车只能在校内骑行，按 F 停车步行。"),2.8);
         else if(Bikes.hasPermit(Sim->driving)&&Bikes.canRegister(*Sim,post))Note(TEXT("保安  ·  共享车请在门岗按 E 核验还校。"),3.4);
         else if(Bikes.canRegister(*Sim,post))Note(TEXT("保安  ·  这辆车没有通行证，按 E 登记后推行。"),3.4);
@@ -245,7 +245,7 @@ void ANingliuMode::SlipGate(){
 void ANingliuMode::FenceRoute(){
     if(Bikes.routeToFence(*Sim)){
         RouteMode=-1;
-        Note(Bikes.wallRoute?TEXT("沿橙线推到围墙边，按住 G 蓄力。"):bSandbox?TEXT("改走校门。保安转身时按左 Shift + X，或按 X 闯卡。"):TEXT("改走校门。等保安转身时按 X。"),2.7);
+        Note(Bikes.wallRoute?TEXT("沿橙线推到围墙边，按住 G 蓄力。"):bSandbox?TEXT("改走校门。保安转身时按 Shift + X，或按 X 闯卡。"):TEXT("改走校门。等保安转身时按 X。"),2.7);
     }else Note(TEXT("附近没有合适的围墙，换个方向试试。"),2.5);
 }
 void ANingliuMode::LiftBike(bool Release){

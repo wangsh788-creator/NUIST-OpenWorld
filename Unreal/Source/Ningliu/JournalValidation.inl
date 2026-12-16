@@ -9,6 +9,83 @@
             for(int i=0;i<fps;i++)TurnView(144./fps,112./fps,1./fps);
             expectResult(std::abs(RailPan-1.1016)<1.e-7&&std::abs(RailPitch-.8568)<1.e-7,TEXT("rail view gain independent of frame rate"));
         }
+        {
+            Start(false);
+            TurnView(0.,0.,1./60);
+            expectResult(RailFlyby()&&!bRailManual,TEXT("no input leaves the opening shot alone"));
+            TurnView(1.,0.,1./60);TurnView(-1.,0.,1./60);
+            expectResult(bRailManual&&!RailFlyby()&&std::abs(CabinPan())<1.e-8,
+                         TEXT("centering during the flyby cannot restart it"));
+            Start(false);Train->tick(8.65,true);WorldTime=8.65;
+            const double openingPan=CabinPan();
+            expectResult(!RailFlyby()&&openingPan<-.45&&openingPan>-.84,TEXT("default cabin pans toward doors"));
+            const FString cabinSnapshot=SaveText();
+            Open(ENLPage::Pause);frame(1./30);Open(ENLPage::Play);
+            expectResult(!bRailManual&&std::abs(CabinPan()-openingPan)<1.e-8,TEXT("pausing freezes rail pan"));
+            TurnView(0.,-1.,1./60);
+            expectResult(bRailManual&&std::abs(CabinPan()-openingPan)<1.e-8,TEXT("vertical look adopts cabin yaw without a snap"));
+            expectResult(LoadText(cabinSnapshot)&&!bRailManual&&std::abs(CabinPan()-openingPan)<1.e-7,
+                         TEXT("automatic pan resumes from the correct exposure"));
+            TurnView(1.,0.,1./60);
+            expectResult(bRailManual&&std::abs(CabinPan()-(openingPan+.00765))<1.e-7,
+                         TEXT("first horizontal motion starts on the visible angle"));
+            for(const int railFps:{30,60,120,240}){
+                bool continuous=true;
+                RailPan=-.14;
+                for(int i=0;i<railFps*2;++i){
+                    const double expectedDx=(i<railFps?.28:-.28)/railFps;
+                    const double was=CabinPan();
+                    TurnView(expectedDx/.00765,0.,1./railFps);
+                    continuous=continuous&&std::abs(CabinPan()-was-expectedDx)<1.e-7&&!RailFlyby();
+                }
+                expectResult(continuous&&std::abs(CabinPan()+.14)<1.e-7,
+                             TEXT("both cabin sweeps through -0.05, zero and +0.05 are continuous"));
+            }
+            for(const double rideFov:{88.,67.,85.}){
+                auto matchesRailFov=[&](double degrees){
+                    UpdateCamera(1./60.);
+                    return Scene.Camera&&std::abs(Scene.Camera->GetCameraComponent()->FieldOfView-degrees)<.01;
+                };
+                Act(10);
+                for(const double zoom:{24.,89.}){
+                    PhotoFov=zoom;
+                    expectResult(Page==ENLPage::Photo&&matchesRailFov(zoom),TEXT("all S8 cameras apply the photo zoom"));
+                }
+                FinishPhoto(EPhotoFinish::Cancel);
+                expectResult(Page==ENLPage::Play&&matchesRailFov(rideFov),TEXT("leaving photo mode restores rail lens"));
+                NextRailCamera();
+            }
+            expectResult(CameraStyle==0&&bRailManual&&std::abs(CabinPan())<1.e-8,TEXT("V cycle stays in manual mode"));
+            const bool storedRail=Save(false);
+            TurnView(52.,0.,1./60);
+            expectResult(storedRail&&Resume()&&bRide&&bRailManual&&std::abs(CabinPan())<1.e-7,
+                         TEXT("manual pan zero survives disk save and load"));
+            Sandbox();Sandbox();
+            expectResult(!bSandbox&&bRide&&bRailManual&&std::abs(CabinPan())<1.e-7,
+                         TEXT("free play return keeps centered manual view"));
+            TSharedPtr<FJsonObject> oldCabin;
+            if(expectResult(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(cabinSnapshot),oldCabin)&&oldCabin.IsValid(),
+                            TEXT("read legacy rail fixture"))){
+                oldCabin->RemoveField(TEXT("railManual"));
+                for(const double oldPan:{0.,-.18,.2}){
+                    oldCabin->SetNumberField(TEXT("railPan"),oldPan);
+                    FString oldCabinText;
+                    FJsonSerializer::Serialize(oldCabin.ToSharedRef(),TJsonWriterFactory<>::Create(&oldCabinText));
+                    const bool moved=oldPan!=0.;
+                    expectResult(LoadText(oldCabinText)&&bRailManual==moved&&
+                                 std::abs(CabinPan()-(moved?oldPan:openingPan))<1.e-7,
+                                 TEXT("old ride without a mode flag keeps its direction"));
+                }
+            }
+            TurnView(2.,0.,1./60);
+            const double beforeSkip=CabinPan();
+            Interact();
+            expectResult(bRide&&bRailManual&&!RailFlyby()&&std::abs(CabinPan()-beforeSkip)<1.e-7,
+                         TEXT("arrival skip never revives opening pan"));
+            Start(true);
+            expectResult(bRailManual&&!RailFlyby()&&std::abs(CabinPan())<1.e-7,TEXT("instant ride faces the platform"));
+            UE_LOG(LogTemp,Display,TEXT("N219 VERIFY S8 manual view 30-240 fps, V, F5, disk, legacy, skip, photo zoom"));
+        }
         SendTo({-1359.,365.},0.,.055);
         for(const int gain:{50,95,100,125,175,300}){
             Open(ENLPage::Pause);AdjustLook(0);
@@ -30,6 +107,8 @@
         for(int i=0;i<14;++i)Act(61);
         expectResult(LookPercent==50,TEXT("sensitivity low stop"));
         Act(63);expectResult(LookPercent==100,TEXT("restore default camera"));
+        Act(62,true);expectResult(LookPercent==105,TEXT("shift plus moves by five points"));
+        Act(61,true);expectResult(LookPercent==100,TEXT("shift minus moves by five points"));
         const FString lookFile=VerificationSlots/TEXT("NingliuLook.txt");
         const bool oldMax=FFileHelper::SaveStringToFile(TEXT("300"),*lookFile);
         ReadLookSetting();ViewYaw=ViewPitch=0.;TurnView(100.,0.,.016);

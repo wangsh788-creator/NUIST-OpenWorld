@@ -128,7 +128,7 @@ void ANingliuMode::FreeAction(int Code){
         Sports.stop();SportKeys={};
         LeaveSchool(false);ParkDriving();Flight.reset();ResetChallenge();Sim->metro.board();
         bAutoExit=false;Train->begin();bRide=true;RailPan=0;RailPitch=.04;
-        LookStart=Seconds;CameraStyle=0;StationPath=TrackedBike=-1;
+        RailStartWorld=WorldTime;bRailManual=false;CameraStyle=0;StationPath=TrackedBike=-1;
         Open(ENLPage::Play);Scene.SyncRail(false,false);Train->announcement=0;
         AnnouncementTime=Scene.Sound(TEXT("next"),.65*SoundVolume);return;
     }

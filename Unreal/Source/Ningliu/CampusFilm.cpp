@@ -79,7 +79,7 @@ void ANingliuMode::FilmTest(){
         if(Scenario==TEXT("intro")||Scenario==TEXT("doors")){
             double elapsed=Scenario==TEXT("intro")?.7:22.14;
             Train->begin(false);Train->tick(elapsed,true);
-            LookStart=Seconds-elapsed;WorldTime=elapsed;
+            RailStartWorld=0.;WorldTime=elapsed;
         }
         if(Scenario==TEXT("platform")){
             bAutoExit=true;ViewIdle=1.;
@@ -119,7 +119,7 @@ void ANingliuMode::FilmTest(){
         UE_LOG(LogTemp,Display,TEXT("N219 FILM %s frames %d - %d"),cut.Scene,first,last-1);
     }
     ++TestFrame;
-    if(TestFrame<=settle){LookStart+=dt;return;}
+    if(TestFrame<=settle)return;
     const int local=FilmFrame-first;
     const double t=local*dt;
     const double alpha=double(local)/FMath::Max(1,last-first-1);

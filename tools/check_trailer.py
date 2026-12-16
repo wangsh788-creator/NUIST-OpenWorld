@@ -189,6 +189,12 @@ def audit_log(path):
     log = path.read_text(encoding="utf-8", errors="replace")
     require("N219 TRAILER COMPLETE 2700 frames 32 shots" in log, "Incomplete trailer log")
     require("NonRealtime" in log, "Log does not show the offline UE mixer")
+    if "issuesurvey frames" in log:  # v1.0.1 and later carry this specific main-story reading.
+        wind = re.findall(r"N219 TRAILER (recorded|newspaper) wind station=5 minute=(\d+) dir=(\d+) speed10=(\d+)", log)
+        require(len(wind) == 2 and wind[0][0] == "recorded" and wind[1][0] == "newspaper"
+                and wind[0][1:] == wind[1][1:] and int(wind[0][2]) in range(8)
+                and 1 <= int(wind[0][3]) <= 120, f"Field and printed wind differ: {wind}")
+        print(f"Stadium survey and paper agree: {wind[0][1:]}")
     impacts, cut = {}, None
     for line in log.splitlines():
         entry = re.search(r"\[\s*(\d+)\]LogTemp: Display: N219 (.*)", line)

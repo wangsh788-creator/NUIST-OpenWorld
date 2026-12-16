@@ -1,3 +1,4 @@
+#include "CampusStory.h"
 #include "NingliuMode.h"
 #include "LibraryPages.h"
 

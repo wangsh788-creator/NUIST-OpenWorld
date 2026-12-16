@@ -189,6 +189,27 @@ inline Frame solve(const TraversalState& t,Pose at,double stride,bool female){
     }
     return out;
 }
+// A descending shoulder must not drag the camera boom through the rail
+// behind it. Raise the boom over that lip, keeping the look target on the
+// rider. Use the crossed plane, not a timer, so stopping just after the
+// landing does not pull the camera back into the same fence.
+inline double armLift(const TraversalState& state,Pose at,V cameraOffset,double baseY,double pitch){
+    if(state.kind==TraversalKind::None||state.u<=.34||state.indoor||state.wet||state.onto)return 0.;
+    const V normal=front(state.grip.ang);
+    const V beyond=at.p-state.top.p-front(state.top.ang)*state.topLength;
+    const double depth=beyond.dot(normal),arm=-cameraOffset.dot(normal);
+    if(arm<=-.44||depth<-.42||depth>arm+1.58||beyond.size2()>121.)return 0.;
+    const double crossing=ramp(state.u,.34,.61)*ramp(depth,-.42,.09);
+    // Blend out as the camera swings parallel to the fence. A hard switch
+    // at the broad-phase boundary can be visible even at low rotation speed.
+    const double weight=crossing*ramp(arm,-.44,.18)*(1.-ramp(depth-arm,.25,1.58))*
+                        (1.-ramp(std::abs(beyond.dot(normal.cw())),3.7,6.8))*
+                        (1.-ramp(pitch,0.,.42));
+    const double room=state.top.h+.23-baseY;
+    // Smooth the transition as the avatar drops below the top of the lip.
+    const double lift=room<-.16?0.:room>.16?room:(room+.16)*(room+.16)/.64;
+    return std::min(1.66,lift)*weight;
+}
 struct Lens { V p{};double h=0.,aim=0.,pitch=0.; };
 inline Lens lens(const TraversalState& state,Pose at,double stride,bool female,double restAim=1.29){
     const auto pose=solve(state,at,stride,female);

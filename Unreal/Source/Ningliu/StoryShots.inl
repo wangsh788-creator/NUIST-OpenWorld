@@ -50,8 +50,16 @@ if(Shot.StartsWith(TEXT("issue"))){
     }
     Edition.wake(1);Sim->skytime=537.;
     const auto temp=nl::WeatherReading{511,1,19,242,0,3};
-    const auto field=nl::WeatherReading{556,7,36,249,rainRun?1254:0,rainRun?8:4};
+    const auto field=bTrailer&&FilmReading.valid()&&!rainRun?FilmReading:
+        nl::WeatherReading{556,7,36,249,rainRun?1254:0,rainRun?8:4};
     Edition.gather({true,4,temp,{}});
+    if(Shot==TEXT("issuesurvey")){
+        const auto at=nl::WeatherNotebook::site(Edition.station()).spot;
+        SendTo(at.p,at.ang,at.h);Sim->skytime=591.;
+        Weather=TargetWeather=.39;WeatherMode=2;
+        UpdateMission();Act(850);Act(859);
+        return;
+    }
     if(Shot.Contains(TEXT("report"))){
         Act(1700);return;
     }

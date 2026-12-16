@@ -17,7 +17,7 @@ constexpr Cut reel[]={
     {960,Take::Night,TEXT("gymnight")},       {1020,Take::School,TEXT("shangwide")},
     {1080,Take::Hall,TEXT("md05linkfp")},     {1140,Take::Lesson,TEXT("study3roomslide")},
     {1230,Take::Library,TEXT("librarywide")}, {1290,Take::Shelf,TEXT("lib05shelffp")},
-    {1350,Take::Letter,TEXT("issuereport")},  {1440,Take::Survey,TEXT("observewind")},
+    {1350,Take::Letter,TEXT("issuereport")},  {1440,Take::Survey,TEXT("issuesurvey")},
     {1500,Take::Sprint,TEXT("trackdusk")},    {1590,Take::Football,TEXT("trackdusk")},
     {1710,Take::Hoops,TEXT("gym")},           {1800,Take::Lean,TEXT("leanstraight")},
     {1860,Take::Stairs,TEXT("wcstep")},       {1950,Take::Driving,TEXT("wcdrivechase")},
@@ -97,7 +97,15 @@ void ANingliuMode::TrailerFilm(){
         }
         if(is(Take::Picture))Sim->skytime=1014.;
         if(is(Take::Room))Sim->skytime=1064.;
-        if(is(Take::Meal))Sim->skytime=1067.;
+        if(is(Take::Meal)){Sim->skytime=1067.;Tray=2;}
+        if(is(Take::Letter))Sim->skytime=576.;
+        if(is(Take::Survey)&&(bSandbox||FieldUI.id()!=5||FieldUI.answer()<0||Page!=ENLPage::Observation)){
+            UE_LOG(LogTemp,Error,TEXT("N219 TRAILER missing stadium survey"));
+        }
+        if((is(Take::Climb)||is(Take::Stairs)||is(Take::Driving)||is(Take::Lean))&&!bSandbox)EnableFreedom();
+        if(is(Take::Climb)){
+            FilmSurface=Sim->player.p;FilmNormal=nl::front(Sim->player.ang);
+        }
         if(is(Take::School)||is(Take::Hall)||is(Take::Lesson))Sim->skytime=505.;
         if(is(Take::Shelf)||is(Take::Library))Sim->skytime=567.;
         if(is(Take::Lean)){
@@ -118,6 +126,10 @@ void ANingliuMode::TrailerFilm(){
         if(is(Take::Valley)){Sim->skytime=1054.;WeatherMode=1;Weather=TargetWeather=.09;}
         if(is(Take::Rain)){Sim->skytime=1037.;WeatherMode=3;Weather=TargetWeather=.82;}
         if(is(Take::Paper)){
+            if(!FilmReading.valid()||!(Edition.field==FilmReading)){
+                UE_LOG(LogTemp,Error,TEXT("N219 TRAILER newspaper reading mismatch"));
+            }else UE_LOG(LogTemp,Display,TEXT("N219 TRAILER newspaper wind station=5 minute=%d dir=%d speed10=%d"),
+                         FilmReading.minute,FilmReading.direction,FilmReading.speed10);
             IssuePhoto=TEXT("NUIST-Reel.png");
             IFileManager::Get().MakeDirectory(*PhotoDirectory(),true);
             const auto path=PhotoDirectory()/IssuePhoto;
@@ -143,7 +155,7 @@ void ANingliuMode::TrailerFilm(){
     if(sportTake){
 #include "TrailerSports.inl"
     }else{
-        if(is(Take::Glass)){RailPan=-.73+.82*ease;RailPitch=.04-.11*ease;}
+        if(is(Take::Glass)){bRailManual=true;RailPan=-.73+.82*ease;RailPitch=.04-.11*ease;}
         if(is(Take::Fare)){
             if(local==5)Interact();
             cmd.throttle=local>18?1.:0.;ViewPitch=-.247+.206*ease;
@@ -180,7 +192,14 @@ void ANingliuMode::TrailerFilm(){
             dolly(world(-2358.293,419.1,1.8),world(-2364.592,412.06,2.91),
                   world(-2384.221,403.101,17.53),world(-2384.449,403.128,18.26),50.);
         }
-        if(is(Take::Survey)&&local==58&&FieldUI.answer()>=0){Act(865+FieldUI.answer());Act(864);}
+        if(is(Take::Survey)&&local==58&&FieldUI.answer()>=0){
+            Act(865+FieldUI.answer());Act(864);
+            FilmReading=FieldBook.entry(5).latest;
+            if(!FilmReading.valid()||!(FilmReading==FieldUI.reading())){
+                UE_LOG(LogTemp,Error,TEXT("N219 TRAILER failed to record wind"));
+            }else UE_LOG(LogTemp,Display,TEXT("N219 TRAILER recorded wind station=5 minute=%d dir=%d speed10=%d"),
+                         FilmReading.minute,FilmReading.direction,FilmReading.speed10);
+        }
         if(is(Take::Lean)){
             const auto& bike=Sim->cars[1];
             cmd.throttle=.24;cmd.steer=.47*nl::ease((t-.17)/.31)*nl::ease((1.95-t)/.82);
@@ -202,7 +221,7 @@ void ANingliuMode::TrailerFilm(){
         }
         if(is(Take::Climb)){
             cmd.view=Sim->player.ang;cmd.jump=local==4;cmd.jumpHeld=local>=4;cmd.allowTraversal=true;
-            cmd.throttle=local>=4?1.:0.;ViewYaw=nl::turn(cmd.view+1.39-.77*ease);ViewPitch=-.178;Zoom=.895;
+            cmd.throttle=local>=4&&local<=49?1.:0.;ViewYaw=nl::turn(cmd.view+1.39-.77*ease);ViewPitch=-.178;Zoom=.895;
             if(local==17&&!Sim->traversal.active()){UE_LOG(LogTemp,Error,TEXT("N219 TRAILER climb did not start"));}
         }
         if(is(Take::Valley)){
@@ -211,6 +230,14 @@ void ANingliuMode::TrailerFilm(){
         }
         if(is(Take::Rain)){ViewYaw=-.214+.1*ease;ViewPitch=.19+.21*ease;}
         AdvanceGameplay(dt,cmd);
+        if(is(Take::Climb)){
+            const double arc=std::sin(nl::halfTurn*u);
+            const auto eye=FilmSurface-FilmNormal.cw()*(4.36+.74*arc)+FilmNormal*(-1.75+6.33*ease);
+            const auto look=FilmSurface+FilmNormal*(2.39*ease);
+            bBreakFraming=true;CaptureFov=59.;
+            BreakEye=FNLScene::World(eye,2.86+1.13*arc);
+            BreakAim=FNLScene::World(look,1.04+1.21*arc);
+        }
         if(is(Take::Lean)&&Sim->impact>.5){UE_LOG(LogTemp,Error,TEXT("N219 TRAILER unexpected scooter impact %d"),FilmFrame);}
         if(is(Take::Fare)&&local==59&&Sim->metro.inside()){UE_LOG(LogTemp,Error,TEXT("N219 TRAILER gate did not open"));}
         if(crash){
@@ -233,7 +260,9 @@ void ANingliuMode::TrailerFilm(){
         }
     }
     ToastTime=0.;DeltaFrame=dt;
-    if(!bFilmProof||local%15==0||FilmFrame==713||FilmFrame==cut.end-1){
+    // Test the entire pan and the landing. Both can change for less than
+    // half a second, which a sparse contact sheet cannot detect.
+    if(!bFilmProof||local%15==0||FilmFrame==713||FilmFrame==cut.end-1||is(Take::Glass)||is(Take::Climb)){
         const auto dest=TestDir/FString::Printf(TEXT("frame_%05d.png"),FilmFrame);
         FScreenshotRequest::RequestScreenshot(dest,false,false);
     }

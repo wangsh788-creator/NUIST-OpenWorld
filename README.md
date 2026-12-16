@@ -4,7 +4,9 @@
 
 [**下载最新游戏**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/latest)　·　[全部版本](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases)　·　[按键说明](docs/Native.txt)　·　[编译游戏](docs/SourceBuild.md)　·　[校园影像集](docs/Aerials.md)
 
-![下午的气象楼南广场，金色浑天仪背后是楼顶的白色雷达球](Review/gallery/qixwide-clean.webp)
+[![宁六路 219 号 · 给明天的风，点击下载 90 秒宣传片](Review/FirstIssue/cover.webp)](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.0.1/Ningliu219-v1.0.1-Trailer.mp4)
+
+[**90 秒宣传片**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.0.1/Ningliu219-v1.0.1-Trailer.mp4)　·　[镜头与配乐](docs/Trailer.md)　·　[十分钟试玩](docs/Walk.md)　·　[补拍清单](docs/Facades.md)　·　[下一版的五个方向](docs/Next.md)
 
 16:32，S8 线的列车开向信息工程大学站。三位室友约你 17:30 在气象楼南广场合影。出站后往西走，可以从东苑南门进校。沿六合大道往北走，能看到九柱门。走错路也没关系，室友会等你。
 
@@ -13,15 +15,37 @@
 在发布页下载文件名以 `-Win64.zip` 结尾的游戏包，完整解压到可写目录，双击 `宁六路219号/Ningliu.exe`。请保留旁边的 `Engine` 和 `Ningliu` 文件夹。可以离线游玩，无需安装编辑器。
 
 - **新生报到**　登记后按空格快进地铁，开门按 F 下车。按 J 走到闸机，按 F 刷码。按 M 找气象楼，到了广场先下车，靠近室友按 F，按 Enter 合影。
-- **给明天的风**　合影后按 B 读第一封信。选好床铺、和室友吃顿饭，第二天再去听课、查资料、测天气。结局后按 B 翻创刊号，P 留存整版，Esc 收起，再按 Tab、G 看相册。
+- **给明天的风**　合影后按 B 读第一封信。选好床铺、和室友吃顿饭，第二天再去听课、查资料、测天气。片尾结束会自动翻开创刊号。按 P 留存整版，看到保存成功后按 Esc 收起，再按 Tab、G 看相册。
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 查看室内导览，K 找电动车。地图从默认比例放大三档后能直接点宿舍楼名，导航到入口。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
+
+## 校园一日
+
+| 沁园 22 栋 · 选床铺 | 中苑老食堂 · 和室友吃晚饭 |
+| --- | --- |
+| ![四人宿舍样板间，两侧上床下桌，窗台上摆着两盆绿植](Review/FirstIssue/dorm.webp) | ![番茄鸡蛋面、青菜盖浇饭和金汤小馄饨三个窗口](Review/FirstIssue/canteen.webp) |
+| **尚贤楼 · 第一堂天气课** | **风云赛场 · 自由射门** |
+| ![坐在尚贤楼 101 教室看等压线投影，按 O 上天气课](Review/FirstIssue/weather-class.webp) | ![风云赛场自由射门练习，画面显示射门轨迹和力度](Review/FirstIssue/soccer.webp) |
+| **南门 · 骑行过桥** | **气象楼 · 入夜** |
+| ![南门附近的桥头，白色桥栏下是河道，前方是行政楼](Review/FirstIssue/riverside.webp) | ![树梢间的气象楼，蓝色灯带和暖黄窗灯衬着楼顶的雷达球](Review/FirstIssue/radar-night.webp) |
+| **南广场 · 再见面** | **创刊号 · 给明天的风** |
+| ![四位室友在气象楼前，黄衣同学比出剪刀手，红衣同学挥手](Review/FirstIssue/friends.webp) | ![校园小报，合影旁刊有明德楼南的气温和中苑主田径场的风向记录](Review/FirstIssue/paper.webp) |
+
+## v1.0.1 · 车厢与翻栏视角修正
+
+[下载修正版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.0.1/Ningliu219-v1.0.1-Win64.zip)　·　[十分钟试玩与常见问题](docs/Walk.md)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v1.0.1)
+
+S8 开场外景时，轻推鼠标或按方向键会切入车厢。在车厢里环顾时，镜头从当前角度接着转。转回正中、读档、从漫游回到主线后，视角仍由你控制。列车暂停时，自动运镜也会暂停。三种列车视角都可以按 P 后用滚轮变焦。
+
+第三人称翻栏时，镜头稍稍抬高，落地时不再突然贴近肩膀。左右 Shift 均能微调灵敏度、在漫游里配合 T 把时间倒退两小时。
+
+旧旅程没有关联照片，或小报原图移走时，可以回南广场在室友身边按 P 重拍补图。原来关联的合影还在时，重拍只会往相册里添加照片。
 
 ## v1.0.0 · 给明天的风
 
 [下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.0.0/Ningliu219-v1.0.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v1.0.0)
 
-新生报到后的第一晚，四位室友决定一起办一份校园小报。去沁园 22 栋选张床，到老食堂留个座，再把第一堂课、第一笔观测和图书馆的阅读摘记编成创刊号。去中苑主田径场测风，或去图书馆东南边记雨，都会改变你收到的信和最后排出的版面。按 B 读信。通关后按 B 翻开小报，再按 P 把报纸和合影一起留在相册。
+新生报到后的第一晚，四位室友决定一起办一份校园小报。去沁园 22 栋选张床，到老食堂留个座，再把第一堂课、第一笔观测和图书馆的阅读摘记编成创刊号。去中苑主田径场测风，或去图书馆东南边记雨，都会改变你收到的信和最后排出的版面。按 B 读信。片尾结束后直接按 P 把报纸和合影一起留在相册。若已收起小报，按 B 重新翻开。
 
 - 55 处新增入口通往 6 个食堂、1 间四人宿舍样板间和 48 个宿舍公共自习区。放大地图，点楼名即可导航到门外。
 - 131 处楼体细化外墙、窗框、空调和夜间灯光。详见[建筑与补拍清单](https://github.com/wangsh788-creator/NUIST-OpenWorld/blob/v1.0.0/docs/Facades.md)。

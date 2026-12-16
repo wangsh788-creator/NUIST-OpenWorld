@@ -173,7 +173,10 @@ if($Suite -eq 'Film'){
  }
  if($captures.Count -ne $names.Length -or !$content.Contains("N219 REVIEW COMPLETE $($names.Length) captures")){throw 'Missing captures.'}
  if($content -notmatch 'N219 VERIFY DONE (\d+) checks 0 errors (\d+) simulation frames'){throw 'No verification summary.'}
- if([int]$Matches[1] -lt 3440 -or [int]$Matches[2] -lt 152642){throw 'Some tests have not run.'}
+ if([int]$Matches[1] -lt 3478 -or [int]$Matches[2] -lt 153063){throw 'Some tests have not run.'}
+ foreach($mark in @('S8 manual view 30-240 fps, V, F5, disk, legacy, skip, photo zoom','rail landing 30 fps','rail landing 60 fps','rail landing 120 fps','issue photo legacy and moved file')){
+   if(!$content.Contains("N219 VERIFY $mark")){throw "Missing camera regression test $mark"}
+ }
  if($content -notmatch 'N219 VERIFY sports=football\+sprint observations=6 errors=0'){throw 'Soccer, sprint or weather checks failed.'}
  Write-Output $Matches[0]
  if($Suite -eq 'Contacts' -and (!$content.Contains('N219 VERIFY companions reopened separately from quest') -or !$content.Contains('N219 VERIFY roommate walk west east west 144 fps'))){throw 'Missing companion or court traversal tests.'}

@@ -12,6 +12,17 @@
 #include "Misc/CommandLine.h"
 #include "Math/UnrealMathUtility.h"
 
+// The first ride opens on a flyby and then pans toward the door. Once
+// the rider looks around, zero means straight ahead, never 'take over'.
+bool ANingliuMode::RailFlyby() const{
+    return !bRailManual&&CameraStyle==0&&Page!=ENLPage::Photo&&Train->phase==nl::S8::Approaching&&
+           WorldTime-RailStartWorld<4.15&&Train->time<5.;
+}
+double ANingliuMode::CabinPan() const{
+    if(bRailManual||CameraStyle!=0||Train->phase!=nl::S8::Approaching||Train->time<=3.||RailFlyby())return RailPan;
+    return RailPan-.84*(1.-nl::ease((WorldTime-RailStartWorld-4.15)/12.5));
+}
+
 namespace {
 FVector Facing(double yaw,double pitch){
     return FVector(std::cos(yaw)*std::cos(pitch),std::sin(yaw)*std::cos(pitch),std::sin(pitch));
@@ -471,7 +482,7 @@ void ANingliuMode::UpdateCamera(double Dt){
     }
     if(bRide){
         auto rail=Train->car();const auto f=nl::front(rail.ang),r=f.cw();
-        double t=Seconds-LookStart;
+        double t=WorldTime-RailStartWorld;
         double shake=std::sin(WorldTime*10.33)*.005*std::min(1.,Train->speed/8.);
         if(CameraStyle==1){
             const double d=35.1*std::cos(RailPitch),a=.422+RailPan;
@@ -480,18 +491,15 @@ void ANingliuMode::UpdateCamera(double Dt){
         }
         if(CameraStyle==2){
             FVector eye=FNLScene::World(rail.p+f*49.59,rail.h+1.72);
-            Set(eye,eye+Facing(rail.ang+RailPan,RailPitch-.155)*1500,85);return;
+            Set(eye,eye+Facing(rail.ang+RailPan,RailPitch-.155)*1500,Page==ENLPage::Photo?PhotoFov:85.);return;
         }
         double u=-.772+.56*nl::ease((t-13)/7.);
         nl::V eyePosition=rail.p+r*u+f*(Train->direction<0?-2.429:2.429);
-        bool trainOutside=Page!=ENLPage::Photo&&Train->phase==nl::S8::Approaching&&t<4.15&&Train->time<5&&std::abs(RailPan)<.05;
-        if(trainOutside){
+        if(RailFlyby()){
             auto a=rail.p-r*(34.-3*t)+f*(40.+3*t);
             Set(FNLScene::World(a,rail.h+7.4-.76*t),FNLScene::World(rail.p+f*19.8,rail.h+1.2),65);return;
         }
-        double face=rail.ang+nl::tau*.25+RailPan;
-        if(Train->phase==nl::S8::Approaching&&Train->time>3&&std::abs(RailPan)<.05)
-            face-=.84*(1-nl::ease((t-4.15)/12.5));
+        const double face=rail.ang+nl::tau*.25+CabinPan();
         double eyeHeight=1.31+.245*nl::ease((t-14.)/6.);
         FVector eye=FNLScene::World(eyePosition,rail.h+eyeHeight+shake);
         Set(eye,eye+Facing(face,RailPitch)*1200,Page==ENLPage::Photo?PhotoFov:88.,shake*27);return;
@@ -596,7 +604,19 @@ void ANingliuMode::UpdateCamera(double Dt){
     eyeY=std::max(eyeY,std::min(focus.h+.42,surface+.39));
     if(Sim->inWater)eyeY=std::max(.29,eyeY+.66);
     const int passage=Flight.flying?-1:City.ground(focus.p,focus.h).tunnel;
-    const nl::Pose pivot{focus.p,aimY,0};
+    nl::Pose pivot{focus.p,aimY,0};
+    if(!driving&&!Flight.flying&&passage<0&&!Sim->inWater&&!School.active()&&
+       !Sim->posture.active()&&!contact&&!Record.pending()){
+        const double rise=nl::vaultpose::armLift(Sim->traversal,focus,aim+offset-focus.p,aimY,ViewPitch);
+        if(rise>.001){
+            // The boom can move up only through empty space. The normal
+            // world, shelter and vehicle checks still constrain its length.
+            const nl::Pose raised{focus.p,aimY+rise,0};
+            const double clear=City.cameraFraction(pivot,raised,0.);
+            pivot.h+=rise*clear;
+            eyeY+=rise*1.52*clear;
+        }
+    }
     const nl::Pose desired=City.tunnelEye(pivot,{aim+offset,eyeY,0},passage);
     double f=Flight.flying?1.:City.cameraFraction(pivot,desired,.1);
     if(!Flight.flying){
@@ -604,7 +624,10 @@ void ANingliuMode::UpdateCamera(double Dt){
         f=nl::trafficLens(pivot,desired,f,*Sim,Line);
     }
     nl::V p=focus.p+(desired.p-focus.p)*f;
-    double h=nl::mix(aimY,desired.h,f);
+    double h=nl::mix(pivot.h,desired.h,f);
+    // Match the horizontal offset of a shortened boom. Otherwise a close
+    // wall swings the target abruptly to the character's side.
+    if(!driving&&f<1.)aim=focus.p+(aim-focus.p)*f;
     FVector Eye=FNLScene::World(p,h);
     if(bViewSet&&passage<0&&f>.998&&FVector::DistSquared(Eye,SmoothEye)<350.*350.){
         const auto soft=FMath::Lerp(SmoothEye,Eye,1.-std::exp(-Dt*(driving?15.8:25.5)));
