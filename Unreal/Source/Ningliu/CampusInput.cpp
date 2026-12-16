@@ -11,7 +11,43 @@
 namespace {
 double WrapHour(double Minutes){return std::fmod(Minutes+1440.,1440.);}
 }
+#include "BusAction.inl"
+#include "JourneyPostures.inl"
+
+bool ANingliuMode::CanPortrait()const{
+    return bGameStarted&&Sim&&!bPausedStory&&!bRide&&!Line.state.aboard&&Sim->driving<0&&!Flight.flying&&
+        !Record.pending()&&!Bikes.toss.active()&&!Sim->inWater&&!Action.drill.active()&&Sim->onFloor&&
+        (!School.active()||(School.seat<0&&School.between<0));
+}
+void ANingliuMode::BeginPortrait(bool Enabled){
+    bPortrait=Enabled&&CanPortrait();
+    if(bPortrait){PortraitYaw=nl::turn(Sim->player.ang+nl::halfTurn-.27);PortraitPitch=-.084;}
+    bViewSet=false;
+}
+bool ANingliuMode::BagVisibleAllowed()const{
+    return bGameStarted&&Sim&&Sim->driving<0&&!bRide&&!Line.state.aboard&&!Sim->inWater&&
+        !Flight.flying&&!Action.posing()&&!Action.drill.active()&&!Record.pending()&&!Bikes.toss.active()&&
+        !Court.active()&&!Bump.active()&&!Sim->posture.active()&&(!School.active()||School.seat<0)&&
+        !bPausedStory&&Page!=ENLPage::Home&&Page!=ENLPage::Profile&&Page!=ENLPage::Inspection&&(Page!=ENLPage::Photo||Portrait());
+}
+
 void ANingliuMode::Act(int Code){
+    if(Code>=940&&Code<=954){PostureAction(Code);return;}
+    if(nl::busui::code(Code)){BusAction(Code);return;}
+    if(Code==900&&bGameStarted){
+        ToastTime=0.;BagUI.open(Bag);Open(ENLPage::Bag);return;
+    }
+    if(Code>900&&Code<940&&Page==ENLPage::Bag){
+        const auto result=BagUI.act(Code,Bag);
+        if(result==nl::BagAction::Ignored)return;
+        ToastTime=0.;Clicks.Reset();
+        if(result==nl::BagAction::Close){Open(ENLPage::Play);return;}
+        if(result==nl::BagAction::Save){
+            Scene.Sound(TEXT("message"),.19*SoundVolume,1.15);
+            if(!bSandbox&&!Save(false))Note(TEXT("穿戴已生效。写入旅程失败，请按 F6 重试。"),4.);
+        }
+        return;
+    }
     if(Code>=700&&Code<=710){LessonAction(Code);return;}
     if(Code>=600&&Code<640){JournalAction(Code);return;}
     if(Code>=61&&Code<=63&&Page==ENLPage::Pause){AdjustLook(Code==61?-25:Code==62?25:0);return;}
@@ -49,6 +85,7 @@ void ANingliuMode::Act(int Code){
     if(Code==10){
         PhotoProblem.Reset();bPausedStory=CanMeetFriends();
         PhotoFov=bPausedStory?61:62;Open(ENLPage::Photo);
+        BeginPortrait(Sim->posture.active());
     }
     if(Code==11)Save(true);
     if(Code==12)Sandbox();
@@ -63,6 +100,9 @@ void ANingliuMode::Act(int Code){
     if(Code==18){bMusic=!bMusic;}
     if(Code==19)Open(ENLPage::Album);
     if(Code==20)ToggleScreen();
+    if(Page==ENLPage::Help&&Code>=90&&Code<=92){
+        PageChoice=Code==90?1-PageChoice:Code-91;Clicks.Reset();return;
+    }
     if(Code==21){if(bGameStarted)Open(ENLPage::Pause);else Open(ENLPage::Home);}
     if(Code==22){ClearPin();Note(TEXT("已清除目的地。"));}
     if(Code==23){
@@ -154,7 +194,19 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         }else if(back)Open(ENLPage::Pause);
         return;
     }
-    if(bSandbox&&bGameStarted&&Page!=ENLPage::Photo&&press(EKeys::Q)){
+    const bool stow=press(EKeys::F4)&&!hold(EKeys::LeftAlt)&&!hold(EKeys::RightAlt);
+    if((Page==ENLPage::Play||Page==ENLPage::Phone)&&press(EKeys::F3)){Act(900);return;}
+    if(Page==ENLPage::Play&&(stow||press(EKeys::F7)||press(EKeys::F8))){
+        if(nl::BagSession::quickAction(stow?927:press(EKeys::F7)?928:929,Bag)){
+            const FString name=UTF8_TO_TCHAR(nl::CampusBag::card(Bag.item()).name);
+            Note(!Bag.showing()?TEXT("已收起  ·  ")+name:!BagVisibleAllowed()?name+TEXT("  ·  恢复步行后显示"):
+                name+FString(Bag.mode()==1?TEXT("  ·  手持"):TEXT("  ·  背负")),1.7);
+            if(!bSandbox&&!Save(false))Note(TEXT("穿戴已生效。写入旅程失败，请按 F6 重试。"),4.);
+        }else Note(TEXT("按 F3 打开随身物品，选择一件穿戴。"),2.4);
+        return;
+    }
+#include "BusKeys.inl"
+    if(bSandbox&&bGameStarted&&Page!=ENLPage::Photo&&Page!=ENLPage::Bag&&Page!=ENLPage::Postures&&press(EKeys::Q)){
         if(Page==ENLPage::Roam)Open(ENLPage::Play);else FreeAction(400);return;
     }
     if(Page!=ENLPage::Play&&Page!=ENLPage::Photo){
@@ -162,6 +214,18 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         if(Controller->GetMousePosition(px,py)){LastCursor=Cursor;Cursor=FVector2D(px,py);}
         Hover=-1;for(const auto& Zone:Clicks)if(Cursor.X>=Zone.Pos.X&&Cursor.Y>=Zone.Pos.Y&&Cursor.X<=Zone.Pos.X+Zone.Size.X&&Cursor.Y<=Zone.Pos.Y+Zone.Size.Y)Hover=Zone.Value;
         if(click&&Hover>=0){Act(Hover);return;}
+#include "PostureMenuKeys.inl"
+        if(Page==ENLPage::Bag){
+            if(press(EKeys::F3)||back){Act(back?921:922);return;}
+            if(confirm){Act(926);return;}
+            if(prev||next||scroll){Act(prev||scroll>0?923:924);return;}
+            if(up||down){Act(up?933:934);return;}
+            if(press(EKeys::Tab)){Act(925);return;}
+            if(stow||press(EKeys::F7)||press(EKeys::F8)){Act(stow?927:press(EKeys::F7)?928:929);return;}
+            const FKey digits[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight};
+            for(int i=0;i<(BagUI.assigning()?3:8);++i)if(press(digits[i])){Act((BagUI.assigning()?918:901)+i);return;}
+            return;
+        }
         if(Page==ENLPage::Lesson){
             const int option=press(EKeys::One)||press(EKeys::NumPadOne)?1:
                 press(EKeys::Two)||press(EKeys::NumPadTwo)?2:press(EKeys::Three)||press(EKeys::NumPadThree)?3:0;
@@ -278,7 +342,10 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
                 if(Bikes.rented(ScanId)||(Bikes.scanned==ScanId&&Bikes.charge(ScanId)<=0))BikeAction(47);
                 else BikeAction(Bikes.scanned==ScanId?46:45);
             }
-        }else if(Page==ENLPage::Help){if(back||confirm||press(EKeys::F1))Act(21);}
+        }else if(Page==ENLPage::Help){
+            if(back||confirm||press(EKeys::F1))Act(21);
+            else if(prev||next||press(EKeys::Tab)||scroll)Act(90);
+        }
         else if(Page==ENLPage::Album){
             if(back||press(EKeys::Tab)){Act(38);return;}
             if(next||down||scroll<0)Act(27);
@@ -292,6 +359,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(press(EKeys::F1))Open(ENLPage::Help);
             if(press(EKeys::F5))Sandbox();
         }else if(Page==ENLPage::Phone){
+            if(press(EKeys::Period)||press(EKeys::MiddleMouseButton)){PostureAction(940);return;}
             if(press(EKeys::I)){JournalAction(600);return;}
             if(press(EKeys::F6)){Act(11);return;}
             if(press(EKeys::C)){Act(57);return;}
@@ -322,6 +390,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     if(Page==ENLPage::Photo){
         if(back||press(EKeys::P)||press(EKeys::RightMouseButton)){FinishPhoto(EPhotoFinish::Cancel);return;}
         if(press(EKeys::Y)&&CanSkipPhoto()){FinishPhoto(EPhotoFinish::SkipImage);return;}
+        if(press(EKeys::V)&&CanPortrait()){BeginPortrait(!bPortrait);return;}
         PhotoFov=nl::clamp(PhotoFov-scroll*5.,24.,89.);
         if(confirm||click||press(EKeys::SpaceBar))Capture();
         return;
@@ -332,6 +401,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     if(press(EKeys::Tab)){Open(ENLPage::Phone);return;}
     if(press(EKeys::F1)){Open(ENLPage::Help);return;}
     if(press(EKeys::F5)){Sandbox();return;}
+#include "PosturePlayKeys.inl"
     if(press(EKeys::K)){BikeAction(40);return;}
     if(press(EKeys::C)){Act(57);return;}
     if(press(EKeys::J)&&StationPath>=0&&!bRide&&Sim->driving<0){
@@ -353,6 +423,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
         if(press(EKeys::Five)){NewCar(3);return;}
         if(press(EKeys::Z)){ToggleFlight();return;}
     }
+    if(Line.state.aboard)return;
     if(press(EKeys::V)&&!Court.active()){
         if(bRide){CameraStyle=(CameraStyle+1)%3;RailPan=0;RailPitch=.04;}
         else {bFirst=!bFirst;ViewPitch=-.079;bViewSet=false;ViewYaw=Sim->focus().ang;}
@@ -522,7 +593,10 @@ void ANingliuMode::FinishPhoto(EPhotoFinish How){
 void ANingliuMode::TurnView(double Dx,double Dy,double Dt){
     const double gain=.00765*(LookPercent*.01)*(Page==ENLPage::Photo?.62:1.);
     if(std::abs(Dx)+std::abs(Dy)>.1)ViewIdle=0.;else ViewIdle+=Dt;
-    if(bRide){
+    if(Portrait()){
+        PortraitYaw=nl::turn(PortraitYaw+Dx*gain);
+        PortraitPitch=nl::clamp(PortraitPitch+Dy*gain,-1.32,.49);
+    }else if(bRide){
         RailPan=nl::turn(RailPan+Dx*gain);
         RailPitch=nl::clamp(RailPitch+Dy*gain,-1.22,1.21);
     }else{

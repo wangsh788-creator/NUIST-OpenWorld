@@ -344,19 +344,23 @@ void TeachingPlan::move(V delta){
 }
 void TeachingPlan::sync(Run& sim)const{
     if(!active())return;
+    if(seat>=0||between>=0)sim.posture.reset();
     const auto& b=building();
     sim.player={b.world(pos),smoothHeight,turn(facing)};
     sim.driving=-1;sim.onFloor=true;sim.enteredWater=sim.inWater=false;sim.impact=0.;
     sim.walking=front(facing)*speed;
     sim.motion=speed;sim.lift=0.;
 }
+#include "PostureSchool.inl"
 void TeachingPlan::walk(Run& sim,double dt,const Commands& keys){
     if(!active())return;
     const auto& b=building();dt=clamp(dt,0.,.25);
     const double yaw=keys.view-b.yaw;
     V input=front(yaw)*keys.throttle+right(yaw)*keys.steer;
     const double amount=clamp(input.len(),0.,1.);
-    if(seat<0&&amount>.001){
+    if(sim.posture.active()&&walkPosture(sim,dt,keys,input,amount)){
+        // Rejoin the standard height, clock and world-space sync below.
+    }else if(seat<0&&amount>.001){
         const double step=amount*(keys.sprint?4.64:2.72)*dt;
         const int slices=std::max(1,int(std::ceil(step/.056)));
         const V dir=input.unit();

@@ -61,6 +61,7 @@ void ANingliuMode::BeginPlay(){
     Scene.BuildParking(*Sim);Lessons.Init(Scene);
     Life=MakeUnique<nl::CampusLife>(City);
     Navigator=MakeUnique<nl::Pathfinder>(City);
+    if(Line.build(City,*Navigator))BusLook.Build(Scene,City,Line,Sim.Get());
     Scene.Sky();Scene.Quality(Quality);
     People[0]=Scene.Rig(TEXT("male"));People[1]=Scene.Rig(TEXT("female"));
     for(auto& Actor:People)Actor.Show(false);
@@ -103,6 +104,7 @@ void ANingliuMode::Open(ENLPage NewPage){
     if(bInputName)EditName(false);
     if(NewPage!=ENLPage::Play){Court.cancel();bCourtTap=bCourtHeld=false;Gesture={};Action.confirm=0.;Action.arming=false;Action.buffer=false;}
     if(NewPage!=ENLPage::Lesson)WeatherClass.close();
+    if(NewPage!=ENLPage::Photo)bPortrait=false;
     Previous=Page;Page=NewPage;PhaseSeconds=0;
     if(Page!=ENLPage::Album||Previous!=ENLPage::Journal)bJournalAlbum=false;
     bConfirmJourney=false;ConfirmMessage.Reset();
@@ -111,6 +113,7 @@ void ANingliuMode::Open(ENLPage NewPage){
     else if(Previous==ENLPage::Album||Previous==ENLPage::Journal){PersonalPhoto=AerialPhoto=nullptr;AlbumFiles.Reset();}
     if(Page==ENLPage::Bikes)BikeSelect=Sim->driving>=0&&Bikes.valid(Sim->driving)&&Sim->driving!=nl::BikeFleet::own?1:0;
     if(Page==ENLPage::Map){
+        BusUI.open=false;
         MapCenter=Sim->focus().p;MapSize=1850;
         if(bRide)MapCenter=Train->car().p;
     }
@@ -140,6 +143,7 @@ void ANingliuMode::Start(bool bSkip){
     bAutoExit=false;AutoLastIndex=-1;RouteMode=-1;Route.clear();TrackedBike=ScanId=-1;ScanEnd=0;
     bPausedStory=false;bPhotoDelay=false;
     Zoom=1;MapSize=1775;RouteLength=0;
+    Line.restore({});BusUI={};Bag={};BagUI.reset();
     WeatherLessons.reset();WeatherClass.close();
     Journal.reset();JournalAlert=-1;JournalIndex=0;JournalUntil=0.;
     Goal={};ClearPin();bReturnLater=false;StoryBackup.Empty();Toast.Empty();PhotoFile.Empty();
@@ -196,8 +200,10 @@ void ANingliuMode::EditName(bool Begin){
     }
 }
 void ANingliuMode::Board(int Target,int Direction){
+    CancelBus();
     if(bSandbox&&!Sim->metro.inside())Sim->metro.board(Target);
     if(!Sim->metro.inside()){Note(TEXT("请先在站厅刷码进站。"));return;}
+    if(!LeavePosture())return;
     Sim->metro.board(Sim->metro.origin);
     ParkDriving();bAutoExit=false;StationPath=-1;TrackedBike=-1;
     bRide=true;Train->begin(true,Target,Direction);RailPan=0;RailPitch=.037;CameraStyle=0;
@@ -215,6 +221,7 @@ bool ANingliuMode::IsAtStation()const{
     return false;
 }
 void ANingliuMode::Interact(){
+    if(Line.state.aboard){BusAction(nl::busui::action);return;}
     if(School.active()){SchoolAction(512);return;}
     const int schoolId=SchoolDoor();
     if(schoolId>=0){EnterSchool(schoolId);return;}
@@ -271,6 +278,7 @@ void ANingliuMode::Interact(){
     else Note(City.inCampusAt(Sim->player.p,Sim->player.h)?TEXT("靠近轿车、校园小公交或电动车后按 F。"):TEXT("校外可开轿车。电动车和小公交在校内使用。"),2.8);
 }
 void ANingliuMode::SendTo(nl::V p,double Heading,double H){
+    CancelBus();
     if(Track.active())Track.tick({},0.,false,true,true);
     Bump.reset();LeaveSchool(false);ParkDriving();Flight.reset();bAutoExit=false;TrackedBike=-1;RouteMode=-1;
     bRide=false;Train->phase=nl::S8::Gone;StationPath=-1;Life->reset();Sim->metro.board(-1);

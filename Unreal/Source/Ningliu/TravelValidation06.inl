@@ -1,0 +1,82 @@
+// The journey remains independent of the selected props and scheduled bus.
+{
+    nl::bag_save::Verify(expectResult);
+    for(int gender:{0,1}){
+        Start(true);SendTo({-1526.92,254.18},-2.78,.055);
+        Person.Gender=gender;ApplyLook();
+        for(int id=1;id<=8;++id)for(int mode:{1,2}){
+            Act(900);Act(900+id);Act(909+mode);Act(926);Act(922);
+            expectResult(Bag.item()==id&&Bag.mode()==mode&&BagVisibleAllowed(),TEXT("bag menu equipping each prop"));
+            for(bool first:{false,true}){
+                bFirst=first;UpdateVisuals(1./60);
+                const bool show=!first||mode==1;
+                expectResult(Carry.Root&&Carry.Root->IsVisible()==show&&(!show||
+                    (!Carry.Root->GetComponentTransform().ContainsNaN()&&
+                    FVector::Dist(Carry.Root->GetComponentLocation(),People[gender].Root->GetComponentLocation())<203.)),
+                    TEXT("prop follows the selected avatar and first-person state"));
+            }
+        }
+        bFirst=false;Bag.equip(4,1);Bag.assign(1,{4,1});
+        const auto saved=Bag.values();Act(900);Act(908);Act(921);
+        expectResult(Bag.values()==saved&&Page==ENLPage::Play,TEXT("only applying a preview changes an item"));
+        Sandbox();Bag.equip(6,2);Sandbox();
+        expectResult(!bSandbox&&Bag.values()==saved&&Person.Gender==gender,TEXT("sandbox prop isolation"));
+        Sim->inWater=true;UpdateVisuals(1./60);
+        expectResult(!Carry.Root->IsVisible()&&Bag.values()==saved,TEXT("water hides and keeps prop"));
+        Sim->inWater=false;UpdateVisuals(1./60);
+        expectResult(Carry.Root->IsVisible(),TEXT("temporary exclusion ends"));
+    }
+    Start(true);
+    if(expectResult(nl::busui::ready(Line)&&BusLook.Coach.Root&&BusLook.Driver.Root,TEXT("E1 route and driver ready"))){
+        for(int i=0;i<6;++i){
+            Start(true);const auto start=Line.stops[i].curb;
+            const int dest=(i+1)%6;
+            SendTo(start.p,start.ang,start.h);Bag.equip(4,1);
+            expectResult(BusLook.Sites[i].stop==i&&nl::busui::context(*this).stop==i,TEXT("E1 stop has shelter and safe access"));
+            Line.restore({Line.stops[i].arrival+1.});
+            Act(nl::busui::action);frame(1./60);
+            if(!expectResult(Line.state.aboard&&bFirst&&!BagVisibleAllowed()&&!ActionsAllowed()&&!bRide&&
+                (Sim->player.p-Line.seat().p).size2()<.001,TEXT("E1 normal pickup and seat")))continue;
+            UpdateVisuals(1./60);UpdateCamera(1./60);
+            expectResult(!SmoothEye.ContainsNaN()&&!Carry.Root->IsVisible(),TEXT("bus eye and temporary prop hide"));
+            Act(nl::busui::view);UpdateVisuals(1./60);UpdateCamera(1./60);
+            expectResult(!bFirst&&People[Person.Gender].Root->IsVisible()&&!SmoothEye.ContainsNaN(),TEXT("E1 outside view"));
+            Open(ENLPage::Map);Act(nl::busui::fit);Act(nl::busui::stopBase+dest);
+            const auto before=Line.state;frame(.78);
+            expectResult(BusUI.open&&Line.state.phase==before.phase&&before.requested&&before.exitStop==dest,TEXT("map halts bus and requests next stop"));
+            Open(ENLPage::Play);const auto trip=SaveText();
+            Act(nl::busui::action);
+            expectResult(!Line.state.aboard&&Line.nearStop(Sim->player)==i&&BagVisibleAllowed(),TEXT("leave open E1 doors"));
+            expectResult(LoadText(trip)&&Line.state.aboard&&Line.state.requested&&Line.state.exitStop==dest&&
+                std::abs(before.phase-Line.state.phase)<.0001&&Bag.item()==4&&!bFirst,TEXT("restore passenger and reservation"));
+            Sandbox();FreeWarp({{-1526.92,254.18},.055,0.},-1);
+            expectResult(bSandbox&&!Line.state.aboard&&!Line.state.requested,TEXT("warp releases a passenger"));
+            Sandbox();
+            expectResult(!bSandbox&&Line.state.aboard&&Line.state.exitStop==dest,TEXT("story restores E1 seat after roam"));
+            const double budget=Line.eta(dest)+14.;
+            for(int k=0;k<int(budget*24.)&&Line.state.aboard;++k)frame(1./24);
+            expectResult(!Line.state.aboard&&Line.nearStop(Sim->player)==dest&&Sim->onFloor&&BagVisibleAllowed(),TEXT("arrive at reserved platform"));
+            Line.restore({Line.stops[i].arrival+1.});
+            Act(nl::busui::action);
+            const FString waiting=SaveText();
+            expectResult(Line.state.waiting==dest&&LoadText(waiting)&&Line.state.waiting==dest,TEXT("queue restored at right platform"));
+            Act(nl::busui::skip);expectResult(Line.state.aboard&&Line.currentStop()==dest,TEXT("skip wait advances only E1"));
+            Act(nl::busui::action);
+            Line.restore({Line.stops[i].arrival+1.});Act(nl::busui::action);
+            Sim->player.p=start.p;frame(.035);
+            expectResult(!Line.state.aboard&&Line.state.waiting<0,TEXT("walking away ends queue"));
+        }
+        const FString current=SaveText();
+        TSharedPtr<FJsonObject> tamper;
+        if(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(current),tamper)&&tamper){
+            for(int variant:{0,1,2}){
+                TArray<TSharedPtr<FJsonValue>> bad;
+                for(double value:{.1,-1.,1.,1.,variant==0?8.:variant==1?2.5:-1.,1.})bad.Add(MakeShared<FJsonValueNumber>(value));
+                tamper->SetArrayField(TEXT("eastLoop"),bad);
+                FString data;FJsonSerializer::Serialize(tamper.ToSharedRef(),TJsonWriterFactory<>::Create(&data));
+                expectResult(LoadText(data)&&!Line.state.aboard&&!Line.state.requested,TEXT("invalid optional E1 state rejected"));
+            }
+        }
+    }
+    Start(true);
+}

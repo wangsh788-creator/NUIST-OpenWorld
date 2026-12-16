@@ -16,6 +16,15 @@
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 找教室，K 找电动车。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
 
+## v0.6.0 · 随身出行
+
+[下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.6.0/Ningliu219-v0.6.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.6.0)
+
+- Ctrl 下蹲，逗号趴下，WASD 蹲走或匍匐。按中键或句号还可挥手、坐地、伸懒腰、比耶、仰望。空格起身。视线、步幅、净空和声音随姿态变化。
+- F3 打开随身物品，提供八件外观和三组快捷搭配。F4 收起，F7 切换手持与背负，F8 轮换搭配。星剑与双月造型用于展示及拍照，不影响徒手互动。
+- 相机内按 V 切换风景与人像。人像可环绕取景，室友合影会保留挥手或比耶。
+- 新增游戏内 E1 东苑环线，六站循环。M 打开地图后按 L 查线路，在站台按 F 候车，按 J 快进候车。上车后可切换车内外视角、预约下车。
+
 ## v0.5.0 · 楼里楼外
 
 [下载本版 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v0.5.0/Ningliu219-v0.5.0-Win64.zip)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v0.5.0)

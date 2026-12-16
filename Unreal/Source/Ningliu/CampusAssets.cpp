@@ -1,4 +1,5 @@
 #include "NingliuScene.h"
+#include "AvatarHand.h"
 #include "BikeFleet.h"
 #include "GameFramework/Actor.h"
 #include "Components/SceneComponent.h"
@@ -294,6 +295,13 @@ bool FNLScene::Pack(const FString& Name,bool bFixed){
             C->AddInstances(Tr,false,false,false);C->RegisterComponent();
         }else{
             FNLPart Part;Part.Group=Group;Part.Kind=Kind;Part.Paint=Paint;Part.Mesh=Mesh;
+            if((Name==TEXT("male")||Name==TEXT("female"))&&Group==TEXT("foreArmR")&&Paint==TEXT("skin")){
+                std::vector<float> shape,norm;
+                if(nl::avatar::photoHand(B.XYZ,B.N,B.Count,B.NumIndices,Name==TEXT("female"),shape,norm)){
+                    FBuffer hand=B;hand.XYZ=shape.data();hand.N=norm.data();
+                    Part.PhotoHand=MakeMesh(*this,hand,Surface);
+                }
+            }
             if(Pivots->HasField(Group))Part.Pivot=PointFrom(Pivots->GetArrayField(Group));
             Models.FindOrAdd(Name).Parts.Add(MoveTemp(Part));
         }
@@ -317,4 +325,6 @@ bool FNLScene::Load(UWorld* W,nl::City& City){
 
 #include "AccessMeshes.inl"
 #include "AccessParking.inl"
+#include "CampusCarry.inl"
+#include "CampusBusLook.inl"
 

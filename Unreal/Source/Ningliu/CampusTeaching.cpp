@@ -38,6 +38,7 @@ void ANingliuMode::EnterSchool(int id){
     RouteMode=TrackedBike=StationPath=-1;Route.clear();bAutoExit=false;
     ScanId=-1;ScanEnd=0.;AnnouncementTime=0.;bPausedStory=false;
     if(bSandbox||Pin.Label==SchoolName(id))ClearPin();
+    Sim->posture.reset();
     School.enter(id);
     if(north)nl::library::northLobby(School);
     if(courtDoor)nl::mingde::northLobby(School);
@@ -161,6 +162,7 @@ void ANingliuMode::SchoolAction(int code){
     if(code>=520&&code<528){
         const int floor=code-520;
         if(floor>=b.levels||(!bSandbox&&!School.byLift())){Note(TEXT("请到走廊西端的电梯前选层。"));return;}
+        Sim->posture.reset();
         School.changeLevel(floor);School.sync(*Sim);GuidedRoom=-1;Lessons.Dirty=true;
         ViewYaw=School.facing;ViewPitch=-.098;bViewSet=false;Open(ENLPage::Play);
         Scene.Sound(TEXT("message"),.327*SoundVolume);
@@ -184,6 +186,7 @@ void ANingliuMode::SchoolAction(int code){
         double goalY=r.center();
         if(r.kind==nl::RoomUse::Reading||r.kind==nl::RoomUse::Seminar)goalY-=r.side()*r.depth()*.124;
         School.facing=nl::turn(b.yaw+(nl::V{r.a+.410,goalY}-School.pos).yaw());
+        Sim->posture.reset();
         School.smoothHeight=School.ground(School.pos);School.speed=0.;School.sync(*Sim);
         bFirst=true;ViewYaw=School.facing;ViewPitch=r.kind==nl::RoomUse::Forum?-.116:-.065;
         bViewSet=false;Open(ENLPage::Play);ToastTime=0;Scene.Sound(TEXT("step_alt"),.133*SoundVolume);return;
@@ -207,10 +210,12 @@ void ANingliuMode::SchoolCamera(double dt){
     const auto front=nl::front(a),right=nl::right(a);
     const double h=School.smoothHeight;
     const auto* room=sitting?&School.rooms[School.chairs[School.seat].room]:nullptr;
-    const double aimY=h+(!sitting?1.386:room->laboratory()?1.391:School.library()?1.288:room->kind==nl::RoomUse::Seminar?1.238:1.184);
-    const double distance=nl::clamp(Zoom*(sitting?1.79:2.334),1.01,3.78);
+    const bool prone=Sim->posture.mode()==2;
+    const double lower=Sim->posture.mode()==1?.334:Sim->posture.mode()==4?.224:0.;
+    const double aimY=h-lower*nl::ease(Sim->posture.alpha())+(!sitting?Sim->posture.eye(1.386,Person.Gender==1):room->laboratory()?1.391:School.library()?1.288:room->kind==nl::RoomUse::Seminar?1.238:1.184);
+    const double distance=nl::clamp(Zoom*(sitting?1.79:prone?3.22:Sim->posture.active()?2.87:2.334),1.01,3.78);
     const auto offset=right*(sitting?.287:.37)-front*(std::cos(ViewPitch)*distance);
-    double endY=aimY-std::sin(ViewPitch)*distance+(sitting?.406:.118);
+    double endY=std::max(h+.256,aimY-std::sin(ViewPitch)*distance+(sitting?.406:.118));
     double available=School.sight(School.pos,School.pos+offset,aimY,endY);
     bool tight=available*distance<(bTightCamera?1.294:1.102);
     bool first=bFirst||Page==ENLPage::Photo||tight;
@@ -219,10 +224,11 @@ void ANingliuMode::SchoolCamera(double dt){
     FVector eye,look;
     if(first){
         const double bounce=.013*std::sin(2.*Sim->cadence)*nl::clamp(School.speed/3.,0.,1.);
-        double level=sitting?(Person.Gender?1.212:1.276):(Person.Gender?1.536:1.652);
-        eye=FNLScene::World(b.world(School.pos+front*(sitting?.096:.027)),h+level+bounce);
+        double level=sitting?(Person.Gender?1.212:1.276):Sim->posture.eye(Person.Gender?1.536:1.652,Person.Gender==1);
+        const auto lean=prone?nl::front(School.facing-b.yaw)*((Person.Gender?.557:.594)*nl::ease(Sim->posture.alpha())):front*(sitting?.096:.027);
+        eye=FNLScene::World(b.world(School.pos+lean),h+level+bounce);
         look=eye+forward*900.;
-        if(!Action.posing()||Page==ENLPage::Photo)People[Person.Gender].Show(false);
+        if((!Action.posing()&&!prone&&!(BagVisibleAllowed()&&Bag.showing()&&Bag.mode()==1))||Page==ENLPage::Photo)People[Person.Gender].Show(false);
     }else{
         auto target=FNLScene::World(b.world(School.pos+offset*available),nl::mix(aimY,endY,available));
         eye=target;

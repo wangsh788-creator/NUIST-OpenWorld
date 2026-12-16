@@ -1,6 +1,11 @@
 #include "NingliuMode.h"
 
 void ANingliuMode::EnableFreedom(){
+    if(Sim->posture.active()){
+        if(!School.active())Sim->player=Sim->getSafeSavePose();
+        Sim->posture.reset();Sim->walking={};Sim->motion=0.;
+    }
+    BagUI.reset();BusUI={};
     Bump.reset();Court.stop();bCourtTap=bCourtHeld=false;Action.stop();Gesture={};Record={};Response.clear();Track={};
     bSandbox=true;Sim->enableRoam();Flight={};bCarry=true;
     const FNLGoal destination=Pin.ParkingPost>=0?AfterParking:TrackedBike<0?Pin:FNLGoal{};
@@ -16,7 +21,7 @@ void ANingliuMode::ResetChallenge(){
 }
 void ANingliuMode::FreeWarp(nl::Pose Target,int Vehicle,bool Air){
     if(!bSandbox||!Sim||Vehicle>=int(Sim->cars.size()))return;
-    LeaveSchool(false);
+    CancelBus();LeaveSchool(false);
     if(Track.active())Track.tick({},0.,false,true,true);
     Bump.reset();Court.stop();Action.stop();Gesture={};
     const bool wasAir=Flight.flying;

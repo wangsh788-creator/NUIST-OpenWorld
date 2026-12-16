@@ -1,7 +1,9 @@
 #include "NingliuMode.h"
 #include "JourneyLearning.inl"
+#include "JourneyBag.inl"
 #include "Dom/JsonObject.h"
 #include "Components/SceneComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Containers/StringConv.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
@@ -439,6 +441,8 @@ void ANingliuMode::ValidateGameplay(){
 #include "PhotoValidation.inl"
 #include "TravelValidation.inl"
 #include "JournalValidation.inl"
+#include "TravelValidation06.inl"
+#include "PostureValidation.inl"
     // Exercise the on-disk path with a unique QA directory only.
     VerificationSlots=TestDir/TEXT("TemporarySaves")/FGuid::NewGuid().ToString(EGuidFormats::Digits);
     bHasSave=false;

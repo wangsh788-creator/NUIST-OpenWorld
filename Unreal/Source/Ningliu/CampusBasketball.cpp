@@ -170,6 +170,7 @@ void ANingliuMode::ToggleCourt(){
         Note(TEXT("在体育馆或风云赛场的篮球场上按 H 开始投篮。"),2.4);return;
     }
     if(!Sim->onFloor){Note(TEXT("落地后按 H 开始投篮。"),1.5);return;}
+    if(!LeavePosture())return;
     bFirst=false;ViewPitch=0.;ViewIdle=0.;ToastTime=0.;
     ViewYaw=nl::CourtPlay::faceBasket(Sim->player,ViewYaw);
     Sim->player.ang=ViewYaw;

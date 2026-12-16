@@ -3,6 +3,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
 #include "NingliuScene.h"
+#include "CampusCarry.h"
 #include "CampusLife.h"
 #include "Interior.h"
 #include "BikeFleet.h"
@@ -21,13 +22,17 @@
 #include "TrackTrial.h"
 #include "CampusLessons.h"
 #include "SoundClock.h"
+#include "BagSession.h"
+#include "PostureMenu.h"
+#include "CampusBusLook.h"
+#include "CampusBusUI.h"
 #include "NingliuMode.generated.h"
 
 class SEditableTextBox;
 class SWidget;
 class ANingliuMode;
 struct FNLHotspot { FVector2D Pos,Size;int Value=0; };
-enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory,Journal,Lesson };
+enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory,Journal,Lesson,Bag,Postures };
 struct FNLStudent {
     FString Name=TEXT("林小满");
     int Gender=0,Jacket=0,Hair=0,Pants=0,Bag=0,College=0;
@@ -55,6 +60,26 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     FNLScene Scene;
+    bool bPortrait=false;
+    double PortraitYaw=0.,PortraitPitch=-.11;
+    bool CanPortrait()const;
+    bool Portrait()const{return Page==ENLPage::Photo&&bPortrait&&CanPortrait();}
+    void BeginPortrait(bool Enabled);
+    bool ObscuresLens(nl::Pose Walker)const;
+    FNLCarry Carry;
+    nl::CampusBag Bag;
+    nl::BagSession BagUI;
+    nl::PostureMenu PoseMenu;
+    nl::PostureAccess PostureStatus(int Mode)const;
+    bool LeavePosture();
+    void PostureAction(int Code);
+    bool BagVisibleAllowed()const;
+    nl::CampusBus Line;
+    nl::busui::State BusUI;
+    FNLCampusBusLook BusLook;
+    void BusAction(int Code);
+    void BusEventResult(nl::CampusBus::Event Event);
+    void CancelBus();
     FNLInterior Interior;
     nl::City City;
     TUniquePtr<nl::Run> Sim;
@@ -259,7 +284,7 @@ public:
     bool OnMainMap()const{return Page==ENLPage::Map;}
     bool NearStory()const;
     bool CanMeetFriends()const{
-        return Sim&&!bSandbox&&!bRide&&Sim->driving<0&&!School.active()&&!Bikes.toss.active()&&NearStory();
+        return Sim&&!bSandbox&&!bRide&&!Line.state.aboard&&Sim->driving<0&&!School.active()&&!Bikes.toss.active()&&NearStory();
     }
     double CurrentTime()const{return Sim?Sim->skytime:992;}
     // The story starts at 16:32. Only the sandbox can change the clock.

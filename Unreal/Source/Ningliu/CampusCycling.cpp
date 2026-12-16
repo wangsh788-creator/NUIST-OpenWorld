@@ -108,6 +108,7 @@ void ANingliuMode::BikeResult(const char* Result){
     BikeNotice();
 }
 void ANingliuMode::BikeAction(int Id){
+    if(Line.state.aboard){Note(TEXT("下车后可使用电动车。"),1.7);return;}
     if(!Sim)return;
     if(Id==48&&!bSandbox){
         if(CanPauseRecovery()){
@@ -188,7 +189,7 @@ bool ANingliuMode::AtStop()const{
     return HasTransfer()&&Sim->cars[Sim->driving].type==nl::Type::Shuttle&&(Goal.Location-on.p).len()<5.7;
 }
 void ANingliuMode::RouteUpdate(){
-    if(!Sim||!Navigator||bRide||School.active()||Flight.flying||!Goal.IsSet||bFoundBike){
+    if(!Sim||!Navigator||bRide||Line.state.aboard||School.active()||Flight.flying||!Goal.IsSet||bFoundBike){
         Route.clear();RouteMode=-1;RouteLength=0.;Transfer.reset();return;
     }
     const nl::Pose from=Sim->focus();

@@ -2,6 +2,7 @@
 namespace nl {
 #include "MetroAccess.inl"
 #include "Impact.inl"
+#include "PostureMovement.inl"
 bool Vehicle::overlaps(V& pt,double h,double r)const{
     if(h>=pose.h+height()||h+1.44<=pose.h+.09)return false;
     V ax=front(pose.ang),q=pt-pose.p;
@@ -78,6 +79,7 @@ bool Run::interact(int id){
         if(!std::isfinite(vehicleGap(id)))return false;
         const auto& t=cars[id];
         if(!unrestricted&&t.type==Type::Scooter&&(!city->inCampusAt(player.p,player.h)||!city->scooterFits(t.pose.p,t.pose.ang,t.pose.h)))return false;
+        if(!finishPosture())return false;
         driving=id;walking={};motion=0;lift=0;inWater=false;impact=0;contact={};return true;
     }
     Vehicle& v=cars[driving];if(!unrestricted&&std::abs(v.speed)>4.2)return false;
@@ -98,6 +100,7 @@ bool Run::interact(int id){
     return false;
 }
 void Run::place(V pt,double angle,double h){
+    posture.reset();
     driving=-1;clearEscort();impact=0;contact={};
     player={pt,h,angle};
     Floor floor=city->ground(pt,h,.92);
@@ -120,6 +123,7 @@ void Run::tick(double dt,const Commands& input,double rain){
     duty=std::fmod(duty+dt,86400.);
     attention=std::max(0.,attention-dt);
     Commands cmd=input;
+    if(driving>=0)posture.reset();
     const double travel=driving>=0&&!input.walkRecovery?travelScale:1.;
     const double startOdometer=driven;
     int count=std::max(1,int(std::ceil(dt*travel*120)));
@@ -135,18 +139,34 @@ void Run::tick(double dt,const Commands& input,double rain){
 }
 void Run::walk(double dt,const Commands& input){
     metro.tick(*city,player,dt);
+    const bool wasPosing=posture.active();
+    if(wasPosing&&!preparePosture(dt,input))return;
+    const int low=posture.mobile()?posture.mode():0;
     V desired=front(input.view)*input.throttle+right(input.view)*input.steer;
     double amount=clamp(desired.len(),0,1);
     double pace=inWater?2.27:input.sprint?(unrestricted?9.2:6.62):3.21;
+    if(low)pace=postureShape(low).pace;
     V goal=desired.unit()*(amount*pace);
     double damp=1.-std::exp(-(onFloor?18.3:5.)*dt);
     walking+=(goal-walking)*damp;
     if(desired.size2()>.001){
-        player.ang=turn(player.ang+turn(desired.yaw()-player.ang)*(1-std::exp(-16.4*dt)));
+        const double delta=turn(desired.yaw()-player.ang)*(1-std::exp(-16.4*dt));
+        if(!low)player.ang=turn(player.ang+delta);
+        else{
+            // Preserve the last clear bearing in a narrow passage. In particular
+            // the player can still back out without swinging feet through a wall.
+            const int turns=std::max(1,int(std::ceil(std::abs(delta)/.10)));
+            const double start=player.ang;
+            for(int k=1;k<=turns;++k){
+                Pose next=player;next.ang=turn(start+delta*k/turns);
+                if(!postureFits(next,low))break;
+                player.ang=next.ang;
+            }
+        }
     }
     // A kick should move the swimmer forward without clearing the water
     // state. One impulse per stroke, even under repeated key presses.
-    if(input.jump&&onFloor){
+    if(input.jump&&onFloor&&!wasPosing){
         if(inWater){
             lift=2.12;
             if(amount>.01)walking+=desired.unit()*.94;
@@ -173,6 +193,13 @@ void Run::walk(double dt,const Commands& input){
     if((player.p-prev.p).size2()>.068&&city->fenceBetween(prev.p,player.p,prev.h))player.p=prev.p;
     metro.constrain(*city,prev,player);
     Floor floor=city->ground(player.p,player.h,.43);
+    if(low){
+        const Pose candidate{player.p,floor.h,player.ang};
+        if(floor.wet||std::abs(floor.h-prev.h)>(low==2?.135:.40)||
+           (player.p-prev.p).size2()>.04||!postureFits(candidate,low)){
+            player=prev;walking={};floor=city->ground(player.p,player.h,.43);
+        }else if(postureFits(candidate,0))standingAnchor=candidate;
+    }
     bool leavingWater=inWater&&!floor.wet;
     if(floor.h>player.h+.475&&!leavingWater&&!floor.wet){
         player.p=prev.p;walking={};floor=city->ground(player.p,player.h,.44);
@@ -188,7 +215,7 @@ void Run::walk(double dt,const Commands& input){
     enteredWater|=nowWet&&!inWater;inWater=nowWet;
     double d=(player.p-prev.p).len();
     if(d<.21){
-        metres+=d;cadence=turn(cadence+tau*d/(inWater?2.35:input.sprint?3.28:2.04));
+        metres+=d;cadence=turn(cadence+tau*d/(low?postureShape(low).stride:inWater?2.35:input.sprint?3.28:2.04));
         motion=mix(motion,d/std::max(.000001,dt),1.-std::exp(-15*dt));
     }
 }

@@ -17,6 +17,8 @@ void ANingliuMode::SetTestShot(const FString& Shot){
     Scenario=Shot;Person=FNLStudent{};bHasSave=false;bGuide=true;
     bPausedStory=false;Zoom=1;RailPan=0;RailPitch=.044;Weather=0;WeatherMode=0;
     Start(false);
+#include "PostureShots.inl"
+#include "TravelShots06.inl"
 #include "MingdeShots.inl"
 #include "LibraryShots.inl"
 #include "LessonShots.inl"

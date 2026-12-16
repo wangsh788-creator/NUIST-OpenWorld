@@ -4,7 +4,7 @@ namespace nl {
 // Each half turn of the animated gait corresponds to one ground contact.
 // Rely on phase, not a second timer, so a hitch cannot cost half a stride.
 struct StepClock {
-    enum class Mode {Rest,Walk,Wade,Push,Office,Indoor};
+    enum class Mode {Rest,Walk,Wade,Push,Office,Indoor,Crawl,Crouch};
     Mode state=Mode::Rest;
     double previous=0;
     bool contact(Mode now,double phase){

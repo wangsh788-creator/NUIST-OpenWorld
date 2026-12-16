@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
- [ValidateSet('Smoke','Full','Access','Posts','Academy','Library','Feng','Mingde','Lessons','Response','Oval','Roam','Architecture','Passages','Activities','Impacts','Wayfinding','Journal','Film')][string]$Suite='Smoke',
+ [ValidateSet('Smoke','Full','Access','Posts','Academy','Library','Postures','Carry','Circulator','Feng','Mingde','Lessons','Response','Oval','Roam','Architecture','Passages','Activities','Impacts','Wayfinding','Journal','Film')][string]$Suite='Smoke',
  [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Take=('qa-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff')),
  [string]$Directory='artifacts/Windows',
  [switch]$Inspect
@@ -50,6 +50,18 @@ if($Suite -eq 'Mingde'){
 if($Suite -eq 'Feng'){
  $x=1600;$y=900
  $shots='fengwide-clean,fengair-clean,fengwall-clean,fengstairs-clean,fengupper-clean,fengidle,fengfirstgirl1,fengsouth2,feng3,fenglastsouth4,feng5,fenglastnight5,fengmap,trackmap,shutter,memories'
+}
+if($Suite -eq 'Circulator'){
+ $x=1600;$y=900
+ $shots='line06stop,line06queue,line06door,line06map,line06fit,line06inside,line06outside,line06select,line06outnight-clean,line06fpnight-clean,line06stop1-clean,line06stop2-clean,line06stop3-clean,line06stop4-clean,line06stop5-clean,shutter,memories'
+}
+if($Suite -eq 'Carry'){
+ $x=1600;$y=900
+ $shots='bag06,bag06assign,bag06slots,bag06use,bag06wear1-clean,bag06wear2girl-clean,bag06wear3-clean,bag06wear4girl-clean,bag06wear5-clean,bag06wear6girl-clean,bag06wear7-clean,bag06wear8girl-clean,bag06wear4back-clean,bag06wear1back-clean,bag06wear8back-clean,bag06wear1fp-clean,bag06wear2fpgirl-clean,bag06wear3fp-clean,bag06wear4fpgirl-clean,bag06wear5fp-clean,bag06wear6fpgirl-clean,bag06wear7fp-clean,bag06wear8fpgirl-clean,shutter,memories'
+}
+if($Suite -eq 'Postures'){
+ $x=1600;$y=900
+ $shots='pose06menu1,pose06menu2,pose06menu6,pose06phone,pose061,pose061girl-clean,pose062,pose062girl-clean,pose063-clean,pose064girl-clean,pose065-clean,pose066girl-clean,pose067-clean,pose061walk-clean,pose062walk-clean,pose062fpgirl-clean,pose061fp-clean,pose06school1-clean,pose06school2girl-clean,pose06school2fp-clean,pose06school6pic-clean,pose063pic,pose066picgirl-clean,pose06itempic-clean,pose06group3-clean,pose06group6girl-clean,pose06group6,pose062pic-clean,pose063piczoom-clean,pose06help,pose06helpmore,pose062walkfp-clean,pose06school2walkfp-clean,shutter,memories'
 }
 if($Suite -eq 'Library'){
  $x=1600;$y=900
@@ -125,7 +137,7 @@ if($Suite -eq 'Film'){
  }
  if($captures.Count -ne $names.Length -or !$content.Contains("N219 REVIEW COMPLETE $($names.Length) captures")){throw 'Missing captures.'}
  if($content -notmatch 'N219 VERIFY DONE (\d+) checks 0 errors (\d+) simulation frames'){throw 'No verification summary.'}
- if([int]$Matches[1] -lt 1567 -or [int]$Matches[2] -lt 135660){throw 'Some tests have not run.'}
+ if([int]$Matches[1] -lt 2045 -or [int]$Matches[2] -lt 145442){throw 'Some tests have not run.'}
  Write-Output $Matches[0]
  if(!$content.Contains('N219 VERIFY Fengyun courts=8 rims=16')){throw 'Missing outdoor basketball tests.'}
  if(!$content.Contains('N219 VERIFY physical contacts=20')){throw 'Missing contact tests.'}

@@ -33,6 +33,7 @@ FNLRig FNLScene::Rig(const FString& Name,bool bPaintable){
     for(const auto& Part:Model.Parts){
         UStaticMeshComponent* C=NewObject<UStaticMeshComponent>(Host);
         C->SetupAttachment(Ensure(Part.Group));C->SetStaticMesh(Part.Mesh);
+        if(Part.PhotoHand){R.HandPart=C;R.RelaxedHand=Part.Mesh;R.PhotoHand=Part.PhotoHand;}
         C->SetCanEverAffectNavigation(false);C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         C->SetGenerateOverlapEvents(false);C->SetCastShadow(Part.Kind!=TEXT("glass")&&Part.Kind!=TEXT("glow"));
         if(bPaintable&&!Part.Paint.IsEmpty()&&Part.Paint!=TEXT("glass")&&Part.Paint!=TEXT("glow")&&Part.Paint!=TEXT("metal")){
@@ -208,3 +209,5 @@ void FNLRig::Swim(const nl::Pose& At,double Step,double Speed,double Time){
         Bone(L?TEXT("footL"):TEXT("footR"),nl::mix(-.11,-.56+.49*kick,m),0.,side*.53*spread*m);
     }
 }
+
+#include "AvatarPose.inl"

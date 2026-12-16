@@ -11,6 +11,7 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+#include "PostureState.h"
 namespace nl {
 constexpr double tau=6.2831853071795864769;
 constexpr double halfTurn=tau*.5;
@@ -240,6 +241,14 @@ struct Run {
     double lastDrive=0;
     const City* city=nullptr;
     Pose player{{-1170.5,464.5},.05,-1.39};
+    PostureState posture;
+    Pose standingAnchor{};
+    bool postureFits(const Pose& at,int mode,bool rising=false)const;
+    PostureAccess canPosture(int mode)const;
+    bool requestPosture(int mode);
+    bool finishPosture();
+    Pose getSafeSavePose()const;
+    bool preparePosture(double dt,const Commands& input);
     V walking;
     double lift=0,cadence=0,motion=0,metres=0,driven=0,skytime=16*60+32,clockRate=.1;
     double impact=0;

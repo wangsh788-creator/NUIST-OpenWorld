@@ -22,6 +22,7 @@ class UInstancedStaticMeshComponent;
 struct FNLPart {
     FString Group, Paint, Kind;
     UStaticMesh* Mesh=nullptr;
+    UStaticMesh* PhotoHand=nullptr;
     FVector Pivot=FVector::ZeroVector;
 };
 struct FNLModel {
@@ -35,6 +36,11 @@ struct FNLRig {
     FString Asset;
     int32 Variant=-1;
     bool bArmsOnly=false;
+    bool PostureAnchors=false;
+    UStaticMeshComponent* HandPart=nullptr;
+    UStaticMesh *RelaxedHand=nullptr,*PhotoHand=nullptr;
+    void ReleasePosture();
+    void Posture(int Mode,double Alpha,double Stride,double Travel,double Elapsed,double Time);
     void Show(bool bVisible);
     void Bone(const FString& Group,double Pitch,double Roll=0,double Yaw=0);
     void Offset(const FString& Group,const FVector& Delta);

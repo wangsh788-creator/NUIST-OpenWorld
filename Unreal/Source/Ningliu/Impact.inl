@@ -9,9 +9,9 @@ struct ImpactSweep {
     ImpactContact hit;
     bool overlap=false;
 
-    ImpactSweep(const Pose& from,const Pose& to,const Vehicle* car)
+    ImpactSweep(const Pose& from,const Pose& to,const Vehicle* car,double walkerHeight=1.73)
         :start(from.p),travel(to.p-from.p),base(from.h),
-         tall(car?car->height():1.73),radius(car?car->halfWidth():.287){
+         tall(car?car->height():walkerHeight),radius(car?car->halfWidth():.287){
         const double half=car?car->halfLength()-radius:0.;
         arm=front(from.ang)*half;
         const V endArm=front(to.ang)*half;
@@ -162,7 +162,7 @@ struct ImpactSweep {
                 const auto& other=sim.cars[i];
                 if(i!=sim.driving&&!other.sunk)other.overlaps(q,pose.h,r);
             }
-            sim.city->resolve(q,pose.h,r,car?car->height():1.73,pose.h);
+            sim.city->resolve(q,pose.h,r,car?car->height():sim.posture.height(),pose.h);
             pose.p+=q-probe;
             if(!car)break;
         }
@@ -173,7 +173,7 @@ struct ImpactSweep {
         // Recast the remaining time after sliding so a second wall or post
         // in a corner can stop us. A bounded loop never advances unchecked.
         for(int pass=0;pass<4;++pass){
-            ImpactSweep sweep(safe,target,car);
+            ImpactSweep sweep(safe,target,car,sim.posture.height());
             sweep.scan(sim);
             if(sweep.overlap&&pass==0){
                 // Repair the old pose first so a loaded velocity cannot

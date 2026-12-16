@@ -24,7 +24,13 @@
 | 教学楼、教室和座位 | `TeachingPlan.cpp`、`TeachingScene.cpp`、`CampusTeaching.cpp` | `academy` |
 | 自由漫游和飞行 | `FreeTravel.h`、`CampusFreedom.cpp` | `roam` |
 | 步行和车辆碰撞反馈 | `Impact.inl`、`ImpactView.cpp` | `impact` |
-| 人物互动、练习和篮球 | `CampusAction.cpp`、`CampusConflict.cpp`、`CourtPlay.cpp`、`CampusBasketball.cpp` | `action`、`court` |
+| 人物互动、练习和篮球 | `CampusAction.cpp`、`CampusConflict.cpp`、`CourtPlay.cpp`、`CampusBasketball.cpp` | `action`、`court`、`score`、`response` |
+| 风云赛场、主田径场 | `FengCourt.h`、`TrackTrial.h` | `feng`、`track` |
+| 图书馆、明德楼、课堂、手记 | `CampusTeaching.cpp`、`TeachingPlan.cpp`、`CampusJournal.cpp` | `library`、`mingde`、`lessons`、`journal` |
+| 动作与人像 | `PostureState.h`、`AvatarPose.inl`、`PostureMenu.h`、`PosturePlayKeys.inl` | `postures`、`pose`、`posture_hud`、`posture_input` |
+| 物品栏和外观 | `CampusBag.h`、`BagHUD.inl`、`CampusItemDesign.h`、`CampusCarry.inl` | `bag`、`bag_hud`、`itemart`、`carry` |
+| E1 乘车、站点、线路 | `CampusBus.h`、`CampusBusUI.h`、`BusAction.inl`、`BusMapHUD.inl` | `campusbus`、`busui`、`busdesign` |
+| 行驶速度、脚步与提示音 | `Movement.cpp`、`SoundClock.h`、`CampusAudioProbe.cpp` | `speed`、`sync` |
 
 [CampusJourney.cpp](../Unreal/Source/Ningliu/CampusJourney.cpp) 推进主线，[CampusInput.cpp](../Unreal/Source/Ningliu/CampusInput.cpp) 处理输入与拍照。[CampusSave.cpp](../Unreal/Source/Ningliu/CampusSave.cpp) 按 `Arrival.json`、`LastGood.json`、`BeforeSandbox.json`、`PreviousJourney.json` 的顺序尝试恢复主线。自由漫游期间的进度不会写回主线。备份时请同时保留 `Saved/SaveGames` 和 `Saved/Photos`。
 
@@ -101,6 +107,7 @@ $env:PYTHONUTF8 = '1'
 | `Journal`、`Wayfinding` | 校园手记、地图、导航与还车 |
 | `Library`、`Mingde`、`Lessons` | 图书馆、南北连廊、观察课 |
 | `Feng`、`Oval`、`Response` | 风云赛场、主田径场及冲突响应 |
+| `Postures`、`Carry`、`Circulator` | 俯卧、蹲行、日常动作、人像、物品外观与环线乘车 |
 | `Film` | 以 1920×1080、每秒 30 帧录制 150 秒，共 4,500 帧 |
 
 除 `Film` 外，各组都会执行 [CampusValidation.cpp](../Unreal/Source/Ningliu/CampusValidation.cpp) 中的内置检查，再按 [CampusReview.cpp](../Unreal/Source/Ningliu/CampusReview.cpp) 的场景截图。`Full` 有自己的截图清单，专项画面可按表单独运行。脚本会检查日志、截图数量和文件大小。画面细节可打开截图查看。

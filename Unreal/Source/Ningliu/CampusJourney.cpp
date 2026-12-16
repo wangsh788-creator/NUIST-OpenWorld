@@ -17,6 +17,7 @@ FString ANingliuMode::CollegeName()const{
 FString ANingliuMode::AreaName()const{
     if(!Sim)return TEXT("南京 · 江北新区");
     if(School.active())return FString::Printf(TEXT("%s  /  %d 楼"),*SchoolName(),School.shownLevel());
+    if(Line.state.aboard)return TEXT("E1  /  东苑环线");
     if(bRide)return Train->target==1?TEXT("S8 线  /  卸甲甸"):TEXT("S8 线  /  信息工程大学");
     auto pos=Sim->focus();auto a=pos.p;
     const auto localOval=nl::TrackTrial::local(a);
@@ -66,6 +67,11 @@ FString ANingliuMode::RouteHint()const{
 }
 FString ANingliuMode::Hint()const{
     if(!Sim||!Train)return FString();
+    if(Sim->posture.active()){
+        if(Sim->posture.mode()==2)return TEXT("WASD   匍匐      V   贴地视角      P   人像");
+        if(Sim->posture.mode()==1)return TEXT("WASD   蹲走      V   切换视角      P   人像");
+        return TEXT("P   人像拍照       WASD   结束动作");
+    }
     if(Action.drill.active())return Action.drill.over()?TEXT("Enter   再练一次       U   结束"):TEXT("左键  出拳      右键  防守      右键 + 空格  闪避      U  结束");
     if(Action.posing()&&bSandbox)return TEXT("左键  连击      右键  防守      按住右键 + 空格  闪避");
     if(!bRide&&!Flight.flying&&Sim->driving<0&&!School.active()&&nl::feng::floor(Sim->player))
@@ -153,6 +159,11 @@ void ANingliuMode::UpdateMission(){
     auto go=[&](nl::V pos,const TCHAR* Title,double h=.09){Goal={pos,FString(Title),h,true};};
     if(School.active()){QuestLine=RoomLabel(School.here());return;}
     if(bRide){QuestLine=RouteHint();return;}
+    if(Line.state.aboard){
+        const int stop=Line.state.requested?Line.state.exitStop:Line.nextStop();
+        QuestLine=FString(Line.state.requested?TEXT("预约下车  ·  "):TEXT("下一站  ·  "))+UTF8_TO_TCHAR(Line.stops[stop].name);
+        return;
+    }
     auto f=Sim->focus();auto p=f.p;
     if(!Bikes.onQuest()||Sim->driving==nl::BikeFleet::own)bReturnLater=false;
     if(Pin.IsSet&&Pin.ParkingPost>=0&&(!Bikes.valid(Sim->driving)||TrackingRecovery()))ResumeWalk();
@@ -325,12 +336,16 @@ void ANingliuMode::UpdateAudio(double Dt){
     const double duck=AnnouncementTime>0?.4:1.;
     Scene.Loop(TEXT("music"),bMusic?v*(music?.67:bRide?.19:.055)*duck:0);
     const bool sheltered=Record.inside()||School.active()||City.covered(Sim->focus());
-    Scene.Loop(TEXT("campus"),music?0:v*(bRide?.055:sheltered?.139:Sim->driving>=0?.29:.61)*(1.-Weather*.5));
-    Scene.Loop(TEXT("rain"),music?0:v*.59*Weather*(bRide?.27:sheltered?.29:1.));
+    Scene.Loop(TEXT("campus"),music?0:v*(bRide?.055:Line.state.aboard?.185:sheltered?.139:Sim->driving>=0?.29:.61)*(1.-Weather*.5));
+    Scene.Loop(TEXT("rain"),music?0:v*.59*Weather*(bRide?.27:Line.state.aboard?.39:sheltered?.29:1.));
     Scene.Loop(TEXT("train"),running&&bRide?v*(.15+Train->speed*.021)*duck:0,.68+Train->speed*.026);
     const int drive=Sim->driving;
     const bool walkingBike=drive>=0&&Bikes.pushing(*Sim);
     for(int j=0;j<3;j++){
+        if(j==1&&Line.state.aboard){
+            Scene.Loop(TEXT("bus"),running?v*(.137+std::min(.211,Line.speed()*.026)):0.,.7+Line.speed()*.049);
+            continue;
+        }
         const bool active=drive>=0&&int(Sim->cars[drive].type)==j&&!Sim->inWater&&running&&!walkingBike;
         const double rate=active?nl::clamp((j==0?.66:.7)+std::abs(Sim->cars[drive].speed)*(j==2?.074:.049),.64,j==0?2.1:1.82):1;
         Scene.Loop(j==0?TEXT("car"):j==1?TEXT("bus"):TEXT("bike"),active?v*.53:0.,rate);
@@ -341,11 +356,13 @@ void ANingliuMode::UpdateAudio(double Dt){
     double phase=Sim->cadence;
     if(Record.inside()){
         if(Record.speed>.3){phase=Record.gait;kind=Step::Office;}
-    }else if(!bRide&&!Flight.flying){
+    }else if(!bRide&&!Line.state.aboard&&!Flight.flying){
         if(walkingBike&&std::abs(Sim->cars[drive].speed)>.26){
             phase=Sim->cars[drive].spin*.245*nl::tau/1.55;kind=Step::Push;
         }else if(drive<0&&Sim->motion>.33){
             if(Sim->inWater)kind=Step::Wade;
+            else if(Sim->posture.mode()==2)kind=Step::Crawl;
+            else if(Sim->posture.mode()==1)kind=Step::Crouch;
             else if(Sim->onFloor)kind=School.active()?Step::Indoor:Step::Walk;
         }
     }
@@ -353,8 +370,10 @@ void ANingliuMode::UpdateAudio(double Dt){
         const auto floor=City.ground(Sim->focus().p,Sim->focus().h);
         const bool turf=(kind==Step::Walk||kind==Step::Push)&&floor.road<0&&!floor.track&&!floor.platform&&
             !nl::CourtPlay::available(Sim->focus())&&floor.h<.15;
-        const TCHAR* cue=kind==Step::Wade?TEXT("splash"):turf?TEXT("grass"):((SampleCount++)%2?TEXT("step"):TEXT("step_alt"));
-        Scene.Sound(cue,v*((kind==Step::Wade||kind==Step::Office)?.18:.31),bAudioCheck?1.:.96+.082*FMath::FRand());
+        const TCHAR* cue=kind==Step::Wade?TEXT("splash"):(turf||kind==Step::Crawl)?TEXT("grass"):((SampleCount++)%2?TEXT("step"):TEXT("step_alt"));
+        const double gain=kind==Step::Crawl?.088:kind==Step::Crouch?.142:(kind==Step::Wade||kind==Step::Office)?.18:.31;
+        const double rate=kind==Step::Crawl?.826:kind==Step::Crouch?.944:1.;
+        Scene.Sound(cue,v*gain,bAudioCheck?1.:rate*(.96+.082*FMath::FRand()));
         if(bAudioCheck)UE_LOG(LogTemp,Display,TEXT("AUDIO SYNC %d %s phase %.5f"),TestFrame,cue,phase);
     }
     if(Record.inside())return;
@@ -364,6 +383,7 @@ void ANingliuMode::UpdateAudio(double Dt){
     LastHour=h;
 }
 void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
+    if(Page==ENLPage::Photo&&!bPhotoDelay&&Sim&&Sim->posture.active())Sim->posture.advance(delta);
     if(Page==ENLPage::Play){
         AdvanceResponse(delta);
         if(Track.active()&&Record.pending())Track.cancel();
@@ -380,6 +400,18 @@ void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
             return;
         }
         WorldTime+=delta;Train->tick(delta,bRide);
+        const bool wasPassenger=Line.state.aboard;
+        if(wasPassenger||Line.state.waiting>=0){
+            if(!wasPassenger&&(nl::busui::context(*this).stop<0||Action.posing())){
+                Line.cancel();Line.tick(delta,false,Sim.Get());
+                BusEventResult(nl::CampusBus::Event::LeftQueue);
+            }else{
+                const auto prev=Line.pose();
+                const auto event=Line.advance(delta,Sim->player,false,Sim.Get());
+                if(wasPassenger&&Line.state.aboard)ViewYaw=nl::turn(ViewYaw+nl::turn(Line.pose().ang-prev.ang));
+                BusEventResult(event);
+            }
+        }else Line.tick(delta,false,Sim.Get());
         if(Court.active())CourtTick(delta,cmd);
         const bool acting=ActionsAllowed()||(!Court.active()&&!Flight.flying&&!bRide&&Sim->driving<0&&Action.posing());
         if(acting){
@@ -396,13 +428,18 @@ void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
             .12+.67*nl::ease((WorldTime-113)/46)*nl::ease((352-WorldTime)/104);
         TargetWeather=weather;
         Weather=nl::mix(Weather,TargetWeather,1.-std::exp(-(bSandbox?.8:.142)*delta));
-        if(bRide)Sim->skytime=std::fmod(Sim->skytime+delta*Sim->clockRate,1440.);
+        if(bRide||Line.state.aboard||wasPassenger)Sim->skytime=std::fmod(Sim->skytime+delta*Sim->clockRate,1440.);
         else if(School.active())SchoolUpdate(delta,cmd);
         else if(Flight.flying)Flight.tick(*Sim,delta,cmd,ViewPitch);
         else {
             ExitAssist(delta,cmd);Bikes.before(*Sim,cmd);
             const auto beforeTick=Sim->focus();
             Sim->tick(delta,cmd,Weather);
+            if(Sim->driving<0&&Sim->onFloor){
+                BusLook.Resolve(Sim->player);
+                if(Line.ready()&&(Line.pose().p-Sim->player.p).size2()<24.)
+                    Line.vehicle().overlaps(Sim->player.p,Sim->player.h,.34);
+            }
             Journal.travel(City,beforeTick,Sim->focus(),Sim->driving>=0,CurrentTime(),JournalLive());
             UpdateAccess();
             if(Sim->stairBoundary&&(ToastTime<=0||!Toast.Contains(TEXT("楼梯"))))
@@ -411,7 +448,7 @@ void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
         }
         Bump.step(*this,delta);
         if(acting)AfterContact(delta);
-        const bool stride=!bRide&&!Flight.flying&&Sim->driving<0&&!School.active()&&!Bikes.toss.active()&&
+        const bool stride=!bRide&&!Line.state.aboard&&!Flight.flying&&Sim->driving<0&&!School.active()&&!Bikes.toss.active()&&
             !Record.pending()&&!Action.drill.active()&&!Sim->inWater&&!Court.active();
         const auto lap=Track.tick(Sim->player,delta,false,stride);
         using Lap=nl::TrackTrial::Event;
@@ -420,7 +457,7 @@ void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
             Scene.Sound(TEXT("stamp"),.62*SoundVolume);
             if(!bSandbox&&Track.record)Save(false);
         }
-        Bikes.tick(*Sim,delta,bRide);BikeNotice();
+        Bikes.tick(*Sim,delta,bRide||Line.state.aboard);BikeNotice();
         if(Seconds-LastSave>34&&!bSandbox)Save(false);
     }else if((Page==ENLPage::Bikes||Page==ENLPage::Scan)&&Sim->driving<0&&!bRide){
         Bikes.tick(*Sim,delta,false);BikeNotice();

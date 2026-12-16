@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "JourneyBag.inl"
 #include "JourneyLearning.inl"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
@@ -117,7 +118,7 @@ FString ANingliuMode::SaveText() const{
     for(const auto& v:School.states)switches.AppendChar(TCHAR('0'+v.slide+1+(v.dim?5:0)));
     while(!switches.IsEmpty()&&switches[switches.Len()-1]==TCHAR('0'))switches.LeftChopInline(1,EAllowShrinking::No);
     if(!switches.IsEmpty())Root->SetStringField(TEXT("roomControls"),switches);
-    Root->SetObjectField(TEXT("player"),WritePose(Sim->player));
+    Root->SetObjectField(TEXT("player"),WritePose(School.active()?Sim->player:Sim->getSafeSavePose()));
     TArray<TSharedPtr<FJsonValue>> Vehicles;
     for(const auto& Car:Sim->cars){
         auto Obj=WritePose(Car.pose);
@@ -130,6 +131,14 @@ FString ANingliuMode::SaveText() const{
         Vehicles.Add(MakeShared<FJsonValueObject>(Obj));
     }
     Root->SetArrayField(TEXT("vehicles"),Vehicles);
+    nl::bag_save::Write(*Root,Bag);
+    if(Line.ready()){
+        const auto& s=Line.state;
+        TArray<TSharedPtr<FJsonValue>> bus;
+        for(double v:{s.phase,double(s.waiting),double(s.aboard),double(s.requested),double(s.exitStop),s.pace})
+            bus.Add(MakeShared<FJsonValueNumber>(v));
+        Root->SetArrayField(TEXT("eastLoop"),MoveTemp(bus));
+    }
     nl::study_save::Write(*Root,Journal,WeatherLessons);
     FString Text;FJsonSerializer::Serialize(Root,TJsonWriterFactory<>::Create(&Text));return Text;
 }
@@ -383,6 +392,26 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     }
     JournalIndex=0;JournalAlert=-1;JournalUntil=0.;
     nl::study_save::Read(*Root,QuestStep>=3,pass.journeys,Journal,WeatherLessons);
+    nl::bag_save::Read(*Root,Bag);BagUI.reset();
+    Line.restore({});BusUI={};
+    const TArray<TSharedPtr<FJsonValue>>* bus=nullptr;
+    if(Line.ready()&&Root->TryGetArrayField(TEXT("eastLoop"),bus)&&bus&&bus->Num()==6){
+        double v[6]={};bool valid=true;
+        for(int i=0;i<6;++i){
+            const auto& item=(*bus)[i];
+            valid=valid&&item&&item->Type==EJson::Number&&item->TryGetNumber(v[i])&&FMath::IsFinite(v[i]);
+        }
+        const auto id=[](double n){return n>=-1&&n<nl::busui::count&&n==std::floor(n);};
+        if(valid&&id(v[1])&&id(v[4])&&(v[2]==0.||v[2]==1.)&&(v[3]==0.||v[3]==1.)&&
+           Line.restore({v[0],int(v[1]),bool(v[2]),bool(v[3]),int(v[4]),v[5]})){
+            if(bRide||School.active()||Record.pending()||Sim->driving>=0||StationPath>=0||pass.inside()||
+                Sim->inWater||Bikes.returning(*Sim)||Bikes.toss.active())CancelBus();
+            else if(Line.state.aboard){
+                Sim->player=Line.seat();Sim->onFloor=true;Sim->walking={};Sim->motion=Sim->lift=0.;
+                bAutoExit=false;Route.clear();RouteLength=0.;RouteMode=-1;
+            }else if(Line.state.waiting>=0&&Line.nearStop(Sim->player)!=Line.state.waiting)Line.cancel();
+        }
+    }
     WeatherClass.close();
     Scene.Quality(Quality);ApplyLook();Life->reset();
     ToastTime=0.;Flight={};bCarry=true;bSandbox=false;bGameStarted=true;bPausedStory=false;LastSave=Seconds;
