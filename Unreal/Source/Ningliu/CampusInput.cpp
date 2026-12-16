@@ -1,0 +1,281 @@
+#include "NingliuMode.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/GameUserSettings.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "InputCoreTypes.h"
+#include "Misc/Paths.h"
+#include "HAL/FileManager.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "UnrealClient.h"
+namespace {
+double WrapHour(double Minutes){return std::fmod(Minutes+1440.,1440.);}
+}
+void ANingliuMode::Act(int Code){
+    if(Code==0){Person=FNLStudent{};bGameStarted=false;Open(ENLPage::Profile);}
+    if(Code==1){if(!Resume())Note(TEXT("暂时没有可以读取的旅程。"));}
+    if(Code==2)Open(ENLPage::Help);
+    if(Code==3){if(!bTest){if(!bSandbox&&bGameStarted)Save(false);UKismetSystemLibrary::QuitGame(this,PC(),EQuitPreference::Quit,false);}}
+    if(Code==4)Open(ENLPage::Play);
+    if(Code==5)Open(ENLPage::Map);
+    if(Code==6)Open(ENLPage::Phone);
+    if(Code==7){if(!bSandbox&&bGameStarted)Save(false);bGameStarted=false;bSandbox=false;Open(ENLPage::Home);}
+    if(Code==8){BeginJourney(false);return;}
+    if(Code==52&&bConfirmJourney){bConfirmJourney=false;ConfirmMessage.Reset();Clicks.Reset();return;}
+    if(Code==53&&bConfirmJourney){BeginJourney(true);return;}
+    if(Code==9)Open(ENLPage::Home);
+    if(Code==10){
+        bPausedStory=!bRide&&Sim->driving<0&&!bSandbox&&!Bikes.onQuest()&&NearStory()&&QuestStep<3;
+        PhotoFov=bPausedStory?61:62;Open(ENLPage::Photo);
+    }
+    if(Code==11)Save(true);
+    if(Code==12)Sandbox();
+    if(Code==13){
+        if(!bSandbox){Sandbox();if(!bSandbox)return;}
+        WeatherMode=(WeatherMode+1)%4;Scene.Sound(TEXT("message"),.085*SoundVolume);
+    }
+    if(Code==14){if(bSandbox)Sim->skytime=WrapHour(Sim->skytime+120);}
+    if(Code==15){if(bSandbox)Sim->skytime=WrapHour(Sim->skytime-120);}
+    if(Code==16){Quality=(Quality+1)%3;Scene.Quality(Quality);}
+    if(Code==17){SoundVolume+=.25;if(SoundVolume>1.01)SoundVolume=0;Scene.Sound(TEXT("message"),.52*SoundVolume);}
+    if(Code==18){bMusic=!bMusic;}
+    if(Code==19)Open(ENLPage::Album);
+    if(Code==20)ToggleScreen();
+    if(Code==21){if(bGameStarted)Open(ENLPage::Pause);else Open(ENLPage::Home);}
+    if(Code==22){TrackedBike=-1;Pin={};Note(TEXT("已清除目的地。"));}
+    if(Code==23){
+        if(!bSandbox){Note(TEXT("自由漫游中可以传送。按 F5 切换。"));return;}
+        if(!Pin.IsSet){Note(TEXT("先在地图上点选目的地。"));return;}
+        for(int j=0;j<260;j++){
+            nl::V q=Pin.Location+nl::front(j*2.4)*(std::sqrt(double(j))*2.4);
+            auto f=City.ground(q,Pin.Height,.72);
+            if(f.wet||City.blocked(q,f.h,.37,1.8))continue;
+            bool busy=false;
+            for(const auto& v:Sim->cars)if(!v.sunk&&v.overlaps(q,f.h,.31)){busy=true;break;}
+            if(!busy){SendTo(q,ViewYaw,f.h);Pin={};return;}
+        }
+        Note(TEXT("附近没有可落脚的平地。"));
+    }
+    if(Code==24){bGuide=!bGuide;}
+    if(Code==25){if(bSandbox)Sim->clockRate=Sim->clockRate>0?0:.1;}
+    if(Code==26)SelectPhoto(AlbumIndex-1);
+    if(Code==27)SelectPhoto(AlbumIndex+1);
+    if(Code==28&&bSandbox)Sandbox();
+    if(Code==29){
+        // From the title, roam without writing or replacing either story save.
+        bGameStarted=false;
+        Start(true);
+        StoryBackup.Empty();
+        bSandbox=true;
+        SendTo({-1171.4,464.45},-1.37);
+        Note(TEXT("自由漫游  ·  按 1 / 2 / 3 叫车，M 打开地图，F5 回到旅程。"),6.2);
+    }
+    if(Code==30){Open(ENLPage::Play);if(bRide)Interact();}
+    if(Code==31){
+        TrackedBike=-1;auto w=MapCursor;Pin={w,TEXT("自选地点"),.05,true};
+        double best=MapSize*.019;
+        for(const auto& p:City.labels){
+            double d=(p.p-w).len();
+            if(d<best){best=d;Pin={p.p,FString(UTF8_TO_TCHAR(p.name.c_str())),p.kind=="tunnel"?-4.4:.05,true};}
+        }
+        Note(FString(TEXT("目的地  ·  "))+Pin.Label,1.65);
+    }
+    if(Code==32)Open(ENLPage::Play);
+    if(Code==33){if(bSandbox)NewCar(0);}
+    if(Code==34){if(bSandbox)NewCar(1);}
+    if(Code==35){if(bSandbox)BikeAction(40);}
+    if(Code==36){bHUD=!bHUD;}
+    if(Code==37)Open(ENLPage::Pause);
+    if(Code==38){
+        if(Page==ENLPage::Album)Open(ENLPage::Phone);
+        else Open(ENLPage::Play);
+    }
+    if(Code>=40&&Code<=51)BikeAction(Code);
+    if(Code>=100&&Code<108)Profile(Code-100,1);
+    if(Code>=110&&Code<118)Profile(Code-110,-1);
+    if(Code>=200&&Code<214)Teleport(Code-200);
+    if(Code>=300&&Code<310){Pin={};Teleport(Code-300);}
+}
+void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
+    auto* Controller=PC(); if(!Controller||bTest||bInputName||KeyDelay>0)return;
+    auto press=[&](FKey K){return Controller->WasInputKeyJustPressed(K);};
+    auto hold=[&](FKey K){return Controller->IsInputKeyDown(K);};
+    auto axis=[&](FKey Plus,FKey Minus){return (hold(Plus)?1.:0.)-(hold(Minus)?1.:0.);};
+    const bool confirm=press(EKeys::Enter),back=press(EKeys::Escape)||press(EKeys::BackSpace);
+    const bool up=press(EKeys::Up)||press(EKeys::W),down=press(EKeys::Down)||press(EKeys::S);
+    const bool prev=press(EKeys::Left)||press(EKeys::A),next=press(EKeys::Right)||press(EKeys::D);
+    const int scroll=(press(EKeys::MouseScrollUp)?1:0)-(press(EKeys::MouseScrollDown)?1:0);
+    const bool click=press(EKeys::LeftMouseButton);
+    if(press(EKeys::F11)){ToggleScreen();return;}
+    if(press(EKeys::F10)){Act(3);return;}
+    if(Page!=ENLPage::Play&&Page!=ENLPage::Photo){
+        float px=0,py=0;
+        if(Controller->GetMousePosition(px,py)){LastCursor=Cursor;Cursor=FVector2D(px,py);}
+        Hover=-1;for(const auto& Zone:Clicks)if(Cursor.X>=Zone.Pos.X&&Cursor.Y>=Zone.Pos.Y&&Cursor.X<=Zone.Pos.X+Zone.Size.X&&Cursor.Y<=Zone.Pos.Y+Zone.Size.Y)Hover=Zone.Value;
+        if(click&&Hover>=0){Act(Hover);return;}
+        if(Page==ENLPage::Home){
+            if(press(EKeys::F5)){Act(29);return;}
+            TArray<int> Options{0};if(bHasSave)Options.Insert(1,0);Options.Append({29,2,3});
+            int i=Options.IndexOfByKey(PageChoice);
+            if(down||next)PageChoice=Options[(i+1)%Options.Num()];
+            if(up||prev)PageChoice=Options[(i+Options.Num()-1)%Options.Num()];
+            if((Cursor-LastCursor).SizeSquared()>3&&Options.Contains(Hover))PageChoice=Hover;
+            if(confirm||press(EKeys::SpaceBar))Act(PageChoice);
+        }else if(Page==ENLPage::Profile){
+            if(bConfirmJourney){
+                if(back){Act(52);return;}
+                if(prev||next||up||down)PageChoice=PageChoice==52?53:52;
+                if(confirm)Act(PageChoice);
+                return;
+            }
+            if(back){Open(ENLPage::Home);return;}
+            if(up)Section=(Section+7)%8;
+            if(down)Section=(Section+1)%8;
+            if(prev||next)Profile(Section,prev?-1:1);
+            if(press(EKeys::N)){EditName(true);return;}
+            if(confirm||press(EKeys::SpaceBar))Act(8);
+        }else if(Page==ENLPage::Bikes||Page==ENLPage::Scan){
+            if(press(EKeys::K)||press(EKeys::Tab)){ScanEnd=0;Open(ENLPage::Play);return;}
+            if(back){if(Page==ENLPage::Scan)BikeAction(49);else Open(ENLPage::Play);return;}
+            if(press(EKeys::M)){Open(ENLPage::Map);return;}
+            if(Page==ENLPage::Bikes){
+                if(prev||next)BikeSelect=1-BikeSelect;
+                if(confirm||press(EKeys::F))BikeAction(Sim->driving>=0?50:43);
+                if(press(EKeys::G))BikeAction(44);
+            }else if(confirm){
+                if(ScanEnd>0)return;
+                if(Bikes.rented(ScanId)||(Bikes.scanned==ScanId&&Bikes.charge(ScanId)<=0))BikeAction(47);
+                else BikeAction(Bikes.scanned==ScanId?46:45);
+            }
+        }else if(Page==ENLPage::Help){if(back||confirm||press(EKeys::F1))Act(21);}
+        else if(Page==ENLPage::Album){
+            if(back||press(EKeys::Tab)){Open(ENLPage::Phone);return;}
+            if(next||down||scroll<0)Act(27);
+            if(prev||up||scroll>0)Act(26);
+        }else if(Page==ENLPage::Pause){
+            if(back||press(EKeys::P)||confirm)Open(ENLPage::Play);
+            if(press(EKeys::M))Open(ENLPage::Map);
+            if(press(EKeys::F1))Open(ENLPage::Help);
+            if(press(EKeys::F5))Sandbox();
+        }else if(Page==ENLPage::Phone){
+            if(press(EKeys::K)){BikeAction(40);return;}
+            if(press(EKeys::P)){Act(10);return;}
+            if(bSandbox&&press(EKeys::Zero))Act(25);
+            if(back||press(EKeys::Tab))Open(ENLPage::Play);
+            if(press(EKeys::M))Open(ENLPage::Map);
+            if(press(EKeys::G))Open(ENLPage::Album);
+            if(press(EKeys::F5))Sandbox();
+            if(bSandbox&&press(EKeys::T))Act(14);
+            if(bSandbox&&press(EKeys::B))Act(13);
+        }else if(Page==ENLPage::Map){
+            if(back||press(EKeys::M)){Open(ENLPage::Play);return;}
+            if(press(EKeys::RightMouseButton)){Pin={};TrackedBike=-1;}
+            if(scroll||press(EKeys::Equals)||press(EKeys::Hyphen))MapSize=nl::clamp(MapSize*((scroll>0||press(EKeys::Equals))?.78:1.28),225,4050);
+            MapCenter+=nl::V{axis(EKeys::D,EKeys::A),axis(EKeys::S,EKeys::W)}*(Dt*MapSize*.54);
+            MapCenter.x=nl::clamp(MapCenter.x,-3300,100);MapCenter.z=nl::clamp(MapCenter.z,-1090,1720);
+            if(press(EKeys::SpaceBar)){MapCenter=bRide?Train->car().p:Sim->focus().p;MapSize=1750;}
+            if(press(EKeys::F5))Sandbox();
+            if(confirm&&bSandbox)Act(23);
+        }
+        return;
+    }
+    float dx=0,dy=0;Controller->GetInputMouseDelta(dx,dy);
+    double sensitivity=.00255*(Page==ENLPage::Photo?.62:1.);
+    dx+=float(axis(EKeys::Right,EKeys::Left)*Dt*710);dy+=float(axis(EKeys::Up,EKeys::Down)*Dt*560);
+    if(std::abs(dx)+std::abs(dy)>.1)ViewIdle=0.;else ViewIdle+=Dt;
+    if(bRide){
+        RailPan=nl::turn(RailPan+dx*sensitivity);
+        RailPitch=nl::clamp(RailPitch+dy*sensitivity,-1.22,1.21);
+    }else{
+        ViewYaw=nl::turn(ViewYaw+dx*sensitivity);ViewPitch=nl::clamp(ViewPitch+dy*sensitivity,-1.28,1.18);
+    }
+    if(Page==ENLPage::Photo){
+        if(back||press(EKeys::P)||press(EKeys::RightMouseButton)){bPausedStory=false;Open(ENLPage::Play);return;}
+        PhotoFov=nl::clamp(PhotoFov-scroll*5.,24.,89.);
+        if(confirm||click||press(EKeys::SpaceBar))Capture();
+        return;
+    }
+    if(back){Open(ENLPage::Pause);return;}
+    if(press(EKeys::M)){Open(ENLPage::Map);return;}
+    if(press(EKeys::Tab)){Open(ENLPage::Phone);return;}
+    if(press(EKeys::F1)){Open(ENLPage::Help);return;}
+    if(press(EKeys::F5)){Sandbox();return;}
+    if(press(EKeys::K)){BikeAction(40);return;}
+    if(press(EKeys::J)&&StationPath>=0&&!bRide&&Sim->driving<0){
+        bAutoExit=!bAutoExit;AutoLastIndex=-1;AutoProgress=0;
+        Note(bAutoExit?TEXT("自动出站已开启。WASD 随时接手。"):TEXT("已停止自动出站。"),2.45);return;
+    }
+    if(press(EKeys::F6)){Save(true);return;}
+    if(press(EKeys::F9)){if(!bSandbox)Resume();return;}
+    if(press(EKeys::F2)){bHUD=!bHUD;return;}
+    if(press(EKeys::P)){Act(10);return;}
+    if(bSandbox){
+        if(press(EKeys::T))Act(hold(EKeys::LeftShift)?15:14);
+        if(press(EKeys::B))Act(13);
+        if(press(EKeys::Zero))Act(25);
+        if(press(EKeys::One))NewCar(0);
+        if(press(EKeys::Two))NewCar(1);
+        if(press(EKeys::Three)){BikeAction(40);return;}
+        if(press(EKeys::Four)){ParkDriving();bAutoExit=false;Train->begin();bRide=true;RailPan=0;CameraStyle=0;StationPath=-1;Sim->driving=-1;Scene.Sound(TEXT("next"),.7*SoundVolume);}
+    }
+    if(press(EKeys::V)){
+        if(bRide){CameraStyle=(CameraStyle+1)%3;RailPan=0;RailPitch=.04;}
+        else {bFirst=!bFirst;ViewPitch=-.079;bViewSet=false;ViewYaw=Sim->focus().ang;}
+    }
+    if(press(EKeys::F)||press(EKeys::E)||(bRide&&confirm)){Interact();return;}
+    if(bRide){
+        if(press(EKeys::SpaceBar))Interact();
+        if((press(EKeys::G)||press(EKeys::R))&&Train->canExit()){
+            if(Train->target==1)Board(1,-1);
+            else if(Train->direction==1){Train->leave();Scene.Sound(TEXT("close"),.61*SoundVolume);}
+            else {Board(0,1);}
+        }
+        return;
+    }
+    if(press(EKeys::R)){
+        if(Sim->driving>=0){
+            Sim->restoreVehicle();ViewYaw=Sim->focus().ang;bViewSet=false;Note(TEXT("载具已回到停放点。"));
+        }else if(IsAtStation()){
+            int id=(Sim->player.p-City.stations[1].p).len()<57?3:0;
+            auto& path=City.paths[id];if(!path.empty()){
+                bAutoExit=false;StationPath=id;OnRoute=1;
+                Sim->place(path[0].p,City.stations[id/2].angle,path[0].h);
+                ViewYaw=Sim->player.ang;Note(TEXT("已换站台  ·  F 上车"));
+            }
+        }else if(StationPath>=0&&OnRoute>0&&OnRoute<(int)City.paths[StationPath].size()){
+            const auto& a=City.paths[StationPath][OnRoute-1];Sim->place(a.p,ViewYaw,a.h);bViewSet=false;
+        }else {SendTo({-1171.44,464.81},-1.41);Note(TEXT("回到信息工程大学站 2 号口。"));}
+    }
+    if(press(EKeys::L))bLights=!bLights;
+    if(press(EKeys::H)&&Sim->driving>=0)Scene.Sound(TEXT("horn"),SoundVolume*.44);
+    Zoom=nl::clamp(Zoom-scroll*.12,.61,2.3);
+    Cmd.throttle=axis(EKeys::W,EKeys::S);Cmd.steer=axis(EKeys::D,EKeys::A);
+    Cmd.sprint=hold(EKeys::LeftShift)||hold(EKeys::RightShift);Cmd.jump=press(EKeys::SpaceBar);Cmd.brake=hold(EKeys::SpaceBar);
+    Cmd.view=ViewYaw;
+}
+void ANingliuMode::Capture(){
+    if(Page!=ENLPage::Photo||bPhotoDelay||FScreenshotRequest::IsScreenshotRequested())return;
+    const FString Dir=PhotoDirectory();
+    IFileManager::Get().MakeDirectory(*Dir,true);
+    PhotoFile=FPaths::ConvertRelativePathToFull(Dir/(TEXT("NUIST-")+FDateTime::Now().ToString(TEXT("%Y%m%d-%H%M%S-%s"))+(bPausedStory?TEXT("-group.png"):TEXT(".png"))));
+    // Keep both the camera and all four poses alive until the back buffer is copied.
+    bPhotoDelay=true;PhotoRequestTime=Seconds;
+    FScreenshotRequest::RequestScreenshot(PhotoFile,false,false);
+    Scene.Sound(TEXT("shutter"),SoundVolume*.75);
+}
+void ANingliuMode::FinishPhoto(){
+    if(!bPhotoDelay||FScreenshotRequest::IsScreenshotRequested()||Seconds<=PhotoRequestTime)return;
+    if(IFileManager::Get().FileSize(*PhotoFile)<128){
+        if(Seconds-PhotoRequestTime<1.35)return;
+        bPhotoDelay=false;Note(TEXT("未能写入照片，请检查本机存储空间后再试。"),4.);
+        return;
+    }
+    bPhotoDelay=false;PhotoCount++;
+    UE_LOG(LogTemp,Display,TEXT("N219 PHOTO saved=%s group=%d"),*PhotoFile,bPausedStory?1:0);
+    if(bPausedStory&&NearStory()&&!bSandbox){
+        QuestStep=3;Note(!LateForPhoto()?TEXT("合影已保存  ·  到校第一天完成，继续自由探索吧。"):TEXT("四个人都到齐了  ·  晚一点也没关系。合影已保存。"),7.);
+        Pin={};Goal={};Save(false);
+    }else Note(TEXT("照片已保存  ·  按 Tab 打开校园相册"),3.4);
+    bPausedStory=false;Open(ENLPage::Play);
+}
+

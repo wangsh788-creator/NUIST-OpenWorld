@@ -1,0 +1,270 @@
+#include "CampusSim.h"
+namespace nl {
+namespace {
+struct Reader {
+    const uint8_t* at;
+    size_t left;
+    bool good=true;
+    template<class T> T get(){
+        if(left<sizeof(T)){good=false;return T{};}
+        T a;std::memcpy(&a,at,sizeof(a));at+=sizeof(a);left-=sizeof(a);return a;
+    }
+    int count(){
+        uint32_t n=get<uint32_t>();
+        if(n>1000000||n>left+1){good=false;return 0;}
+        return int(n);
+    }
+    double number(){float a=get<float>();if(!std::isfinite(a)||std::abs(a)>1000000){good=false;return 0;}return a;}
+    V point(){return {number(),number()};}
+    std::string str(){size_t n=count();if(n>left){good=false;return {};}std::string s((const char*)at,n);at+=n;left-=n;return s;}
+    Area shape(){Area a;int n=count();a.pts.reserve(n);for(int j=0;j<n&&good;j++){a.pts.emplace_back(point());a.bounds.expand(a.pts.back());}return a;}
+};
+constexpr double Cell=23;
+int gridInt(double x){return (int)std::floor(x/Cell);}
+uint64_t hashKey(int a,int b){return (uint64_t(uint32_t(a))<<32)|uint32_t(b);}
+V onLine(V p,V a,V b){
+    V v=b-a;
+    return a+v*clamp((p-a).dot(v)/std::max(1e-9,v.size2()),0,1);
+}
+}
+bool Area::contains(V p)const{
+    if(!bounds.near(p)||pts.size()<3)return false;
+    V prev=pts.back();bool inside=false;
+    for(V a:pts){
+        if(((a.z>p.z)!=(prev.z>p.z))&&(p.x<a.x+(prev.x-a.x)*(p.z-a.z)/(prev.z-a.z)))inside=!inside;
+        prev=a;
+    }
+    return inside;
+}
+namespace {
+// Current campus.json rings, © OpenStreetMap contributors (ODbL). On the
+// eastern parcel the campus property line extends past the two gatehouses
+// and onto the S8 forecourt. Stop the service area at the modelled gates.
+// Keeping this separately from the NL12 stream lets older saves and their
+// original map data use the same restriction without modifying either file.
+const std::array<Area,2>& shuttleParcels(){
+    static const auto parcels=[]{
+        std::array<Area,2> a;
+        a[0].pts={
+            {-1500.79,415.33},{-1402.67,411.6},{-1385.45,410.22},{-1344.39,404.9},
+            {-1178.75,431.0},{-1127.09,158.87},{-1111.79,92.38},{-1008.42,-116.06},
+            {-1032.19,-140.22},{-1170.14,-136.44},{-1287.1,-125.75},{-1391.17,-109.77},
+            {-1483.22,-97.18},{-1595.12,-69.51},{-1757.23,-28.49},{-1866.98,-.3},
+            {-1832.84,79.48},{-1795.67,165.29},{-1751.16,276.54},{-1722.08,395.07},
+            {-1709.42,475.61},{-1617.76,438.11},{-1576.16,423.14},{-1545.05,413.45}};
+        a[1].pts={
+            {-3134.64,149.29},{-3143.87,202.51},{-3164.53,294.15},{-3171.93,372.59},
+            {-3166.38,453.48},{-3125.12,562.68},{-3057.34,685.25},{-2993.12,801.79},
+            {-2899.95,971.98},{-2860.09,1042.64},{-2731.93,967.78},{-2445.54,800.49},
+            {-2278.69,706.39},{-2192.45,671.91},{-2083.96,626.1},{-1912.44,554.36},
+            {-1744.18,487.39},{-1737.63,473.85},{-1744.06,436.42},{-1755.59,387.63},
+            {-1748.12,387.26},{-1767.63,306.81},{-1802.75,219.91},{-1839.16,128.3},
+            {-1888.73,3.73},{-1962.58,22.36},{-2050.08,39.47},{-2119.37,47.02},
+            {-2160.06,46.81},{-2219.52,46.51},{-2367.71,45.0},{-2507.34,57.08},
+            {-2602.43,69.18},{-2699.76,87.54},{-2779.42,93.57},{-2898.64,92.21},
+            {-2933.18,91.81},{-3044.2,81.24},{-3095.03,78.22}};
+        for(auto& parcel:a)for(V p:parcel.pts)parcel.bounds.expand(p);
+        return a;
+    }();
+    return parcels;
+}
+}
+bool City::inCampus(V p,double margin)const{
+    margin=std::max(0.,margin);
+    for(const Area& area:shuttleParcels()){
+        if(area.contains(p)&&(margin==0||(area.closest(p)-p).size2()>=margin*margin))return true;
+    }
+    for(const auto& c:cuts){
+        const V d=p-c.center;
+        if(d.size2()>6400.)continue;
+        const V axis=right(c.angle);
+        if(std::abs(d.dot(axis))<=c.half+c.slope-margin&&std::abs(d.dot(axis.cw()))<=c.w-margin)return true;
+    }
+    return false;
+}
+bool City::inCampusAt(V p,double h)const{
+    if(!inCampus(p)||!std::isfinite(h))return false;
+    for(const auto& c:cuts){
+        const V d=p-c.center;
+        if(d.size2()>6400.)continue;
+        const V axis=right(c.angle);
+        if(std::abs(d.dot(axis))<c.half&&std::abs(d.dot(axis.cw()))<=c.w&&h>-.93)return false;
+    }
+    return true;
+}
+bool City::busFits(V p,double yaw,double h)const{
+    if(!(std::isnan(h)?inCampus(p):inCampusAt(p,h)))return false;
+    const V f=front(yaw)*2.91,r=right(yaw)*.99;
+    for(double t:{-1.,-.5,0.,.5,1.}){
+        V center=p+f*t;
+        if(!inCampus(center+r)||!inCampus(center-r))return false;
+    }
+    return true;
+}
+V Area::closest(V p)const{
+    if(pts.empty())return p;
+    double score=1e20;V q=p,prev=pts.back();
+    for(V a:pts){
+        V h=onLine(p,prev,a);double d=(p-h).size2();
+        if(d<score){score=d;q=h;}
+        prev=a;
+    }
+    return q;
+}
+void City::add(V a,V b,double pad,int kind,int index){
+    int x0=gridInt(std::min(a.x,b.x)-pad),z0=gridInt(std::min(a.z,b.z)-pad);
+    int x1=gridInt(std::max(a.x,b.x)+pad),z1=gridInt(std::max(a.z,b.z)+pad);
+    if(int64_t(x1-x0+1)*(z1-z0+1)>200000)return;
+    for(int x=x0;x<=x1;x++)for(int z=z0;z<=z1;z++)grid[hashKey(x,z)].push_back({kind,index});
+}
+const std::vector<Obstacle>& City::query(V p)const{
+    static const std::vector<Obstacle> empty;
+    auto it=grid.find(hashKey(gridInt(p.x),gridInt(p.z)));
+    return it==grid.end()?empty:it->second;
+}
+bool City::load(const uint8_t* data,size_t size){
+    if(size<8||std::memcmp(data,"NL12",4)!=0)return false;
+    *this=City{};
+    Reader r{data+4,size-4};
+    auto indexArea=[&](const Area& a,int kind,int idx,double pad=0.0){if(a.pts.size()>=3)add(a.bounds.low,a.bounds.high,pad,kind,idx);};
+    blocks.resize(r.count());
+    for(int j=0;j<(int)blocks.size();++j){
+        auto& b=blocks[j];b.outline=r.shape();b.top=r.number();b.bottom=r.number();indexArea(b.outline,1,j,3.7);
+    }
+    poles.resize(r.count());
+    for(int j=0;j<(int)poles.size();++j){
+        auto& c=poles[j];c={r.point(),r.number(),r.number(),r.number()};add(c.p,c.p,c.r+3.7,2,j);
+    }
+    ponds.resize(r.count());
+    for(int j=0;j<(int)ponds.size();++j){ponds[j]=r.shape();indexArea(ponds[j],3,j);}
+    sports.resize(r.count());
+    for(int j=0;j<(int)sports.size();++j){sports[j]=r.shape();indexArea(sports[j],4,j);}
+    cuts.resize(r.count());for(auto& c:cuts)c={r.point(),r.number(),r.number(),r.number(),r.number(),r.number()};
+    steps.resize(r.count());
+    for(int j=0;j<(int)steps.size();++j){steps[j]={r.shape(),r.number()};indexArea(steps[j].area,5,j);}
+    decks.resize(r.count());
+    for(int j=0;j<(int)decks.size();++j){
+        auto& d=decks[j];d={r.point(),r.number(),r.point(),r.number(),r.number()};add(d.start,d.end,d.width*.5+1,6,j);
+    }
+    roads.resize(r.count());
+    for(int j=0;j<(int)roads.size();j++){
+        Road& rd=roads[j];rd.points=std::move(r.shape().pts);rd.width=r.number();rd.name=r.str();rd.kind=r.str();rd.id=r.str();
+        for(size_t k=1;k<rd.points.size();k++){
+            Lane lane{rd.points[k-1],rd.points[k],rd.width,j};
+            if((lane.b-lane.a).size2()<.000001)continue;
+            add(lane.a,lane.b,rd.width*.5+2.3,7,(int)lanes.size());lanes.push_back(lane);
+        }
+    }
+    labels.resize(r.count());for(auto& item:labels)item={r.str(),r.point(),r.number(),r.str()};
+    line=std::move(r.shape().pts);
+    chain.resize(line.size());
+    for(size_t j=1;j<line.size();j++)chain[j]=chain[j-1]+(line[j]-line[j-1]).len();
+    stations.resize(r.count());for(auto& s:stations)s={r.str(),r.point(),r.number(),r.number()};
+    for(auto& path:paths){path.resize(r.count());for(auto& a:path)a={r.point(),r.number(),0};}
+    return r.good&&r.left==0&&!roads.empty()&&!blocks.empty();
+}
+Floor City::ground(V p,double oldH,double climb)const{
+    Floor f;double best=1e3;bool paved=false;double step=.045;
+    for(auto item:query(p)){
+        switch(item.kind){
+        case 3:if(!f.wet)f.wet=ponds[item.index].contains(p);break;
+        case 4:if(!f.track)f.track=sports[item.index].contains(p);break;
+        case 5:{const auto& a=steps[item.index];if(a.area.contains(p))step=std::max(step,a.h);break;}
+        case 6:{
+            const auto& q=decks[item.index];V ab=q.end-q.start;
+            double len=ab.len();if(len<.001)break;
+            double u=(p-q.start).dot(ab)/len;
+            if(u<-.15||u>len+.15||std::abs((p-q.start).dot(ab.cw())/len)>q.width/2+.03)break;
+            double h=mix(q.h0,q.h1,clamp(u/len,0,1));
+            if(h<=oldH+climb&&h>=f.h-.08){f.h=h;f.platform=true;}
+            break;
+        }
+        case 7:{
+            const auto& edge=lanes[item.index];
+            double dist=(onLine(p,edge.a,edge.b)-p).len();
+            if(dist<=edge.width*.5+2.17){
+                paved=true;
+                double ratio=dist/edge.width;
+                if(ratio<best){best=ratio;f.road=edge.road;}
+            }
+            break;
+        }
+        default:break;
+        }
+    }
+    if(f.platform){f.wet=false;return f;}
+    f.h=std::max(step,f.track?.126:.055);
+    for(int i=0;i<(int)cuts.size();i++){
+        const auto& c=cuts[i];V x=p-c.center;
+        if(x.size2()>6000.)continue;
+        double u=x.dot(right(c.angle)),v=x.dot(right(c.angle).cw());
+        if(std::abs(v)>c.w+.005||std::abs(u)>c.half+c.slope)continue;
+        if(std::abs(u)<c.half&&oldH>-.93)continue;
+        f.h=c.level(u)+.026;f.tunnel=i;f.wet=false;return f;
+    }
+    if(f.wet&&(paved||step>.08))f.wet=false;
+    if(f.wet)f.h=-1.31;
+    return f;
+}
+bool City::resolve(V& p,double h,double radius,double tall,double lastH)const{
+    bool hit=false;
+    for(int pass=0;pass<3;pass++){
+        V before=p;
+        for(auto item:query(p)){
+            if(item.kind==1){
+                const auto& b=blocks[item.index];if(h+.048>=b.top||h+tall<=b.bottom||!b.outline.bounds.near(p,radius))continue;
+                V q=b.outline.closest(p);V dr=p-q;
+                bool inside=b.outline.contains(p);
+                if(!inside&&dr.size2()>=radius*radius)continue;
+                V normal=dr.size2()<1e-12?V{1,0}:dr.unit();
+                p=q+normal*(inside? -radius-.0001:radius+.0001);hit=true;
+            }else if(item.kind==2){
+                const auto& c=poles[item.index];if(h+.048>=c.top||h+tall<=c.bottom)continue;
+                V q=p-c.p;double r=c.r+radius;
+                if(q.size2()<r*r){p=c.p+(q.size2()>.0000001?q.unit():V{1,0})*(r+.0001);hit=true;}
+            }
+        }
+        for(const auto& c:cuts){
+            V v=p-c.center;if(v.size2()>6400.)continue;
+            const V ax=right(c.angle),az=ax.cw();double u=v.dot(ax),z=v.dot(az);
+            const double a=std::abs(u),b=std::abs(z);
+            if(a>c.half+c.slope+.1||b>c.w+radius+.28)continue;
+            const double track=c.level(u);
+            if(a<=c.half+.45&&h<-.84&&h+tall>-.65&&b<c.w){
+                p+=ax*(std::copysign(c.half+.48+radius,u)-u);hit=true;
+            }else if(std::abs(lastH-track)<.81&&b>c.w-radius-.04&&b<c.w+.15&&a<c.half+c.slope-.09){
+                p+=az*(std::copysign(c.w-radius-.05,z)-z);hit=true;
+            }else if(a>c.half&&a<c.half+c.slope&&b>c.w-.1&&b<c.w+radius+.24&&lastH>track+.82&&h<.89){
+                p+=az*(std::copysign(c.w+radius+.25,z)-z);hit=true;
+            }
+        }
+        if((before-p).size2()<1e-12)break;
+    }
+    return hit;
+}
+double City::cameraFraction(Pose start,Pose end,double minD)const{
+    V d=end.p-start.p;double len=std::hypot(d.len(),end.h-start.h);
+    if(len<.08)return 1;
+    const int n=std::max(2,int(std::ceil(len/.165)));
+    for(int j=1;j<=n;j++){
+        double t=double(j)/n; V p=start.p+d*t;double h=mix(start.h,end.h,t);
+        bool hit=blocked(p,h-.047,.108,.095);
+        if(!hit)for(const auto& c:cuts){
+            V q=p-c.center;
+            if(q.size2()>4800)continue;
+            if(std::abs(q.dot(right(c.angle)))<c.half+.45&&std::abs(q.dot(right(c.angle).cw()))<c.w+.19&&h>=-.84&&h<.09)hit=true;
+        }
+        if(hit)return clamp(t-.16/len,minD/len,1.);
+    }
+    return 1;
+}
+Pose City::rail(double d,int dir)const{
+    if(line.size()<2)return {};
+    int j=(int)(std::upper_bound(chain.begin(),chain.end(),d)-chain.begin());
+    j=std::min(std::max(j,1),(int)line.size()-1);
+    V f=(line[j]-line[j-1]).unit(),pt=line[j-1]+f*(d-chain[j-1]);
+    if(dir<0)pt-=f.cw()*5.55;
+    return {pt,12.4,turn(f.yaw()+(dir<0?halfTurn:0))};
+}
+} // namespace nl
+

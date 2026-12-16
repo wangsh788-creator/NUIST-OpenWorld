@@ -1,0 +1,156 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/HUD.h"
+#include "NingliuScene.h"
+#include "CampusLife.h"
+#include "Interior.h"
+#include "BikeFleet.h"
+#include "Pathfinder.h"
+#include "NingliuMode.generated.h"
+
+class SEditableTextBox;
+class SWidget;
+class ANingliuMode;
+struct FNLHotspot { FVector2D Pos,Size;int Value=0; };
+enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan };
+struct FNLStudent {
+    FString Name=TEXT("林小满");
+    int Gender=0,Jacket=0,Hair=0,Pants=0,Bag=0,College=0;
+    bool Glasses=false;
+};
+struct FNLResident {
+    FNLRig Body,Mount;
+    int32 Stamp=0;
+    bool bVisible=false;
+};
+struct FNLGoal {
+    nl::V Location;
+    FString Label;
+    double Height=0;
+    bool IsSet=false;
+};
+UCLASS()
+class NINGLIU_API ANingliuMode : public AGameModeBase
+{
+    GENERATED_BODY()
+public:
+    ANingliuMode();
+    virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+    FNLScene Scene;
+    FNLInterior Interior;
+    nl::City City;
+    TUniquePtr<nl::Run> Sim;
+    TUniquePtr<nl::S8> Train;
+    TUniquePtr<nl::CampusLife> Life;
+    TUniquePtr<nl::Pathfinder> Navigator;
+    nl::BikeFleet Bikes;
+    std::vector<nl::V> Route;
+    nl::V RouteStart{},RouteGoal{};
+    double RouteLength=0,RouteTime=-100,RouteHeight=0,RouteStartH=0;
+    double ScanEnd=0,PhotoRequestTime=0,AutoProgress=0,AutoLastD=1.e9;
+    int RouteMode=-1,BikeSelect=0,ScanId=-1,TrackedBike=-1,AutoLastIndex=-1;
+    bool bAutoExit=false;
+    FNLRig People[2],Roommates[3],Preview[2];
+    TArray<FNLRig> Cars,TrainCars;
+    TMap<FString,TArray<FNLResident>> Pools;
+    ENLPage Page=ENLPage::Home,Previous=ENLPage::Play;
+    FNLStudent Person;
+    FString Status,Toast,QuestLine,PhotoFile,Scenario,TestDir;
+    FNLGoal Goal,Pin;
+    double Seconds=0,PhaseSeconds=0,ToastTime=0,LastSave=0,WorldTime=0;
+    double ViewYaw=0,ViewPitch=-.173,Zoom=1,ViewIdle=0,PhotoFov=62,KeyDelay=0;
+    double Weather=0,TargetWeather=0,AnnouncementTime=0,MapSize=1775,FootClock=0,ImpactDelay=0;
+    double DeltaFrame=.016,Passed=0,SoundVolume=.73,HintTime=0,LookStart=0;
+    double RailPan=0,RailPitch=.04,CameraPulse=0,Probe=0;
+    nl::V MapCenter{-1920,414},MapCursor{},CameraAt{};
+    int Quality=2,PageChoice=0,Section=0,OnRoute=0,StationPath=-1,QuestStep=0,PassedGate=0;
+    int AlbumIndex=0,WeatherMode=0,CameraStyle=0,PhotoCount=0,LastHour=16;
+    int32 SampleCount=0,TestIndex=0,TestFrame=0,GoalPart=0,RenderStamp=0;
+    bool bRide=true,bSandbox=false,bFirst=false,bReady=false,bTest=false,bHasSave=false,bInputName=false,bLights=false;
+    bool bHUD=true,bFast=false,bViewSet=false,bManualLook=false,bLastLeft=false,bGameStarted=false,bPausedStory=false;
+    bool bPreview=false,bIntroAnnounced=false,bPhotoDelay=false,bEntering=false,bMusic=true,bGuide=true;
+    FVector SmoothEye=FVector::ZeroVector,FocusVisual=FVector::ZeroVector;
+    FVector2D Cursor{-1,-1},LastCursor{-1,-1};
+    TArray<FNLHotspot> Clicks;
+    TArray<FString> TestShots,AlbumFiles;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> PersonalPhoto;
+    int AlbumTotal()const{return AlbumFiles.Num()+13;}
+    FString PhotoDirectory()const;
+    void SelectPhoto(int Which);
+    void RefreshAlbum();
+    int32 Hover=-1;
+    TSharedPtr<SEditableTextBox> TextEntry;
+    TSharedPtr<SWidget> NameOverlay;
+    FString StoryBackup,VerificationSlots,ConfirmMessage;
+    bool bConfirmJourney=false;
+    FString SaveDirectory()const;
+    bool HasSavedJourney()const;
+    void BeginJourney(bool bReplace);
+    FString SaveText() const;
+    bool LoadText(const FString& Text);
+    bool Save(bool bFeedback=false);
+    bool Resume();
+    void Sandbox();
+    void Profile(int row,int delta=1);
+    void ApplyLook();
+    void Start(bool bSkip);
+    void Open(ENLPage NewPage);
+    void Note(FString Text,double Duration=3.);
+    void Interact();
+    void Board(int Target,int Dir);
+    void SendTo(nl::V P,double Heading,double H=.065);
+    void Teleport(int Id);
+    void NewCar(int Type);
+    void Capture();
+    void FinishPhoto();
+    void BikeAction(int Id);
+    void BikeResult(const char* Result);
+    void BikeNotice();
+    void ParkDriving();
+    void RouteUpdate();
+    void ExitAssist(double Dt,nl::Commands& Commands);
+    void MarkBike(int Id);
+    void AdvanceGameplay(double Dt,nl::Commands Cmd);
+    void ValidateGameplay();
+    void Act(int Code);
+    void ReadInput(double Dt,nl::Commands& Commands);
+    void UpdateMission();
+    void UpdateVisuals(double Dt);
+    void Ambient(double Dt);
+    void UpdateAudio(double Dt);
+    void UpdateCamera(double Dt);
+    void EditName(bool Begin);
+    // Fixed-step, offscreen captures. Only enabled inside an isolated -NingTest run.
+    bool bFilm=false,bFilmProof=false,bFilmHide=false;
+    int32 FilmFrame=0;
+    static constexpr int FilmRate=30;
+    void FilmTest();
+    void AutomatedTest();
+    void SetTestShot(const FString& Shot);
+    void ToggleScreen();
+    FString AreaName()const;
+    FString Clock()const;
+    FString Hint()const;
+    FString CollegeName()const;
+    FString RouteHint()const;
+    bool IsAtStation()const;
+    bool OnMainMap()const{return Page==ENLPage::Map;}
+    bool NearStory()const;
+    double CurrentTime()const{return Sim?Sim->skytime:992;}
+    // The story starts at 16:32. Only the sandbox can change the clock.
+    // Do not re-open the appointment window when local time wraps at midnight.
+    bool LateForPhoto()const{return !bSandbox&&(CurrentTime()>1050.||WorldTime>580.);}
+    APlayerController* PC()const;
+};
+UCLASS()
+class NINGLIU_API ANingliuHUD : public AHUD
+{
+    GENERATED_BODY()
+public:
+    virtual void DrawHUD() override;
+    UPROPERTY(Transient) TObjectPtr<class UFont> RuntimeFont;
+};
+

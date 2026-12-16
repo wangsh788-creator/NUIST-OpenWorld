@@ -1,0 +1,77 @@
+#pragma once
+#include "CampusSim.h"
+
+namespace nl {
+enum class LifeKind : int { Walker=0, Runner=1, Rider=2, Shuttle=3, Car=4 };
+
+// A transient render snapshot. Match the renderer to each persistent id.
+// Positions in metres. Heading, gait cycle, steering, wheel roll and pitch in radians.
+struct LifeActor {
+    uint32_t id=0;
+    LifeKind kind=LifeKind::Walker;
+    int variant=0; // 0..7, odd variants for women
+    Pose pose;
+    double speed=0,gait=0,steer=0,spin=0,pitch=0;
+    bool braking=false,detailed=false;
+};
+
+// The City owns map data and must outlive the simulation. An ambient population
+// never writes back into Run: the player retains full freedom of movement.
+class CampusLife {
+public:
+    explicit CampusLife(const City& city);
+    void tick(double dt,const Run& run);
+    void reset();
+    // Read-only for consumers. Sort a copy when preparing render batches.
+    std::vector<LifeActor> actors;
+
+private:
+    struct Path {
+        LifeKind kind=LifeKind::Walker;
+        std::vector<V> points;
+        std::vector<double> distance,heights,stops;
+        Bounds bounds;
+        double pace=0,preference=1;
+        bool loop=false;
+        double length()const{return distance.back();}
+        double bound(double s)const;
+        V sample(double s,double* elevation=nullptr)const;
+        V tangent(double s)const;
+    };
+    struct RouteState {
+        size_t path=0;
+        int direction=1;
+        double s=0,cruise=0,side=0,bias=0,sideGoal=0,speedGoal=0;
+        double nextLook=0,rest=0,sinceRest=0,nextRest=0,blocked=0;
+        double stop=0,yieldTime=0,yieldSide=0,reverseTime=0;
+    };
+    struct Spawn {
+        size_t path;
+        double s,weight;
+    };
+
+    const City* city_;
+    std::vector<Path> network_;
+    std::vector<RouteState> state_;
+    std::array<std::vector<Spawn>,5> places_;
+    uint32_t seed_=219,serial_=1;
+    double refresh_=0;
+    V focus_{};
+    bool primed_=false;
+
+    double randomUnit();
+    void buildNetwork(const Run& initial);
+    void route(LifeKind kind,const std::vector<V>& center,double offset,double pace,
+               double preference=1,bool circuit=false,const std::vector<double>& heights={});
+    void shuttleLine(const Run& initial);
+    void fitShuttle(size_t routeIndex,const Run& initial);
+    void populate(const Run& run,bool initial);
+    bool spawn(const Spawn& place,const Run& run);
+    void eraseAt(size_t index);
+    bool placeOnRoute(const RouteState& state,double s,double side,double prevH,Pose& out,bool first=false)const;
+    bool occupied(const Run& run,const LifeActor& actor,const Pose& candidate,double margin=0)const;
+    void plan(const Run& run,const LifeActor& actor,RouteState& state);
+    void advance(const Run& run,LifeActor& actor,RouteState& state,double dt);
+    void updateDetail(V eye);
+};
+} // namespace nl
