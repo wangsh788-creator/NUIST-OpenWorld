@@ -630,7 +630,6 @@ void ANingliuMode::AdvanceGameplay(double delta, nl::Commands cmd) {
     if (Page == ENLPage::Photo && !bPhotoDelay && Sim && Sim->posture.active())
         Sim->posture.advance(delta);
     if (Page == ENLPage::Play) {
-        AdvanceResponse(delta);
         if (Track.active() && Record.pending())
             Track.cancel();
         if (Sports.active() && Record.pending())
@@ -638,13 +637,7 @@ void ANingliuMode::AdvanceGameplay(double delta, nl::Commands cmd) {
         if (Record.pending()) {
             Bump.reset();
             const bool meeting = Record.inside();
-            if (!meeting) {
-                Action.swingCue = Action.impactCue = Action.guardCue = false;
-                Action.after(*Sim, School, Record, delta);
-            }
-            const auto* call = Response.last();
-            if (meeting || !call || call->age >= call->duration + 0.52)
-                Record.step(delta, cmd);
+            Record.step(delta, cmd);
             if (!meeting && Record.inside()) {
                 Response.clear();
                 Action.stop();
@@ -774,7 +767,9 @@ void ANingliuMode::AdvanceGameplay(double delta, nl::Commands cmd) {
             Bump.reset();
         else
             Bump.step(*this, delta);
-        if (acting)
+        // 先结算移动，再看追击距离。刚命中时从下一帧开始倒计时。
+        AdvanceResponse(delta);
+        if (acting && !Record.pending())
             AfterContact(delta);
         if (Sports.active())
             FieldAfter(delta);

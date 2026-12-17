@@ -8,19 +8,23 @@ if (page == ENLPage::Play && M->bHUD) {
     using Phase = nl::Sparring::Phase;
     using Outcome = nl::Action::Result;
     const uint32 coral = 0xff916c;
-    const auto* call = M->Response.last();
-    if (call && !record.inside() && (!roam || (!drill.active() && call->age < call->duration + 3.25))) {
-        const uint32 color = call->police ? Sky : Amber;
-        const FString who = call->police ? TEXT("民警") : TEXT("保安");
-        const double y = roam ? 145.0 : 49.0;
-        rect(C - 156, y, 312, 52, BlueBlack, 0.93);
-        rect(C - 156, y, 4, 52, color);
-        word(who + (call->here() ? TEXT("已到场") : TEXT("正在赶来")), C - 136, y + 25, 19, Ivory, true);
-        const auto read = call->here() ? FString::Printf(TEXT("%.1f 秒到场"), call->duration)
-                                       : FString::Printf(TEXT("约 %.1f 秒"), call->remaining());
-        word(read, C + 135, y + 25, 17, color, true, 1.0);
-        rect(C - 152, y + 49, 308 * nl::clamp(call->age / call->duration, 0.0, 1.0), 3, color);
-        if (call->sameFloor(M->School) && !M->bRide) {
+    const auto* call = M->Response.current();
+    if (call && !record.pending() && !drill.active()) {
+        const bool chasing = call->here();
+        const double gap = call->distanceTo(M->ResponseTarget());
+        const double y = roam ? 128.0 : 43.0;
+        const uint32 color = chasing ? coral : Sky;
+        const double ratio = chasing ? gap / nl::Arrival::escapeDistance : call->age / call->duration;
+        const auto status = chasing ? TEXT("民警正在追击") : TEXT("民警正在赶来");
+        const auto read = chasing ? FString::Printf(TEXT("相距 %.1f 米"), gap)
+                                  : FString::Printf(TEXT("%.1f 秒后到场"), call->remaining());
+        rect(C - 166, y, 332, 73, BlueBlack, 0.93);
+        rect(C - 166, y, 4, 73, color);
+        word(status, C - 145, y + 22, 18, Ivory, true);
+        word(read, C + 145, y + 22, 17, color, true, 1.0);
+        word(TEXT("与民警相距超过 100 米即可脱身"), C - 145, y + 51, 15, Pale, true);
+        rect(C - 162, y + 70, 328 * nl::clamp(ratio, 0.0, 1.0), 3, color);
+        if (call->visible() && call->sameFloor(M->School) && !M->bRide) {
             FVector2D point;
             if (M->PC() && M->PC()->ProjectWorldLocationToScreen(
                                FNLScene::World(call->officer.p, call->officer.h + 2.14), point, true)) {
@@ -28,7 +32,7 @@ if (page == ENLPage::Play && M->bHUD) {
                 if (u > 80.0 && u < W - 80.0 && v > y + 88.0 && v < H - 124.0) {
                     diamond(u, v, 6.0, color);
                     rect(u - 41.0, v - 38.0, 82.0, 25.0, BlueBlack, 0.85);
-                    word(who, u, v - 25.0, 15, Ivory, true, 0.5);
+                    word(TEXT("民警"), u, v - 25.0, 15, Ivory, true, 0.5);
                 }
             }
         }
@@ -38,11 +42,9 @@ if (page == ENLPage::Play && M->bHUD) {
         const FString where = record.police ? TEXT("派出所   /   接待大厅") : TEXT("学院   /   辅导员办公室");
         const FString involved = M->RoleName(record.whom);
         if (!record.inside()) {
-            if (call && !call->here())
-                return;
             const double k = nl::ease((record.elapsed - 0.72) / 0.52);
             rect(0, 0, W, H, BlueBlack, 0.16 + 0.84 * k);
-            word(TEXT("冲突已被制止"), C, H * 0.704, 32, Ivory, true, 0.5, 1.0, true);
+            word(TEXT("已被民警拦下"), C, H * 0.704, 32, Ivory, true, 0.5, 1.0, true);
             word(TEXT("前往   ") + where, C, H * 0.763, 20, accent, true, 0.5, 1.0, true);
             return;
         }
@@ -96,7 +98,7 @@ if (page == ENLPage::Play && M->bHUD) {
         rect(C - 258, H - 144, 516, 101, BlueBlack, 0.95);
         word(TEXT("将对") + (other ? M->RoleName(other->role) : FString(TEXT("对方"))) + TEXT("动手"), C,
              H - 116, 21, coral, true, 0.5);
-        word(TEXT("松开左键取消     主线中动手会被处分或带去做笔录"), C, H - 79, 17, Ivory, true, 0.5);
+        word(TEXT("松开左键取消     动手会引来民警，被抓后将受处分或做笔录"), C, H - 79, 17, Ivory, true, 0.5);
         rect(C - 258, H - 48, 516, 5, Deep);
         rect(C - 258, H - 48, 516.0 * ratio, 5, coral);
         return;

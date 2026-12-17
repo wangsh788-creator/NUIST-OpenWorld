@@ -923,11 +923,10 @@ void ANingliuMode::UpdateCamera(double Dt) {
         cameraLevel -= 0.068 * Action.stance + 0.17 * Action.slip();
         distance += 0.26 * Action.stance - 0.47 * bump;
     }
-    if (Record.pending() && Response.last() && !Record.inside()) {
-        const auto* a = Response.last();
-        lateral = nl::clamp(
-            ((a->path.back().p - focus.p) + (a->site.p - focus.p)).dot(nl::right(ViewYaw)) * 0.33, -0.71, 0.71);
-        distance = nl::mix(4.25, 3.62, nl::ease(1.0 - a->remaining() * 0.51));
+    if (Record.pending() && Response.current() && !Record.inside()) {
+        const auto& officer = Response.current()->officer;
+        lateral = nl::clamp((officer.p - focus.p).dot(nl::right(ViewYaw)) * 0.43, -0.71, 0.71);
+        distance = 3.62;
         cameraLevel = 1.175;
     }
     nl::V aim = focus.p + nl::right(ViewYaw) * lateral;

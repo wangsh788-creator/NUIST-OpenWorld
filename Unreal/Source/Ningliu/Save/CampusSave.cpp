@@ -6,6 +6,7 @@
 #include "JourneyContacts.inl"
 #include "JourneyField.inl"
 #include "JourneyBreaks.inl"
+#include "JourneyPursuit.inl"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -94,15 +95,9 @@ FString ANingliuMode::SaveText() const {
         Num(TEXT("meetingX"), Record.local.x);
         Num(TEXT("meetingZ"), Record.local.z);
         Num(TEXT("meetingYaw"), Record.yaw);
-        const auto* a = Response.last();
-        if (a && !Record.inside()) {
-            Num(TEXT("sceneX"), a->site.p.x);
-            Num(TEXT("sceneZ"), a->site.p.z);
-            Num(TEXT("sceneH"), a->site.h);
-            Num(TEXT("sceneAge"), a->age);
-            Num(TEXT("sceneAngle"), (a->path.front().p - Sim->player.p).yaw());
-        }
     }
+    if (!bSandbox && Response.current())
+        nl::pursuit_save::Write(*Root, *Response.current());
     Root->SetStringField(TEXT("bikeFleet"), FString(UTF8_TO_TCHAR(Bikes.encode().c_str())));
     Num(TEXT("weather"), Weather);
     Num(TEXT("weatherMode"), WeatherMode);
@@ -437,6 +432,9 @@ bool ANingliuMode::LoadText(const FString& Text, bool bValidateOnly) {
             (Restored->driving >= 0 || Num(TEXT("ride")) != 0.0 || inside.seat >= 0 || inside.between >= 0))
             return false;
     }
+    nl::CampusResponse pursuit;
+    if (!nl::pursuit_save::Read(*Root, report, pursuit))
+        return false;
     // All checks above build an isolated candidate. Never touch the live
     // character, UI or mode when inspecting a potential replacement backup.
     if (bValidateOnly)
@@ -450,7 +448,7 @@ bool ANingliuMode::LoadText(const FString& Text, bool bValidateOnly) {
     Scene.StopFieldSounds();
     Bump.reset();
     Record = report;
-    Response.clear();
+    Response = MoveTemp(pursuit);
     Track = {};
     Track.restoreBest(nl::clamp(Num(TEXT("ovalPB")), 0.0, 999999.0));
     Sports = {};
@@ -628,16 +626,7 @@ bool ANingliuMode::LoadText(const FString& Text, bool bValidateOnly) {
     ClearPin();
     Goal = {};
     WeatherMode = 0;
-    if (Record.pending() && !Record.inside()) {
-        const auto& p = Sim->player;
-        const double at = nl::turn(Num(TEXT("sceneAngle"), ViewYaw));
-        nl::Pose q = {{Num(TEXT("sceneX"), p.p.x), Num(TEXT("sceneZ"), p.p.z)}, Num(TEXT("sceneH"), p.h), 0.0};
-        if ((q.p - p.p).size2() > 6.25 || std::abs(q.h - p.h) > 1.4 || (q.p - p.p).size2() < 0.01)
-            q = {p.p + nl::front(ViewYaw) * 0.96, p.h, 0.0};
-        Response.attend(*Sim, School, Action, {Record.whom, 0, q}, Record.police, at);
-        if (!Response.calls.empty())
-            Response.calls.back().sample(nl::clamp(Num(TEXT("sceneAge")), 0.0, 7.1));
-    }
+    // 老存档的 Stopped 已计入处分，继续原问询，不能另开一次追击。
     bReturnLater = Bikes.onQuest() && Sim->driving != nl::BikeFleet::own && Id(TEXT("recoveryLater"), 1) > 0;
     bAutoExit = false;
     AutoLastIndex = RouteMode = TrackedBike = ScanId = -1;

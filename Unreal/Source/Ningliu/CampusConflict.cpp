@@ -63,7 +63,7 @@ void ANingliuMode::Practice(bool Restart) {
 }
 
 void ANingliuMode::AfterContact(double Dt) {
-    Action.after(*Sim, School, Record, Dt);
+    Action.after(*Sim, School, Dt);
     auto& drill = Action.drill;
     if (drill.active()) {
         const nl::V gap = Sim->player.p - drill.npc.p;
@@ -90,21 +90,14 @@ void ANingliuMode::AfterContact(double Dt) {
         if (const auto* pose = Action.response(Action.landed))
             Life->pauseActor(uint32(Action.landed), pose->duration());
     }
-    if (Action.landed) {
-        if (const auto* target = Action.find(Action.landed)) {
-            const bool police = Record.pending() ? Record.police
-                                                 : !(School.active() || target->role == nl::Role::Friend ||
-                                                     City.inCampusAt(target->at.p, target->at.h));
-            if (Response.attend(*Sim, School, Action, *target, police, ViewYaw))
-                Scene.Sound(TEXT("message"), 0.28 * SoundVolume, 0.88);
-        }
-    }
-    if (Record.pending()) {
-        bAutoExit = false;
-        ToastTime = 0.0;
-        Gesture = {};
+    if (!Action.landed)
+        return;
+    const auto* target = Action.find(Action.landed);
+    if (!target || !Response.dispatch(*Sim, School, Action, *target, ViewYaw))
+        return;
+    Scene.Sound(TEXT("message"), 0.28 * SoundVolume, 0.88);
+    if (!bSandbox)
         Save(false);
-    }
 }
 
 void ANingliuMode::MeetInput(bool Advance, double Dt) {
@@ -258,91 +251,80 @@ void ANingliuMode::CastPartner() {
     SampleContact(Partner, nl::Role::Partner, 1, drill.npc);
 }
 
+nl::Pose ANingliuMode::ResponseTarget() const {
+    if (bRide)
+        return Train->car();
+    if (Line.state.aboard)
+        return Line.pose();
+    return Sim->focus();
+}
+
 void ANingliuMode::AdvanceResponse(double Dt) {
-    if (Response.calls.empty())
+    if (!Response.current() || Record.pending())
         return;
-    if (Response.tick(Dt))
-        Scene.Sound(TEXT("message"), 0.46 * SoundVolume, 1.14);
-    if (!Record.pending() || Record.inside() || Response.calls.empty())
+
+    using Event = nl::CampusResponse::Event;
+    const bool exposed = !bRide && !Line.state.aboard && !Flight.flying && !Sim->inWater &&
+                         !Sim->traversal.active() && School.between < 0;
+    switch (Response.advance(*Sim, School, ResponseTarget(), Dt, exposed)) {
+        case Event::None:
+            return;
+        case Event::Arrived:
+            Scene.Sound(TEXT("message"), 0.46 * SoundVolume, 1.14);
+            return;
+        case Event::Escaped:
+            Note(TEXT("已甩开民警  ·  追击解除"), 3.0);
+            Scene.Sound(TEXT("message"), 0.32 * SoundVolume, 1.23);
+            if (!bSandbox)
+                Save(false);
+            return;
+        case Event::InReach:
+            break;
+    }
+
+    // 沿用正常下车的碰撞检查。高速行驶时及车门被挡住时，民警继续追。
+    if (Sim->driving >= 0 && !Sim->interact())
         return;
-    {
-        auto* a = &Response.calls.back();
-        // Leave the sandbox camera untouched. In a story cutaway keep both
-        // the incident and the arriving staff member on screen.
-        auto target = a->officer.p + (a->site.p - a->officer.p) * (bFirst ? 0.15 : 0.32);
-        auto bearing = (target - Sim->player.p).yaw();
-        if (!bFirst && !School.active()) {
-            const auto& player = Sim->player;
-            const auto q = a->path.back().p - player.p, tip = a->site.p - player.p;
-            const double centre = tip.yaw();
-            double best = -1.0e9, view = centre;
-            const double begin = (a->path.front().p - player.p).yaw();
-            if (!a->hasView)
-                for (int i = -12; i <= 12; ++i) {
-                    const double yaw = centre + double(i) * 0.147;
-                    const auto side = nl::right(yaw);
-                    const double x = q.dot(side), z = tip.dot(side);
-                    const double separation = std::min({std::abs(x), std::abs(z), std::abs(x - z)});
-                    const double mark = 3.2 * separation + 0.18 * (std::abs(x) + std::abs(z)) -
-                                        0.07 * std::abs(nl::turn(yaw - begin));
-                    if (mark <= best)
-                        continue;
-                    const auto eye = player.p - nl::front(yaw) * 3.7 + (q + tip) * 0.33;
-                    const auto f =
-                        City.cameraFraction({player.p, player.h + 1.23, 0.0}, {eye, player.h + 2.29, 0.0}, 0.1);
-                    if (mark - (1.0 - f) * 3.0 > best) {
-                        best = mark - (1.0 - f) * 3.0;
-                        view = yaw;
-                    }
-                }
-            if (!a->hasView) {
-                a->hasView = true;
-                a->arrivalView = view;
-            } else
-                view = a->arrivalView;
-            const double blend = nl::ease((6.1 - (a->officer.p - player.p).len()) / 4.7);
-            bearing = nl::turn(begin + nl::turn(view - begin) * blend);
-        }
-        const double k = 1.0 - std::exp(-Dt * 4.15);
-        ViewYaw = nl::turn(ViewYaw + nl::turn(bearing - ViewYaw) * k);
-        ViewPitch = nl::mix(ViewPitch, bFirst ? -0.129 : -0.256, k);
-        ViewIdle = 0.0;
+    if (School.seat >= 0) {
+        School.stand();
+        School.sync(*Sim);
+    }
+    Action.stop();
+    Gesture = {};
+    Sim->walking = {};
+    Sim->motion = 0.0;
+    bAutoExit = false;
+    Scene.Sound(TEXT("message"), 0.46 * SoundVolume, 0.88);
+    if (bSandbox) {
+        Response.clear();
+        Note(TEXT("被民警拦下  ·  自由漫游不留记录"), 3.0);
+        return;
+    }
+    const auto& incident = *Response.current();
+    if (Record.begin(incident.whom, incident.campus, incident.when, false)) {
+        if (Line.state.waiting >= 0)
+            CancelBus();
+        ToastTime = 0.0;
+        Save(false);
     }
 }
 
 void ANingliuMode::DrawResponse() {
-    const bool show =
-        bGameStarted && !bRide && !Record.inside() && Page != ENLPage::Home && Page != ENLPage::Profile;
-    int count[2] = {0, 0};
-    if (show && Scene.Responders.Num() == 6) {
-        // Prioritise nearby scenes if the player has been travelling quickly.
-        const auto focus = Sim->focus();
-        std::vector<const nl::Arrival*> active;
-        for (const auto& call : Response.calls)
-            if (call.sameFloor(School) && (call.officer.p - focus.p).size2() < 105.0 * 105.0)
-                active.push_back(&call);
-        std::sort(active.begin(), active.end(), [&](const auto* l, const auto* r) {
-            return (l->site.p - focus.p).size2() < (r->site.p - focus.p).size2();
-        });
-        for (const auto* a : active) {
-            const int kind = a->police ? 1 : 0;
-            if (count[kind] >= 3)
-                continue;
-            auto& person = Scene.Responders[3 * kind + count[kind]++];
-            person.Show(true);
-            person.Pose(a->officer);
-            person.Walk(a->step, a->pace, Seconds);
-            const double t = a->age - a->duration;
-            if (t > -0.19) {
-                const double stop = nl::ease((t + 0.19) / 0.39) * nl::ease((3.43 - t) / 0.66);
-                person.Reach(1, FVector(12.0 + 27.0 * stop, 22.0 + 19.0 * stop, 83.0 + 61.0 * stop),
-                             FVector(-0.44, 0.42, -0.8));
-                person.Bone(TEXT("head"), 0.04 * std::sin(t * 4.0), 0.0, 0.29 * std::sin(t * 1.72));
-                person.Bone(TEXT("torso"), -0.052 * stop, 0.0, -0.11 * stop);
-            }
-        }
+    auto& person = Scene.Responder;
+    if (!person.Root)
+        return;
+    const auto* a = Response.current();
+    const bool show = a && a->visible() && a->sameFloor(School) && bGameStarted && !bRide && !Record.inside() &&
+                      Page != ENLPage::Home && Page != ENLPage::Profile;
+    person.Show(show);
+    if (!show)
+        return;
+    person.Pose(a->officer);
+    person.Walk(a->step, a->pace, Seconds);
+    if (Record.pending()) {
+        const double stop = nl::ease(Record.elapsed / 0.2);
+        person.Reach(1, FVector(12.0 + 27.0 * stop, 22.0 + 19.0 * stop, 83.0 + 61.0 * stop),
+                     FVector(-0.44, 0.42, -0.8));
+        person.Bone(TEXT("torso"), -0.052 * stop, 0.0, -0.11 * stop);
     }
-    for (int i = 0; i < Scene.Responders.Num(); ++i)
-        if (i % 3 >= count[i / 3])
-            Scene.Responders[i].Show(false);
 }

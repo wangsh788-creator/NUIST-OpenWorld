@@ -1,6 +1,6 @@
 // Headless regression for the same Action / Run / TeachingPlan code used in play.
 // No Unreal headers, saved journeys, renderer slots or random seeds are needed.
-#include "CampusAction.h"
+#include "CampusResponse.h"
 #include "SportsHall.h"
 #include <fstream>
 #include <iostream>
@@ -66,8 +66,23 @@ struct Scene {
             else
                 run.tick(dt, cmd);
         }
-        a.after(run, plan, record, dt);
+        a.after(run, plan, dt);
         return cmd;
+    }
+
+    void waitForOfficer() {
+        const auto* witness = a.find(a.landed);
+        CampusResponse response;
+        require(!record.pending() && witness && response.dispatch(run, plan, a, *witness, run.player.ang),
+                "a hit alone never creates a conduct record");
+        auto status = response.advance(run, plan, run.focus(), 14.95);
+        require(status == CampusResponse::Event::None && !record.pending(), "no premature capture");
+        for (int i = 0; i < 60 && status != CampusResponse::Event::InReach; ++i)
+            status = response.advance(run, plan, run.focus(), 0.05);
+        const auto* call = response.current();
+        require(status == CampusResponse::Event::InReach && call &&
+                    record.begin(call->whom, call->campus, call->when, run.unrestricted),
+                "catch at the scene");
     }
 
     void practice(double gap = 2.52) {
@@ -204,8 +219,9 @@ void guards(const City& city, int fps) {
     s.run.place(post - front(0.) * .95, 0.);
     s.a.people.clear();
     s.add(Role::Guard, {post, city.ground(post).h + .026}, 0);
-    for (int i = 0; i < fps * 2 && !s.record.pending(); ++i)
+    for (int i = 0; i < fps * 2 && !s.a.landed; ++i)
         s.step({i == 0, true}, {}, true);
+    s.waitForOfficer();
     require(s.record.whom == Role::Guard && s.record.police && s.record.visits == 1 && s.record.school == 0 &&
                 s.record.valid(),
             "first incident with officer goes to station");
@@ -501,13 +517,14 @@ void journey(const City& city, int fps) {
         require(city.inCampusAt(p.p, p.h) == (pass != 2), "inside vs outside parcel");
         const auto key = s.add(Role::Student, p);
         int presses = 0;
-        for (int i = 0; i < fps * 2 && !event.pending(); ++i) {
+        for (int i = 0; i < fps * 2 && !s.a.landed; ++i) {
             s.step({i == 0, true}, {}, true);
             if (s.a.swingCue) {
                 ++presses;
                 require(reached((i + 1) * s.dt, .64, s.dt), "minimum deliberate hold");
             }
         }
+        s.waitForOfficer();
         const bool station = pass != 0;
         require(presses == 1 && s.a.landed == key && event.whom == Role::Student && event.police == station &&
                     event.minutes() == (station ? 40 : 12) && event.school == (pass == 2 ? 0 : 1) &&
@@ -571,8 +588,9 @@ void classroom(const City& city, int fps) {
     p.props.push_back({middle, {.11, .11}, 1.78});
     require(!s.target(yaw), "tall furniture occludes");
     p.props.pop_back();
-    for (int i = 0; i < fps * 2 && !s.record.pending(); ++i)
+    for (int i = 0; i < fps * 2 && !s.a.landed; ++i)
         s.step({i == 0, true, false, yaw}, {}, true);
+    s.waitForOfficer();
     require(s.a.landed == teacherId && s.record.school == 1 && s.record.whom == Role::Lecturer &&
                 near(turn(p.facing - s.run.player.ang), 0.),
             "classroom facing and incident");

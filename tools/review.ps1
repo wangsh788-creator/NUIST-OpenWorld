@@ -51,7 +51,7 @@ if($Suite -eq 'Oval'){
 }
 if($Suite -eq 'Response'){
  $x=1600;$y=900
- $shots='holdwarn,stopped,stoppedapproach,stoppedarrive,policearrive,strikearrive,teacherdesk,policedesk,conduct,shutter,memories'
+ $shots='holdwarn,stopped,stoppedapproach,pursuit,pursuitescape,stoppedarrive,policearrive,strikearrive,teacherdesk,policedesk,conduct,shutter,memories'
 }
 if($Suite -eq 'Lessons'){
  $x=1600;$y=900
@@ -207,6 +207,7 @@ if($Suite -eq 'Film'){
  if(!$content.Contains('N219 VERIFY Fengyun courts=8 rims=16')){throw 'Missing outdoor basketball tests.'}
  if(!$content.Contains('N219 VERIFY breaks eight approaches, restore, repair, parked car and F5')){throw 'Missing damage and repair tests.'}
  if(!$content.Contains('N219 VERIFY physical contacts=20')){throw 'Missing contact tests.'}
+ if(!$content.Contains('N219 VERIFY pursuit dispatch=15 escape=100 contact save resume')){throw 'Missing police pursuit checks.'}
  if(!$content.Contains('N219 VERIFY activities=2 records=2 isolated=1')){throw 'Missing activity checks.'}
  if(!$content.Contains('N219 VERIFY turn and bank 12 combinations')){throw 'Missing steering checks.'}
  if(!$content.Contains('N219 VERIFY audio=34 storage=isolated')){throw 'Missing sound or storage check.'}

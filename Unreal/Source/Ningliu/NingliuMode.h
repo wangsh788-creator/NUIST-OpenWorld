@@ -190,6 +190,7 @@ public:
     nl::Conduct Record;
     nl::CampusResponse Response;
     void DrawResponse();
+    nl::Pose ResponseTarget() const;
     void AdvanceResponse(double Dt);
     FNLMeetingScene Meeting;
     nl::CourtPlay Court;

@@ -39,8 +39,8 @@
 | 食堂、寝室、公共自习区 | `CommonsSites.inl`、`TeachingPlan.h`、`HUD/CommonsHUD.inl` | `commons` |
 | 过障、攀爬、骑行时的手脚 | `TraversalState.inl`、`VaultPose.h`、`Movement.cpp` | `traversal`、`vault-pose`、`ride` |
 | 桥栏、驳岸和停车落脚 | `Movement.cpp`、`City.cpp` | `waterfront` |
-| 随场景切换的按键帮助 | `Tests/Views/HandbookShots.inl`、`Tests/HandbookValidation.inl` | `handbook` |
-| 行驶速度、脚步与提示音 | `Movement.cpp`、`SoundClock.h`、`Tests/CampusAudioProbe.cpp` | `speed`、`sync` |
+| 随场景切换的按键帮助 | `Verification/Views/HandbookShots.inl`、`Verification/HandbookValidation.inl` | `handbook` |
+| 行驶速度、脚步与提示音 | `Movement.cpp`、`SoundClock.h`、`Verification/CampusAudioProbe.cpp` | `speed`、`sync` |
 
 [CampusJourney.cpp](../Unreal/Source/Ningliu/CampusJourney.cpp) 推进主线，[CampusInput.cpp](../Unreal/Source/Ningliu/Input/CampusInput.cpp) 处理输入与拍照。[CampusSave.cpp](../Unreal/Source/Ningliu/Save/CampusSave.cpp) 按 `Arrival.json`、`LastGood.json`、`BeforeSandbox.json`、`PreviousJourney.json` 的顺序尝试恢复主线。自由漫游期间的进度不会写回主线。备份时请同时保留 `Saved/SaveGames` 和 `Saved/Photos`。
 
@@ -128,7 +128,7 @@ $env:PYTHONUTF8 = '1'
 | `Contacts` | 邀约、东西看台步行交付、六件纪念物、好友合拍写入和重开 |
 | `Film` | 以 1920×1080、每秒 30 帧录制 150 秒，共 4,500 帧 |
 
-除 `Film` 外，各组都会执行 [CampusValidation.cpp](../Unreal/Source/Ningliu/Tests/CampusValidation.cpp) 中的内置检查，再按 [CampusReview.cpp](../Unreal/Source/Ningliu/Tests/Views/CampusReview.cpp) 的场景截图。`Full` 有自己的截图清单，专项画面可按表单独运行。脚本会检查日志、截图数量和文件大小。画面细节可打开截图查看。
+除 `Film` 外，各组都会执行 [CampusValidation.cpp](../Unreal/Source/Ningliu/Verification/CampusValidation.cpp) 中的内置检查，再按 [CampusReview.cpp](../Unreal/Source/Ningliu/Verification/Views/CampusReview.cpp) 的场景截图。`Full` 有自己的截图清单，专项画面可按表单独运行。脚本会检查日志、截图数量和文件大小。画面细节可打开截图查看。
 
 检查使用隔离的存档和照片目录。日志位于 `.work/ue-logs/native-编号.log`，截图位于 `Review/Native-编号`。复核已有结果时，指定相同的 `-Take`、`-Suite` 和游戏目录，再加上 `-Inspect`。
 

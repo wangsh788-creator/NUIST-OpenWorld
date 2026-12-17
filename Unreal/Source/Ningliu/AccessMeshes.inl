@@ -359,7 +359,7 @@ void AccessOfficers(FNLScene& scene, const nl::City& city) {
         AttachAccess(scene, red, r.Bones.FindRef(TEXT("upperArmL")), FTransform::Identity);
         r.Show(false);
     }
-    // Scene responders use their own pool so a call never empties a gate.
+    // 出警的民警单独建模，门岗保安照常值守。
     FAccessGeometry jacket;
     jacket.Band(0, 0.006, 0.017, 0.068, 0.192, 0.131, 0.185, 0.126, black);
     jacket.Box(0, 0.04, -0.124, 0.068, 0.037, 0.018, brass);
@@ -373,20 +373,17 @@ void AccessOfficers(FNLScene& scene, const nl::City& city) {
     }
     jacket.Box(0, 0.444, -0.123, 0.064, 0.082, 0.012, navy);
     auto* blue = jacket.Finish(scene, solid);
-    for (int i = 0; i < 6; ++i) {
-        const bool police = i >= 3;
-        auto& r = scene.Responders.Add_GetRef(scene.Rig(TEXT("male")));
-        scene.Outfit(r, 0, 0, 0, 5, false);
-        r.Color(TEXT("jacket"), scene.Color(police ? 0x598dbb : navy));
-        r.Color(TEXT("pants"), scene.Color(0x172b43));
-        r.Color(TEXT("shoes"), scene.Color(black));
-        r.Color(TEXT("hair"), scene.Color(black));
-        AttachAccess(scene, hat, r.Bones.FindRef(TEXT("head")), FTransform::Identity);
-        AttachAccess(scene, police ? blue : highVis, r.Bones.FindRef(TEXT("torso")), FTransform::Identity);
-        if (!police)
-            AttachAccess(scene, red, r.Bones.FindRef(TEXT("upperArmL")), FTransform::Identity);
-        r.Show(false);
-    }
+    auto& responder = scene.Responder;
+    responder = scene.Rig(TEXT("male"));
+    scene.Outfit(responder, 0, 0, 0, 5, false);
+    responder.Color(TEXT("jacket"), scene.Color(0x598dbb));
+    responder.Color(TEXT("pants"), scene.Color(0x172b43));
+    responder.Color(TEXT("shoes"), scene.Color(black));
+    responder.Color(TEXT("hair"), scene.Color(black));
+    AttachAccess(scene, hat, responder.Bones.FindRef(TEXT("head")), FTransform::Identity);
+    AttachAccess(scene, blue, responder.Bones.FindRef(TEXT("torso")), FTransform::Identity);
+    responder.Show(false);
+
     // Paint the duty box on clear ground without adding collision geometry.
     pad.Box(0, 0.003, 0, 0.938, 0.012, 0.943, 0x566469);
     for (int s : {-1, 1}) {

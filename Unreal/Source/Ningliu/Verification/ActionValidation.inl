@@ -38,40 +38,88 @@
     expectResult(Action.longest == 3 && !Action.responses.empty() && Action.responses.front().fall() > 0.79 &&
                      !Record.count(),
                  TEXT("three-hit animation and balance recovery in free mode"));
-    expectResult(Response.calls.size() == 1 && !Response.last()->police && Response.last()->age > 1.1,
-                 TEXT("three contacts on one site share one arrival clock"));
+    expectResult(Response.current() && Response.current()->age > 1.1,
+                 TEXT("three contacts share the first dispatch clock"));
     rest(185);
     expectResult(Action.responses.empty() && !Action.posing(), TEXT("free contacts can recover"));
-    rest(205);
-    show();
-    expectResult(Response.last() && Response.last()->here() && Response.last()->duration < 10.0 &&
-                     Scene.Responders.Num() == 6 && Scene.Responders[0].Root &&
-                     Scene.Responders[0].Root->IsVisible() && !Record.pending() && ActionsAllowed(),
-                 TEXT("visible response within ten seconds, sandbox controls retained"));
+    auto waitForArrival = [&]() {
+        for (int j = 0; j < 900 && Response.current() && Response.current()->remaining() > 0.3; ++j)
+            rest(1);
+        show();
+        expectResult(Response.current() && !Response.current()->here() && Scene.Responder.Root &&
+                         Scene.Responder.Root->IsVisible() && !Record.pending() && ActionsAllowed(),
+                     TEXT("police visible before 15 seconds with controls retained"));
+        for (int j = 0; j < 120 && Response.current() && !Record.pending(); ++j)
+            rest(1);
+        show();
+        UpdateCamera(0.016);
+    };
+    waitForArrival();
+    expectResult(!Record.count() && !Response.current() && ActionsAllowed(),
+                 TEXT("sandbox intercept clears without a conduct entry"));
     Sandbox();
-    expectResult(!bSandbox && Response.calls.empty() && Record.count() == 0,
+    expectResult(!bSandbox && !Response.current() && Record.count() == 0,
                  TEXT("sandbox contact leaves no record"));
     show();
-    // Actually write the notice to the test-only slot. Check the stopped
-    // instant and both sides of signing. No player save path is involved.
+
     VerificationSlots = TestDir / TEXT("ActionSaves") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
-    for (int j = 0; j < 57 && !Record.pending(); ++j)
-        tickContact(!j, true);
-    expectResult(Record.stage == Stage::Stopped && Record.school == 1 && Record.visits == 0 &&
-                     Record.whom == nl::Role::Friend && !ActionsAllowed(),
-                 TEXT("actual story contact generates one warning"));
-    const double seen = Sim->skytime;
-    const auto point = Sim->player.p;
-    expectResult(Resume() && Record.stage == Stage::Stopped, TEXT("resume after an incident"));
-    for (int t = 0; t < 595 && Response.last() && !Response.last()->here(); ++t)
+    auto startIncident = [&]() {
+        for (int j = 0; j < 60 && !Response.current(); ++j)
+            tickContact(!j, true);
+        expectResult(Response.current() && !Record.pending() && ActionsAllowed(),
+                     TEXT("hit starts a police call without an immediate arrest"));
+    };
+    startIncident();
+    rest(124);
+    const double elapsed = Response.current() ? Response.current()->age : 0.0;
+    expectResult(!Record.count() && elapsed > 2.0 && Save(false) && Resume() && Response.current() &&
+                     FMath::Abs(Response.current()->age - elapsed) < 1.e-6,
+                 TEXT("save resumes original dispatch time"));
+    const FString dispatch = SaveText();
+    if (Response.call) {
+        Response.call->age = 16.0;
+        const auto corrupt = SaveText();
+        Response.call->age = elapsed;
+        expectResult(!LoadText(corrupt) && Response.current() && Response.current()->age == elapsed &&
+                         Record.count() == 0,
+                     TEXT("bad dispatch rejected atomically"));
+    }
+    const auto startPoint = Sim->player.p;
+    nl::Commands run;
+    run.throttle = 1.0;
+    run.sprint = true;
+    run.view = nl::halfTurn;
+    for (int j = 0; j < 85; ++j)
+        frame(1.0 / 60.0, run);
+    expectResult((Sim->player.p - startPoint).len() > 4.0 && !Record.pending(), TEXT("can run after hit"));
+    for (int j = 0; j < 900 && Response.current() && !Response.current()->here(); ++j)
         rest(1);
-    show();
-    UpdateCamera(0.016);
-    expectResult(Response.last() && Response.last()->here() && Response.last()->age <= 10.0 &&
-                     Response.last()->police == Record.police && Record.stage == Stage::Stopped &&
-                     Scene.Responders.Num() == 6 && Scene.Responders[Record.police ? 3 : 0].Root->IsVisible() &&
-                     (Response.last()->site.p - Response.last()->officer.p).len() < 2.65,
-                 TEXT("on-site response precedes office transition"));
+    if (expectResult(Response.current() && Response.current()->here() && !Record.pending(),
+                     TEXT("arrival at incident does not seize a distant player"))) {
+        const auto gap = Response.current()->distanceTo(Sim->player);
+        rest(12);
+        expectResult(Response.current() && Response.current()->distanceTo(Sim->player) < gap &&
+                         !Record.pending(),
+                     TEXT("chase closes distance on foot"));
+        const auto at = Response.current() ? Response.current()->officer : nl::Pose{};
+        expectResult(Save(false) && Resume() && Response.current() && Response.current()->here() &&
+                         (Response.current()->officer.p - at.p).len() < 0.001,
+                     TEXT("resume moving police position"));
+    }
+    Sim->place({-1170.5, 464.5}, 0.);
+    rest(1);
+    expectResult(!Response.current() && !Record.count() && Resume() && !Response.current() && !Record.count(),
+                 TEXT("escaped without a record and saved the escape"));
+    expectResult(LoadText(dispatch), TEXT("return to countdown fixture"));
+    const auto point = Sim->player.p;
+    waitForArrival();
+    expectResult(Record.stage == Stage::Stopped && Record.school == 1 && Record.visits == 0 &&
+                     Record.whom == nl::Role::Friend && !ActionsAllowed() && Response.current() &&
+                     Response.current()->here() && Scene.Responder.Root->IsVisible(),
+                 TEXT("stationary story player caught once after 15 seconds"));
+    const double seen = Sim->skytime;
+    expectResult(Resume() && Record.stage == Stage::Stopped && Record.count() == 1,
+                 TEXT("resume after capture"));
     rest(117);
     show();
     UpdateCamera(0.016);
@@ -109,8 +157,10 @@
     expectResult(!LoadText(corrupt) && Record.count() == 1 && Record.valid(),
                  TEXT("reject bad meeting coordinates atomically"));
     show();
-    for (int j = 0; j < 57 && !Record.pending(); ++j)
-        tickContact(!j, true);
+    startIncident();
+    expectResult(Record.school == 1 && Record.visits == 0,
+                 TEXT("repeat incident leaves earlier record unchanged"));
+    waitForArrival();
     expectResult(Record.police && Record.school == 1 && Record.visits == 1,
                  TEXT("repeat campus incident goes to police"));
     VerificationSlots.Reset();
@@ -123,20 +173,12 @@
     expectResult(Action.find(nl::castId(nl::Role::Guard, 2)) != nullptr, TEXT("officer rig registered"));
     Sim->skytime = 1438.0;
     WorldTime = (1438.0 - 992.0) * 10.0;
-    for (int j = 0; j < 54 && !Record.pending(); j++)
-        tickContact(!j, true);
+    startIncident();
+    waitForArrival();
     expectResult(Record.police && Record.visits == 1 && Record.whom == nl::Role::Guard &&
-                     Record.stage == Stage::Stopped,
-                 TEXT("visible officer unobstructed by own world capsule"));
-    for (int t = 0; t < 595 && Response.last() && !Response.last()->here(); ++t)
-        rest(1);
-    show();
-    UpdateCamera(0.016);
-    expectResult(Response.last() && Response.last()->here() && Response.last()->age <= 10.0 &&
-                     Response.last()->police == Record.police && Record.stage == Stage::Stopped &&
-                     Scene.Responders.Num() == 6 && Scene.Responders[Record.police ? 3 : 0].Root->IsVisible() &&
-                     (Response.last()->site.p - Response.last()->officer.p).len() < 2.65,
-                 TEXT("on-site response precedes office transition"));
+                     Record.stage == Stage::Stopped && Response.current() && Response.current()->here() &&
+                     Scene.Responder.Root && Scene.Responder.Root->IsVisible(),
+                 TEXT("visible officer catches player before station visit"));
     rest(117);
     show();
     UpdateCamera(0.016);
@@ -153,6 +195,7 @@
     expectResult(std::abs(Sim->skytime - std::fmod(beforePolice + 40.0, 1440.0)) < 0.001 && LateForPhoto(),
                  TEXT("40 minute delay carries past midnight"));
     expectResult((sceneBefore.p - Sim->player.p).len() < 0.001, TEXT("original scene after police form"));
+    UE_LOG(LogTemp, Display, TEXT("N219 VERIFY pursuit dispatch=15 escape=100 contact save resume"));
     Start(false);
     EnableFreedom();
     FreeAction(nl::ui::Sparring);

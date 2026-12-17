@@ -173,11 +173,11 @@ struct Action {
 
     void stop();
     void before(const Run& run, const TeachingPlan& plan, double dt, const ActionInput& input, Commands& cmd);
-    void after(Run& run, TeachingPlan& plan, Conduct& record, double dt);
+    void after(Run& run, TeachingPlan& plan, double dt);
 
 private:
     void swing(int index, double look, const Run& run, const TeachingPlan& plan);
-    void touch(Run& run, const TeachingPlan& plan, Conduct& record);
+    void touch(const Run& run, const TeachingPlan& plan);
     void feedbackFor(Result what, double time = 0.705);
 };
 } // namespace nl

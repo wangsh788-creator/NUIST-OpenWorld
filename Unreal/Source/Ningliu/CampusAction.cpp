@@ -309,7 +309,7 @@ void Action::feedbackFor(Result what, double time) {
     tint = time;
 }
 
-void Action::touch(Run& run, const TeachingPlan& plan, Conduct& record) {
+void Action::touch(const Run& run, const TeachingPlan& plan) {
     const auto* other = nearest(run, plan, bearing, reach);
     if (!other || (lock && lock != other->key())) {
         feedbackFor(Result::Empty, 0.364);
@@ -349,9 +349,6 @@ void Action::touch(Run& run, const TeachingPlan& plan, Conduct& record) {
     glance = 0.164;
     landed = id;
     impactCue = true;
-    const bool campus =
-        plan.active() || other->role == Role::Friend || run.city->inCampusAt(other->at.p, other->at.h);
-    record.begin(other->role, campus, run.skytime, run.unrestricted);
 }
 
 void Action::before(const Run& run, const TeachingPlan& plan, double dt, const ActionInput& input,
@@ -457,7 +454,7 @@ void Action::before(const Run& run, const TeachingPlan& plan, double dt, const A
     }
 }
 
-void Action::after(Run& run, TeachingPlan& plan, Conduct& record, double dt) {
+void Action::after(Run& run, TeachingPlan& plan, double dt) {
     auto down = [dt](double& t) {
         t = std::max(0.0, t - dt);
     };
@@ -518,7 +515,7 @@ void Action::after(Run& run, TeachingPlan& plan, Conduct& record, double dt) {
     if (!scored && elapsed >= hitTime()) {
         scored = true;
         if (run.driving < 0 && run.onFloor && !run.inWater)
-            touch(run, plan, record);
+            touch(run, plan);
     }
     if (elapsed >= span()) {
         strike = 0;

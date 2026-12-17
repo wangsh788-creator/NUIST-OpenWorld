@@ -167,7 +167,8 @@ struct FNLScene {
     void AnimateAccess(const nl::Run& Sim, nl::Pose Focus, double Time, bool ShowGuards, int Inspection,
                        int Timing);
     TArray<FNLFareLane> FareLanes;
-    TArray<FNLRig> Officers, Responders;
+    TArray<FNLRig> Officers;
+    FNLRig Responder;
     TArray<int> OfficerIds;
     void Sky();
     void Light(const nl::Pose& Focus, double Time, double Rain, double Seconds, bool bCar = false,

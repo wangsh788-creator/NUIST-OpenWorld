@@ -8,7 +8,7 @@ if errorlevel 1 exit /b 1
 set "src=Unreal\Source\Ningliu"
 set "obj=.work\action-tests"
 if not exist "%obj%" mkdir "%obj%"
-cl /nologo /O2 /MT /EHsc /std:c++20 /utf-8 /W4 /WX /I%src% /Fo%obj%\ /Fe%obj%\action.exe tools\test_action.cpp %src%\CampusAction.cpp %src%\City.cpp %src%\Movement.cpp %src%\TeachingPlan.cpp
+cl /nologo /O2 /MT /EHsc /std:c++20 /utf-8 /W4 /WX /I%src% /Fo%obj%\ /Fe%obj%\action.exe tools\test_action.cpp %src%\CampusAction.cpp %src%\CampusResponse.cpp %src%\City.cpp %src%\Movement.cpp %src%\TeachingPlan.cpp
 if errorlevel 1 exit /b 1
 %obj%\action.exe
 exit /b %errorlevel%

@@ -96,7 +96,7 @@ if (Shot.StartsWith(TEXT("holdwarn")) || Shot.StartsWith(TEXT("strike")) ||
     Shot.StartsWith(TEXT("teacherdesk")) || Shot.StartsWith(TEXT("teachernote")) ||
     Shot.StartsWith(TEXT("policedesk")) || Shot.StartsWith(TEXT("policenote")) ||
     Shot.StartsWith(TEXT("policearrive")) || Shot.StartsWith(TEXT("conduct")) ||
-    Shot.StartsWith(TEXT("stopped"))) {
+    Shot.StartsWith(TEXT("stopped")) || Shot.StartsWith(TEXT("pursuit"))) {
     const bool police = Shot.StartsWith(TEXT("police")) || Shot == TEXT("conduct");
     const bool free = Shot.StartsWith(TEXT("strike"));
     if (free)
@@ -110,29 +110,45 @@ if (Shot.StartsWith(TEXT("holdwarn")) || Shot.StartsWith(TEXT("strike")) ||
     Person.Gender = Shot.Contains(TEXT("girl")) || Shot.StartsWith(TEXT("teacher")) ? 1 : 0;
     ApplyLook();
     Sim->skytime = 999.7333;
-    int end = Shot.Contains(TEXT("warn"))                                        ? 28
-              : Shot.Contains(TEXT("arrive")) || Shot.Contains(TEXT("approach")) ? 607
-              : Shot.Contains(TEXT("stopped"))                                   ? 79
-              : Shot.Contains(TEXT("stumble"))                                   ? 92
-              : free                                                             ? 15
-                                                                                 : 608;
+    const bool pursuit = Shot.StartsWith(TEXT("pursuit"));
+    const bool approaching = Shot.Contains(TEXT("approach")) || (free && Shot.Contains(TEXT("arrive")));
+    const bool office = Shot.StartsWith(TEXT("teacher")) || Shot.StartsWith(TEXT("policedesk")) ||
+                        Shot.StartsWith(TEXT("policenote")) || Shot == TEXT("conduct");
+    const int end = Shot.Contains(TEXT("warn"))      ? 28
+                    : Shot == TEXT("stopped")        ? 79
+                    : Shot.Contains(TEXT("stumble")) ? 92
+                    : free && !approaching           ? 15
+                                                     : 1150;
     for (int i = 0; i < end; ++i) {
-        UpdateVisuals(1.0 / 60.0);
-        bool click = i == 0 || i == 18 || i == 43;
-        if (!free)
-            click = i == 0;
+        if (!Response.current() || i % 20 == 0)
+            UpdateVisuals(1.0 / 60.0);
+        const bool click = i == 0 || (free && (i == 18 || i == 43));
         Gesture = {click, !free || click, false, ViewYaw};
-        AdvanceGameplay(1.0 / 60.0, {});
-        auto* response = Response.last();
-        if (response && Shot.Contains(TEXT("arrive")) && response->age >= response->duration + 0.31)
+        nl::Commands input;
+        if (pursuit && i >= 200 && i < 294) {
+            input.throttle = 1.0;
+            input.sprint = true;
+            input.view = nl::halfTurn;
+        }
+        AdvanceGameplay(1.0 / 60.0, input);
+        const auto* response = Response.current();
+        if (response && approaching && response->remaining() <= 1.55)
             break;
-        if (response && Shot.Contains(TEXT("approach")) && response->age >= 0.76 * response->duration)
+        if (pursuit && response && response->here()) {
+            for (int j = 0; j < 18; ++j)
+                AdvanceGameplay(1.0 / 60.0, {});
+            if (Shot.Contains(TEXT("escape"))) {
+                SendTo({-1170.5, 464.5}, 0.0, 0.05);
+                AdvanceGameplay(1.0 / 60, {});
+            }
+            break;
+        }
+        if (Shot.Contains(TEXT("arrive")) && Record.pending() && Record.elapsed >= 0.31)
             break;
         if (Record.inside())
             break;
     }
-    if (!free && end == 608 && !Shot.Contains(TEXT("arrive")) && !Shot.Contains(TEXT("approach")) &&
-        !Record.inside())
+    if (office && !Record.inside())
         UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD incident %s"), *Shot);
     if (Record.inside() && (Shot.Contains(TEXT("note")) || Shot == TEXT("conduct"))) {
         MeetInput(true, 0.016);
@@ -153,8 +169,11 @@ if (Shot.StartsWith(TEXT("holdwarn")) || Shot.StartsWith(TEXT("strike")) ||
         ViewPitch = -0.061;
         Zoom = 0.7;
     }
+    // 快进完整的出警过程后，截取本镜头的天空，等待旧地点的后台绘制结束。
+    Scene.Climate.SnapNext = true;
     bViewSet = false;
-    ToastTime = 0.0;
+    if (!Shot.Contains(TEXT("escape")))
+        ToastTime = 0.0;
     return;
 }
 if (Shot.StartsWith(TEXT("aerial"))) {
