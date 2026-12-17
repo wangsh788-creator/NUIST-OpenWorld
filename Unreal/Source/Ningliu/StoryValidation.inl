@@ -108,6 +108,27 @@
         }
         expectResult(checkedBanks==5,TEXT("checked five v0.9 bridge points"));
     }
+    {
+        // A v1.2.0 player standing on the future shop floor. Simulate the
+        // old schema in memory without loading or writing the real journey.
+        SetTestShot(TEXT("gate"));
+        TSharedPtr<FJsonObject> data;
+        if(expectResult(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(SaveText()),data)&&
+                        data.IsValid()&&data->HasField(TEXT("mingdeShopRevision")),TEXT("shop revision in checkpoint"))){
+            data->RemoveField(TEXT("mingdeShopRevision"));
+            data->SetNumberField(TEXT("grounded"),1.);
+            auto position=data->GetObjectField(TEXT("player"));
+            const nl::V site{-1869.65,202.25};
+            position->SetNumberField(TEXT("x"),site.x);position->SetNumberField(TEXT("z"),site.z);
+            position->SetNumberField(TEXT("height"),.055);position->SetNumberField(TEXT("bearing"),-.125);
+            FString archive;
+            const bool restored=FJsonSerializer::Serialize(data,TJsonWriterFactory<>::Create(&archive))&&LoadText(archive);
+            const auto foot=Sim->player;
+            expectResult(restored&&Sim->onFloor&&!Sim->inWater&&!City.blocked(foot.p,foot.h,.286,1.73)&&
+                         (foot.p-site).len()<8.&&std::abs(foot.ang+.125)<.001,TEXT("shop clears old checkpoint"));
+            expectResult(LoadText(SaveText())&&(Sim->player.p-foot.p).len()<.001,TEXT("shop checkpoint stable"));
+        }
+    }
     for(int branch:{0,1}){
         SetTestShot(TEXT("issueletter"));
         Act(1705);

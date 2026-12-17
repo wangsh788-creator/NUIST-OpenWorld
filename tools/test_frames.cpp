@@ -65,7 +65,11 @@ int main(int argc,char** argv){
     }
     check(city.blocked({-1850.,245.},.055,.281,1.7),"pool");
     check(city.blocked({-1850.,245.},.55,.281,1.7),"bronze sculpture");
-    check(city.blocked({-1860.68,229.71},.055,.281,1.7),"shop");
+    const V oldShop{-1860.68,229.71}, shop{-1869.65,202.25};
+    check(!city.blocked(oldShop,.055,.34,1.8),"former shop footprint is walkable");
+    check(city.blocked(shop,.055,.281,1.7),"shop east of Mingde");
+    check(city.blocked(shop+right(-.125)*5.82-front(-.125)*2.93,.055,.281,1.7),"umbrella table");
+    check(!city.blocked(shop-front(-.125)*6.,.055,.34,1.8),"shop front");
     const V lane[]={{-1854.8,221.7},{-1854.4,224.2},{-1851.8,227.2},{-1849.,235.5},{-1849.5,241.5}};
     V a=lane[0];
     for(const V b:lane){

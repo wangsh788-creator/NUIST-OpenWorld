@@ -19,7 +19,13 @@ if(bTest&&Shot.StartsWith(TEXT("walk12"))){
         {"塔与斑马线",{-2017.21,109.94},{-2106.521,122.135},1.70,20.62,66.,948,false},
         {"路旁阳台",{-2077.397938,282.052219},{-2072.921294,301.544773},1.70,3.76851,43.,979,false},
         {"沁园转角",{-2074.372512,304.745473},{-2061.261558,319.848549},1.70,10.22316,81.,979,false},
-        {"斜坡护栏",{-2074.00811,314.299719},{-2091.742322,305.053221},1.70,2.53625,83.,979,false}
+        {"斜坡护栏",{-2074.00811,314.299719},{-2091.742322,305.053221},1.70,2.53625,83.,979,false},
+        {"明德楼东侧小屋",{-1857.45,213.32},{-1868.78,204.29},1.70,2.47,69.,946,false},
+        {"南气园朝西",{-1847.56,200.24},{-1869.65,202.25},2.195,3.66,73.,510,false,true},
+        {"往昔园过街",{-1875.60,226.2},{-1869.25,205.42},1.70,3.46,60.,939,false},
+        {"往昔园旧址",{-1860.68,229.71},{-1850.,245.},1.70,1.66,85.,962,false},
+        {"明德楼门前向东",{-1897.2,225.4},{-1883.30,211.32},1.70,3.90,81.,845,false},
+        {"明德楼沿街",{-1876.5,217.52},{-1869.20,205.43},1.70,2.42,67.,917,false}
     };
     const int id=FCString::Atoi(*Shot.Mid(6))-1;
     if(id<0||id>=int(UE_ARRAY_COUNT(survey))){UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD survey %d"),id);return;}
@@ -31,6 +37,23 @@ if(bTest&&Shot.StartsWith(TEXT("walk12"))){
     Sim->skytime=view.minute;WeatherMode=1;Weather=TargetWeather=0.;
     Scene.Climate.Movement.last=-1.;PhotoFov=view.lens;ToastTime=0.;
     PhotoProblem.Reset();Open(ENLPage::Photo);BeginPortrait(false);
+    if(Shot.Contains(TEXT("quiet")))TogglePhotoStreet();
+    const bool testDoor=Shot.EndsWith(TEXT("door"));
+    if(testDoor||Shot.EndsWith(TEXT("map"))){
+        FinishPhoto(EPhotoFinish::Cancel);Open(ENLPage::Map);
+        MapCenter={-1880.,218.};MapSize=225.;MapCursor={-1868.90,208.20};
+        Act(31);ToastTime=0.;
+        if(!Pin.IsSet||Pin.Label!=TEXT("德克士")||City.blocked(Pin.Location,.055,.34,1.8))
+            UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD Mingde shop pin"));
+        if(testDoor){
+            const nl::V destination=Pin.Location;
+            Act(23);ToastTime=0.;
+            const auto foot=Sim->focus();
+            if(Pin.IsSet||Page!=ENLPage::Play||(foot.p-destination).len()>.3||City.blocked(foot.p,foot.h,.34,1.8))
+                UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD Mingde shop arrival"));
+            return;
+        }
+    }
     if((Sim->focus().p-view.from).len()>.4||std::abs(Sim->focus().h+1.65-view.eye)>.08)
         UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD ground survey %d %.3f %.3f %.3f"),id+1,Sim->focus().p.x,Sim->focus().p.z,Sim->focus().h);
     return;

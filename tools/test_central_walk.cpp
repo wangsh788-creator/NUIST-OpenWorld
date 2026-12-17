@@ -2,6 +2,7 @@
 // Link with City.cpp, Movement.cpp and Pathfinder.cpp, like test_lotus_walk.cpp.
 #include "CampusFrames.h"
 #include "Pathfinder.h"
+#include "MingdeReturn.h"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -234,6 +235,64 @@ void landmarks(const City& city,const Pathfinder& nav){
     expect(seen==10,{},"landmark viewpoints not all present");
 }
 
+void mingdeShop(const City& city,const Pathfinder& nav){
+    const V former{-1860.68,229.71},entry=label(city,"德克士",{-1868.902,208.203});
+    const V yard{-1906.,193.27},landing{-1857.69,206.794},garden{-1849.5,241.5};
+    const V shop{-1869.65,202.25};
+    const auto at=[&](double x,double v){return shop+right(-.125)*x-front(-.125)*v;};
+    for(double sign:{-1.,1.})
+        expect(city.blocked(at(sign*3.13,3.55),grade,.22,1.76),entry,"planter missing");
+    expect(std::abs(city.footing(at(0.,3.8),grade,.43).h-.144)<.003,entry,"shop lower step");
+    expect(std::abs(city.footing(at(0.,3.45),grade,.43).h-.229)<.003,entry,"shop threshold");
+    roundTrip(city,{yard,{-1895.405,193.15},{-1889.75,192.439},{-1880.361,198.657},
+                    {-1879.003,209.472},entry,at(0.,3.80),at(0.,3.45)});
+    roundTrip(city,{entry,landing,{-1855.70,216.10},{-1854.8,221.7},{-1854.4,224.2},
+                    {-1851.8,227.2},{-1849.,235.5},garden});
+    roundTrip(city,{{-1869.,231.1},former,{-1856.,231.5},{-1852.,236.8},garden});
+    // Restore only a character or a parked / occupied vehicle that
+    // intersects new scenery, then verify a second load leaves it alone.
+    for(V p:{shop,at(0.,-7.1),at(3.13,3.55),at(5.82,2.93),V{-1867.6,190.2},entry,former}){
+        Run sim(city);
+        sim.place(p,-.125,grade);
+        const bool blocked=city.blocked(p,grade,.286,1.73);
+        restoreMingdeStreet(sim,true);
+        const Pose safe=sim.player;
+        expect(!city.blocked(safe.p,safe.h,.286,1.73)&&!sim.inWater&&sim.onFloor,p,"stranded old save");
+        expect((safe.p-p).len()<(blocked?8.:.001)&&std::abs(safe.ang+.125)<.001,p,"old save moved too far");
+        restoreMingdeStreet(sim,true);
+        expect((sim.player.p-safe.p).len()<.001,p,"repeat save moved player");
+    }
+    for(int id:{0,1,2})for(bool riding:{false,true}){
+        Run sim(city);
+        sim.place(entry,-.125,grade);
+        auto& car=sim.cars[id];
+        car.pose=car.home={shop,grade,-.125};car.speed=4.;
+        sim.driving=riding?id:-1;
+        const auto other=sim.cars[4].pose;
+        restoreMingdeStreet(sim,true);
+        const Pose near=car.pose;
+        expect((near.p-shop).len()>3.&&(near.p-shop).len()<28.,shop,"vehicle inside shop or too far away");
+        expect((car.home.p-near.p).len()<.001&&car.speed==0.,near.p,"invalid vehicle recovery point");
+        expect(sim.driving==(riding?id:-1)&&(sim.cars[4].pose.p-other.p).len()<.001,near.p,"vehicle selection");
+        restoreMingdeStreet(sim,true);
+        expect((car.pose.p-near.p).len()<.001,near.p,"repeat save moved vehicle");
+    }
+    // The local paths must connect to the rest of campus in both directions.
+    for(V marker:{entry,label(city,"明德楼",{-1917.,189.})}){
+        navigate(city,nav,metro,marker,1250.);
+        navigate(city,nav,marker,metro,1250.);
+    }
+    for(const auto stop:{yard,landing,garden,former}){
+        const double limit=(stop-entry).len()*1.65+9.;
+        const auto path=navigate(city,nav,stop,entry,limit);
+        const auto back=navigate(city,nav,entry,stop,limit);
+        walk(city,path,60,true);
+        walk(city,back,30,false);
+        std::cout<<"To shop from "<<stop.x<<", "<<stop.z<<": "
+                 <<Pathfinder::length(path)<<" m, return "<<Pathfinder::length(back)<<" m\n";
+    }
+}
+
 void pondWalk(const City& city,const Pathfinder& nav){
     const V lobby=label(city,"长望楼",hall.at(25.70,-5.2));
     const V door=hall.at(25.70,-17.94);
@@ -299,6 +358,7 @@ int main(int argc,char** argv){
     stairs(city,nav);
     garden(city);
     landmarks(city,nav);
+    mingdeShop(city,nav);
     pondWalk(city,nav);
     std::cout<<"Central campus: "<<queries<<" navigation queries, "<<walks<<" continuous walks, "
              <<checks<<" checks, "<<errors<<" failures\n";

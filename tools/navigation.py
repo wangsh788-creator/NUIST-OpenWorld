@@ -113,7 +113,7 @@ def bake(directory=root/'Play/assets'):
     for p,h in d['steps']:pts(p);fl(h)
     floors=t.get('floors',[])+d.get('siteFloors',[]);num(len(floors))
     for v in floors:fl(*v)
-    roads=d['roads']+oufang_walks(d)+d.get('lotusPaths',[])+changwang_walks(d)
+    roads=d['roads']+oufang_walks(d)+d.get('lotusPaths',[])+changwang_walks(d)+d.get('shopPaths',[])
     num(len(roads))
     for w,n,typ,p,i in roads:
         pts(p);fl(w);text(n);text(typ);text(i)

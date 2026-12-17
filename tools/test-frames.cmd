@@ -17,6 +17,8 @@ set "obj=.work\frames-tests"
 if not exist "%obj%" mkdir "%obj%"
 set "PYTHONUTF8=1"
 set "PYTHONPATH=%CD%\.work\py;%CD%\tools"
+python -B tools\check_mingde_shop.py
+if errorlevel 1 exit /b 1
 python -B tools\check_oufang.py
 if errorlevel 1 exit /b 1
 python -B tools\check_wenzheng_tower.py

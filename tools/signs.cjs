@@ -47,6 +47,9 @@ const root=path.join(__dirname,'..'),{chromium}=require(path.join(root,'.work','
           g.fillStyle='#78c437';g.beginPath();g.roundRect(18,18,89,92,22);g.fill();
           g.save();g.translate(51,1);title(main,72,64,'"Microsoft YaHei UI","Microsoft YaHei"','#f2f8f1');g.restore();
           g.fillStyle='#ffffff';g.font='bold 71px Arial';g.fillText('D',62,69);
+        }else if(main==='luckin coffee'){
+          title(main,59,47,'Arial','#f5f4ee');
+          title('瑞 幸 咖 啡',26,99,'"Microsoft YaHei UI","Microsoft YaHei"','#e1e4df');
         }else{
           title(main,53,48,'"Microsoft YaHei UI","Microsoft YaHei"','#e5f2ec');
           title('0 糖   0 脂   0 卡',24,98,'"Microsoft YaHei"','#c5d6cb');

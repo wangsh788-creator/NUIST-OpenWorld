@@ -73,6 +73,7 @@ def campus():
     qinyuan_lane.bake(m,D,dr,detail_slots)
     wenzheng_lawn.bake(m,D,dr)
     wenzheng_tower.bake(m,D,dr)
+    wangxi.shop_planters(m,D,dr)
     if any(slot is None for slot in D['facadeSolids']):
         raise ValueError('A replacement facade is missing a contact surface')
     po('南气园',-1840.815,199.948,'spot',-.125)
@@ -83,6 +84,8 @@ def campus():
     po('藕舫园',-1979.09826,124.75231,'spot',-1.74279)
     po('文园社区',-3045.08,301.04,'spot',1.04666)
     po('范仲淹像',*wenzheng_lawn.plan(0,wenzheng_lawn.PEDESTAL+3.25),'spot',-wenzheng_lawn.A)
+    # Keep the label on the pavement facing the doors, not inside the shop.
+    po('德克士',*wangxi.shop_entry(),'spot',wangxi.YAW)
     m.save(assets/'terrain.bin',share_static_vertices=True)
     terrain_source.export(assets/'terrain.bin')
     assets.joinpath('campus.json').write_text(json.dumps(D,ensure_ascii=False,separators=(',',':')),encoding='utf8')

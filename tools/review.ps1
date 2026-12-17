@@ -30,8 +30,8 @@ if($Suite -eq 'Frames'){
  $central=(1..12 | ForEach-Object {"frame13$_-clean"}) -join ','
  $interiors='study0room-clean,study1room-clean,study2room-clean,study3room-clean,study4room-clean,study5room-clean,lib05aislefp-clean,oufanghall-clean,studyguide,oufang201-clean,oufang205-clean,oufang305-clean,oufang705-clean,oufangprism-clean,oufangpendulum-clean,oufangwalk-clean,oufangmap,oufanghall,oufang305map,lesson60,lesson61right,lesson62right,lesson62summaryperfect'
  $lab='changwanghall-clean,changwanghalltower-clean,changwanghalldoor-clean,changwang202rack-clean,changwang201-clean,changwang202-clean,changwang203-clean,changwang204-clean,changwang206-clean,changwang202seat,changwang202avgdim-clean,changwangmap,lesson70,lesson71,lesson71right,lesson72,lesson72right,lesson72rightshift,lesson72summaryperfect'
- $walk=(1..18 | ForEach-Object {"walk12$_-clean"}) -join ','
- $shots="frame11roam,frame11menu,$views,frame12menu,$newViews,frame13menu,$central,$interiors,$lab,$walk,frame138,frame138quiet-clean,frame136quiet-clean,frame113map,frame114map,frame116map,frame118map,frame1112map,frame121map,frame125map,frame127map,frame129map,frame117,shutter,memories"
+ $walk=(1..24 | ForEach-Object {"walk12$_-clean"}) -join ','
+ $shots="frame11roam,frame11menu,$views,frame12menu,$newViews,frame13menu,$central,$interiors,$lab,$walk,walk1221map,walk1221quiet-clean,walk1219door,frame117quiet-clean,frame138,frame138quiet-clean,frame136quiet-clean,frame113map,frame114map,frame116map,frame118map,frame1112map,frame121map,frame125map,frame127map,frame129map,frame117,shutter,memories"
 }
 if($Suite -eq 'Full'){
  $x=1600;$y=900

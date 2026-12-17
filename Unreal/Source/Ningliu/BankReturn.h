@@ -38,9 +38,10 @@ inline bool bankReturn(const City& city,Pose& pose){
     return false;
 }
 
-// Clear a newly introduced rail without moving other parked vehicles.
-// Test the chassis and wheel track separately. Prefer the saved heading.
-inline bool bankVehicle(Run& sim,int id){
+// Move only vehicles intersecting changed scenery. Check both the
+// chassis and wheel track and prefer the saved heading.
+template<class Contact>
+inline bool relocateVehicle(Run& sim,int id,Contact changed){
     if(!sim.city||id<0||id>=int(sim.cars.size()))return false;
     auto& car=sim.cars[id];
     const auto start=car.pose;
@@ -50,7 +51,7 @@ inline bool bankVehicle(Run& sim,int id){
     bool overlaps=false;
     for(double k:{0.,1.,-1.,.5,-.5}){
         const auto at=start.p+front(start.ang)*(half*k);
-        if(city.blocked(at,start.h,radius,car.height())&&newRailContact(city,at,radius+.008)){
+        if(city.blocked(at,start.h,radius,car.height())&&changed(city,at,radius+.008)){
             overlaps=true;break;
         }
     }
@@ -95,5 +96,8 @@ inline bool bankVehicle(Run& sim,int id){
         }
     }
     return false;
+}
+inline bool bankVehicle(Run& sim,int id){
+    return relocateVehicle(sim,id,newRailContact);
 }
 } // namespace nl

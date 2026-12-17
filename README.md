@@ -19,9 +19,19 @@
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 查看室内导览，K 找电动车。地图从默认比例放大三档后能直接点宿舍楼名，导航到入口。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
 
+## v1.2.1 · 明德楼东侧的红星小屋
+
+[**下载 Windows v1.2.1**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.2.1/Ningliu219-v1.2.1-Win64.zip)　·　[新旧位置对照](docs/MingdeShop.svg)　·　[核对依据](docs/Facades.md)　·　[校方明德楼全景](https://map.nuist.edu.cn/qj/nxd34/index.html)
+
+站在主路上，面对明德楼正门往右看。沿着南翼走到外楼梯旁，就能看到德克士小屋的红星和两把蓝伞。这里在尚贤楼东北侧，过斑马线就到往昔园。旧址已恢复为步道。
+
+自由漫游中按 **M**，放大明德楼东侧，点「德克士」标记店门，再按 **Enter** 直接到门外。也可以从南气园沿主路向西走。小屋目前开放外部区域。
+
+![明德楼东侧实机画面，白墙红星、三段店招和路边的蓝伞](Review/EastCampus/mingde-shop.webp)
+
 ## v1.2.0 · 从文达桥到藕舫园
 
-[**下载 Windows 版**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.2.0/Ningliu219-v1.2.0-Win64.zip)　·　[看实机图，沿路找门](docs/EastCampus.md)　·　[课堂玩法](docs/Lessons.md)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v1.2.0)
+[下载 Windows v1.2.0](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.2.0/Ningliu219-v1.2.0-Win64.zip)　·　[看实机图，沿路找门](docs/EastCampus.md)　·　[课堂玩法](docs/Lessons.md)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v1.2.0)
 
 **从长望楼开始走一趟。** 按 **F5 → Q → P**，用 Tab 翻到「中苑与西苑」，按 **6** 看正门。按 Esc 放下相机，穿过门廊，在《师说》石碑前按 F。沿任一侧楼梯上二楼，从信息中心进门，向左找 202。选空位按 F 坐下，按 O 把七个时刻的气温连成曲线。
 

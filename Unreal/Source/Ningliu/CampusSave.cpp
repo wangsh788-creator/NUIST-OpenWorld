@@ -1,5 +1,6 @@
 #include "NingliuMode.h"
 #include "BankReturn.h"
+#include "MingdeReturn.h"
 #include "JourneyBag.inl"
 #include "JourneyLearning.inl"
 #include "JourneyContacts.inl"
@@ -48,6 +49,7 @@ FString ANingliuMode::SaveText() const{
     auto Root=MakeShared<FJsonObject>();
     auto Num=[&](const TCHAR* Key,double Value){Root->SetNumberField(Key,Value);};
     Num(TEXT("waterfrontRevision"),1);
+    Num(TEXT("mingdeShopRevision"),1);
     Num(TEXT("version"),3);Root->SetStringField(TEXT("name"),Person.Name);
     if(!bSandbox&&!nl::break_save::Write(*Root,Damage))return {};
     if(!bSandbox&&Track.best>0.)Num(TEXT("ovalPB"),Track.best);
@@ -348,6 +350,8 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
     if(Num(TEXT("waterfrontRevision"))<1.){
         for(int j=0;j<int(Sim->cars.size());++j)nl::bankVehicle(*Sim,j);
     }
+    if(Num(TEXT("mingdeShopRevision"))<1.)
+        nl::restoreMingdeStreet(*Sim,!School.active()&&ride==0.);
     bool movedBus=Sim->normalizeShuttles();
     const int movedBikes=Bikes.normalizeCampus(*Sim);
     Sim->duty=nl::clamp(Num(TEXT("watchClock")),0.,86400.);

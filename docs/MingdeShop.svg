@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="940" viewBox="0 0 1120 940" role="img" aria-labelledby="title note" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif">
+<title id="title">明德楼东侧的小屋 · v1.2.1 游戏位置与校园道路对照</title>
+<desc id="note">上北下南。小屋在明德楼东侧、尚贤楼东北侧，正门朝南，过街可到往昔园。楼和道路来自 OpenStreetMap，店址依据南信大全景和航拍估算。</desc>
+
+<rect x="0" y="0" width="1120" height="940" rx="0" fill="#fff" />
+<g stroke-linecap="round" stroke-linejoin="round">
+<rect x="0" y="85" width="1120" height="790" rx="0" fill="#e8f1e7" />
+<path d="M612.7,591.5 617,628.9 613.1,632.4 586.4,636.2 589.9,664.4 655.6,656.7 662.4,679.2 680.5,696.6 680.9,714.4 694.2,771.3 698.2,778.6 750.1,822.6 762.2,824 771.8,816.4 773.7,807.3 770.3,798.7 723.8,757.3 712.6,709.6 712.8,696.3 729.5,677.5 733.7,676.9 753.1,683.5 789.5,715.9 804.9,791.2 813.4,798.3 824.5,794.9 827.9,785.2 811.4,703.8 765.3,662.3 732.5,650.8 726.2,638.3 715.6,627.9 715.8,595 698.3,543 682.6,523 680.2,512.7 650.1,516.5 653.8,535.4 670.7,556.2 670.1,564.9 666.2,565.7 628.6,551.3 577,559.5 580,583.9 625.1,576.3 637.1,581.6 635,587.9 612.7,591.5Z" fill="#f9f4e6" />
+<path d="M531.2,337.9 535.4,371.5 514.8,374.1 512.9,363 509.1,358.5 449.8,319.2 442.7,317.5 406.9,322 409.5,342.8 441.4,338.8 493.5,373.3 501.5,436.9 508,448.9 638.2,432.8 631.6,380.4 617.1,382.2 614.5,361.5 600.9,363.3 596.7,329.6 531.2,337.9Z" fill="#f9f4e6" />
+<circle cx="-4.9" cy="521.8" r="9.0" fill="#b1d5bd" opacity=".65"/>
+<circle cx="18.9" cy="642.4" r="9.0" fill="#b1d5bd" opacity=".65"/>
+<circle cx="51.3" cy="516.9" r="9.0" fill="#b1d5bd" opacity=".65"/>
+<circle cx="74.7" cy="635.0" r="8.2" fill="#b1d5bd" opacity=".65"/>
+<circle cx="106.7" cy="497.3" r="8.2" fill="#b1d5bd" opacity=".65"/>
+<circle cx="127.9" cy="624.5" r="8.3" fill="#b1d5bd" opacity=".65"/>
+<circle cx="148.0" cy="618.1" r="6.4" fill="#b1d5bd" opacity=".65"/>
+<circle cx="183.5" cy="617.0" r="9.0" fill="#b1d5bd" opacity=".65"/>
+<circle cx="238.3" cy="604.1" r="8.0" fill="#b1d5bd" opacity=".65"/>
+<circle cx="293.3" cy="592.9" r="8.7" fill="#b1d5bd" opacity=".65"/>
+<circle cx="349.1" cy="586.0" r="8.7" fill="#b1d5bd" opacity=".65"/>
+<circle cx="369.4" cy="581.1" r="6.4" fill="#b1d5bd" opacity=".65"/>
+<circle cx="405.3" cy="582.1" r="8.8" fill="#b1d5bd" opacity=".65"/>
+<circle cx="460.7" cy="446.2" r="6.1" fill="#b1d5bd" opacity=".65"/>
+<circle cx="459.7" cy="567.2" r="8.7" fill="#b1d5bd" opacity=".65"/>
+<circle cx="480.1" cy="562.7" r="6.4" fill="#b1d5bd" opacity=".65"/>
+<circle cx="497.4" cy="325.8" r="6.3" fill="#b1d5bd" opacity=".65"/>
+<circle cx="528.4" cy="304.3" r="8.8" fill="#b1d5bd" opacity=".65"/>
+<circle cx="584.0" cy="313.8" r="8.0" fill="#b1d5bd" opacity=".65"/>
+<circle cx="755.9" cy="715.7" r="8.5" fill="#b1d5bd" opacity=".65"/>
+<circle cx="42.2" cy="869.6" r="8.8" fill="#b1d5bd" opacity=".65"/>
+<circle cx="98.1" cy="862.7" r="8.0" fill="#b1d5bd" opacity=".65"/>
+<circle cx="432.0" cy="806.4" r="8.7" fill="#b1d5bd" opacity=".65"/>
+<circle cx="452.3" cy="801.3" r="6.3" fill="#b1d5bd" opacity=".65"/>
+<circle cx="631.8" cy="797.4" r="8.7" fill="#b1d5bd" opacity=".65"/>
+<circle cx="530.2" cy="753.3" r="8.2" fill="#b1d5bd" opacity=".65"/>
+<circle cx="625.3" cy="741.6" r="8.3" fill="#b1d5bd" opacity=".65"/>
+<circle cx="525.7" cy="697.3" r="8.3" fill="#b1d5bd" opacity=".65"/>
+<circle cx="617.3" cy="686.1" r="8.8" fill="#b1d5bd" opacity=".65"/>
+<circle cx="513.7" cy="642.3" r="8.5" fill="#b1d5bd" opacity=".65"/>
+<circle cx="604.3" cy="667.7" r="8.7" fill="#b1d5bd" opacity=".65"/>
+<circle cx="640.0" cy="854.5" r="8.2" fill="#b1d5bd" opacity=".65"/>
+<circle cx="638.4" cy="875.7" r="6.4" fill="#b1d5bd" opacity=".65"/>
+<circle cx="440.7" cy="107.3" r="8.7" fill="#b1d5bd" opacity=".65"/>
+<circle cx="159.7" cy="679.7" r="8.5" fill="#b1d5bd" opacity=".65"/>
+<circle cx="248.8" cy="143.5" r="9.9" fill="#b1d5bd" opacity=".65"/>
+<circle cx="585.0" cy="161.1" r="7.2" fill="#b1d5bd" opacity=".65"/>
+<circle cx="726.5" cy="693.4" r="7.2" fill="#b1d5bd" opacity=".65"/>
+<circle cx="932.1" cy="739.8" r="9.3" fill="#b1d5bd" opacity=".65"/>
+<circle cx="202.9" cy="692.7" r="9.1" fill="#b1d5bd" opacity=".65"/>
+<circle cx="779.9" cy="639.3" r="8.2" fill="#b1d5bd" opacity=".65"/>
+<circle cx="101.8" cy="522.8" r="8.3" fill="#b1d5bd" opacity=".65"/>
+<circle cx="151.0" cy="514.6" r="8.3" fill="#b1d5bd" opacity=".65"/>
+<circle cx="222.1" cy="502.7" r="8.3" fill="#b1d5bd" opacity=".65"/>
+<circle cx="445.4" cy="465.4" r="8.3" fill="#b1d5bd" opacity=".65"/>
+<path d="M-188.5,1587.2 -233.3,1261.1 -270.2,987.4 -107.9,957.6 179.5,893.7 420.9,853.1 585.5,823.6 544.7,492" fill="none" stroke="#cedbd9" stroke-width="51" />
+<path d="M-1853.5,856.6 -1539,796.9 -928.2,738.5 -792.7,740.2 -377.3,681.2 -304.2,638.3 -129.8,611.3 87.6,568.3 544.7,492 901,447.2" fill="none" stroke="#cedbd9" stroke-width="79" />
+<path d="M-188.5,1587.2 -233.3,1261.1 -270.2,987.4 -107.9,957.6 179.5,893.7 420.9,853.1 585.5,823.6 544.7,492" fill="none" stroke="#fff" stroke-width="46" />
+<path d="M-1853.5,856.6 -1539,796.9 -928.2,738.5 -792.7,740.2 -377.3,681.2 -304.2,638.3 -129.8,611.3 87.6,568.3 544.7,492 901,447.2" fill="none" stroke="#fff" stroke-width="74" />
+<path d="M901,447.2 1200.8,409.4" fill="none" stroke="#fff" stroke-width="74" />
+<path d="M-1853.5,856.6 -1539,796.9 -928.2,738.5 -792.7,740.2 -377.3,681.2 -304.2,638.3 -129.8,611.3 87.6,568.3 544.7,492 901,447.2" fill="none" stroke="#c0ceca" stroke-width="2" stroke-dasharray="13 11"/>
+<path d="M-188.5,1587.2 -233.3,1261.1 -270.2,987.4 -107.9,957.6 179.5,893.7 420.9,853.1 585.5,823.6 544.7,492" fill="none" stroke="#c0ceca" stroke-width="2" stroke-dasharray="10 11"/>
+<path d="M872.2,450.8 1156.6,415.6" fill="none" stroke="#9cacb2" stroke-width="44" />
+<path d="M872.2,450.8 1156.6,415.6" fill="none" stroke="#edf0f1" stroke-width="37" />
+<path d="M872.2,450.8 1156.6,415.6" fill="none" stroke="#98a6ab" stroke-width="1.6" stroke-dasharray="10 8"/>
+<path d="M1047.4,527.8 952.9,306.7 883.3,147.4 843.3,16.2" fill="none" stroke="#c2cecf" stroke-width="69" />
+<path d="M1047.4,527.8 952.9,306.7 883.3,147.4 843.3,16.2" fill="none" stroke="#fbfbfb" stroke-width="61" />
+<path d="M1047.4,527.8 952.9,306.7 883.3,147.4 843.3,16.2" fill="none" stroke="#c0ceca" stroke-width="2" stroke-dasharray="13 11"/>
+<text x="986" y="306" fill="#536874" font-size="18" font-weight="500" text-anchor="middle" transform="rotate(66 986 306)">盘城新街</text>
+<path d="M73.3,195.3 95.5,325.8 133.9,318.9 150.7,409.6 111.6,414.8 125.2,497.9 451.3,454.4 434.9,366.5 269.1,386.7 262.2,339.8 230.5,342.2 223.8,302.4 495.5,262.1 480,195.3 460.3,158.2 422,135.7 353.3,136.5 354.3,149 73.3,195.3Z" fill="#aec3c9" transform="translate(2 5)"/>
+<path d="M73.3,195.3 95.5,325.8 133.9,318.9 150.7,409.6 111.6,414.8 125.2,497.9 451.3,454.4 434.9,366.5 269.1,386.7 262.2,339.8 230.5,342.2 223.8,302.4 495.5,262.1 480,195.3 460.3,158.2 422,135.7 353.3,136.5 354.3,149 73.3,195.3Z" fill="#d3e2e7" stroke="#819fac" stroke-width="2.2"/>
+<path d="M53.2,745.4 72.5,855.5 517.6,778.2 498.2,667.9 53.2,745.4Z" fill="#aec3c9" transform="translate(2 5)"/>
+<path d="M53.2,745.4 72.5,855.5 517.6,778.2 498.2,667.9 53.2,745.4Z" fill="#d3e2e7" stroke="#819fac" stroke-width="2.2"/>
+<text x="240" y="226" fill="#193548" font-size="29" font-weight="600" text-anchor="middle" >明德楼</text>
+<text x="288" y="430" fill="#496b78" font-size="18" font-weight="500" text-anchor="middle" transform="rotate(-8 288 430)">南翼</text>
+<text x="295" y="775" fill="#193548" font-size="29" font-weight="600" text-anchor="middle" transform="rotate(-9 295 775)">尚贤楼</text>
+<text x="172" y="533" fill="#637986" font-size="21" font-weight="600" text-anchor="middle" transform="rotate(-9 172 533)">主 路</text>
+<text x="819" y="473" fill="#4a6775" font-size="18" font-weight="500" text-anchor="middle" transform="rotate(-7 819 473)">东中苑通道</text>
+<rect x="641.9" y="447.95" width="27.4" height="2.7" rx="0" fill="#b7c6c7" transform="rotate(-7.16 655.6 449.3)"/>
+<rect x="642.5" y="452.65" width="27.4" height="2.7" rx="0" fill="#b7c6c7" transform="rotate(-7.16 656.2 454.0)"/>
+<rect x="643.0999999999999" y="457.34999999999997" width="27.4" height="2.7" rx="0" fill="#b7c6c7" transform="rotate(-7.16 656.8 458.7)"/>
+<rect x="643.6999999999999" y="462.04999999999995" width="27.4" height="2.7" rx="0" fill="#b7c6c7" transform="rotate(-7.16 657.4 463.4)"/>
+<rect x="644.3" y="466.75" width="27.4" height="2.7" rx="0" fill="#b7c6c7" transform="rotate(-7.16 658.0 468.1)"/>
+<rect x="644.9" y="471.45" width="27.4" height="2.7" rx="0" fill="#b7c6c7" transform="rotate(-7.16 658.6 472.8)"/>
+<rect x="645.5" y="476.15" width="27.4" height="2.7" rx="0" fill="#b7c6c7" transform="rotate(-7.16 659.2 477.5)"/>
+<rect x="646.0999999999999" y="480.84999999999997" width="27.4" height="2.7" rx="0" fill="#b7c6c7" transform="rotate(-7.16 659.8 482.2)"/>
+<rect x="646.6999999999999" y="485.54999999999995" width="27.4" height="2.7" rx="0" fill="#b7c6c7" transform="rotate(-7.16 660.4 486.9)"/>
+<rect x="647.1999999999999" y="490.25" width="27.4" height="2.7" rx="0" fill="#b7c6c7" transform="rotate(-7.16 660.9 491.6)"/>
+<rect x="647.8" y="494.95" width="27.4" height="2.7" rx="0" fill="#b7c6c7" transform="rotate(-7.16 661.5 496.3)"/>
+<rect x="648.4" y="499.65" width="27.4" height="2.7" rx="0" fill="#b7c6c7" transform="rotate(-7.16 662.1 501.0)"/>
+<rect x="649.0" y="504.34999999999997" width="27.4" height="2.7" rx="0" fill="#b7c6c7" transform="rotate(-7.16 662.7 505.7)"/>
+<path d="M341.3,333.2 408.2,332.4 444,327.9 503.3,367.2 511.9,435.6 538.1,432.3 575.7,427.6 646.6,418.7" fill="none" stroke="white" stroke-width="9" />
+<path d="M341.3,333.2 408.2,332.4 444,327.9 503.3,367.2 511.9,435.6 538.1,432.3 575.7,427.6 646.6,418.7" fill="none" stroke="#127a76" stroke-width="4.5" stroke-dasharray="6 9"/>
+<path d="M646.6,418.7 645.3,434.9 659.2,477.5 664.9,512.9 667.4,528.7 683.8,547.6 701.5,600.1 698.4,638" fill="none" stroke="white" stroke-width="9" />
+<path d="M646.6,418.7 645.3,434.9 659.2,477.5 664.9,512.9 667.4,528.7 683.8,547.6 701.5,600.1 698.4,638" fill="none" stroke="#127a76" stroke-width="4.5" stroke-dasharray="6 9"/>
+<circle cx="341.3" cy="333.2" r="5.8" fill="#127a76" stroke="#fff" stroke-width="2.7"/>
+<circle cx="646.6" cy="418.7" r="5.8" fill="#127a76" stroke="#fff" stroke-width="2.7"/>
+<circle cx="575.8" cy="427.5" r="5.8" fill="#127a76" stroke="#fff" stroke-width="2.7"/>
+<text x="333" y="307" fill="#296960" font-size="16" font-weight="500" text-anchor="middle" >天井</text>
+<path d="M733.2 377.4v-7q20 -16 40 0v7m-42 -4h44" stroke="#3f8979" stroke-width="4" fill="none"/>
+<text x="757" y="339" fill="#286758" font-size="22" font-weight="600" text-anchor="middle" >南气园</text>
+<circle cx="695.2" cy="660.1" r="32" fill="#bcd6d0" />
+<circle cx="695.2" cy="660.1" r="24" fill="#fff" />
+<circle cx="695.2" cy="660.1" r="20" fill="#8cc4cf" />
+<circle cx="695.2" cy="660.1" r="5" fill="#488fa4" />
+<text x="697" y="732" fill="#286758" font-size="22" font-weight="600" text-anchor="middle" >往昔园</text>
+<path d="M534.7,340.9 594,333.4 603.1,405.2 543.7,412.6Z" fill="#ec7453" stroke="white" stroke-width="7"/>
+<path d="M534.7,340.9 594,333.4 603.1,405.2 543.7,412.6Z" fill="#d6553c" stroke="#b34230" stroke-width="2.5"/>
+<path d="M568.9,354.0 573.8,366.3 587.0,367.1 576.8,375.6 580.1,388.4 568.9,381.3 557.7,388.4 561.0,375.6 550.8,367.1 564.0,366.3Z" fill="#fff6e8"/>
+<path d="M568.9 339.0V267L615 224" fill="none" stroke="#b1422d" stroke-width="3"/>
+<rect x="577" y="132" width="282" height="96" rx="15" fill="#a93426" />
+<text x="718" y="173" fill="white" font-size="27" font-weight="700" text-anchor="middle" >德克士小屋</text>
+<text x="718" y="206" fill="#fff2e7" font-size="18" font-weight="500" text-anchor="middle" >新址在主路北侧</text>
+<rect x="597.8000000000001" y="544.4" width="59.8" height="38.2" rx="2" fill="#dce5e6" stroke-dasharray="6 4" stroke="#6b797d" stroke-width="1.8" transform="rotate(-7.16 627.7 563.5)"/>
+<path d="M656.7 563.5L760 563.7" stroke="#677882" stroke-width="1.9"/>
+<text x="774" y="570.5" fill="#4f626a" font-size="20" font-weight="500" text-anchor="start" >旧址已恢复为步道</text>
+<text x="1051" y="145" fill="#193548" font-size="21" font-weight="600" text-anchor="middle" >北</text>
+<path d="M1051 155L1035 203L1051 191L1067 203Z" fill="#233e50"/>
+<rect x="883" y="654" width="207" height="174" rx="14" fill="#fff" />
+<path d="M906.3,696.8 948,697" fill="none" stroke="#127a76" stroke-width="4.5" stroke-dasharray="5 8"/>
+<text x="966" y="703" fill="#2e5b61" font-size="19" font-weight="600" text-anchor="start" >步行路线</text>
+<path d="M909 775v-12h126.4v12M972.2 763v9" fill="none" stroke="#344b55" stroke-width="3"/>
+<text x="909" y="803" fill="#304e59" font-size="16" font-weight="500" text-anchor="middle" >0</text>
+<text x="1034" y="803" fill="#304e59" font-size="16" font-weight="500" text-anchor="middle" >20 米</text>
+</g>
+<rect x="0" y="0" width="1120" height="85" rx="0" fill="white" />
+<rect x="0" y="875" width="1120" height="65" rx="0" fill="white" />
+<text x="35" y="55" fill="#18364a" font-size="34" font-weight="700" text-anchor="start" >明德楼东侧的红星小屋</text>
+<text x="1085" y="53" fill="#45726e" font-size="20" font-weight="600" text-anchor="end" >宁六路 219 号　/　v1.2.1</text>
+<text x="32" y="916" fill="#405b65" font-size="17" font-weight="500" text-anchor="start" >两栋楼和道路取自 OpenStreetMap。小屋按南信大全景及航拍定位，尺寸为估算。</text>
+<text x="1090" y="916" fill="#3f647a" font-size="16" font-weight="500" text-anchor="end" >© OpenStreetMap contributors</text>
+</svg>
