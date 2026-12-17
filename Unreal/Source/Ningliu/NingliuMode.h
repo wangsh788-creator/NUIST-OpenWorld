@@ -74,6 +74,8 @@ enum class ENLPage : uint8 {
     Story
 };
 
+struct FNLCameraSubject;
+
 struct FNLStudent {
     FString Name = TEXT("林小满");
     int Gender = 0, Jacket = 0, Hair = 0, Pants = 0, Bag = 0, College = 0;
@@ -474,6 +476,17 @@ public:
     APlayerController* PC() const;
 
 private:
+    void PlaceCamera(FVector Eye, FVector Aim, double Fov, double Roll = 0.0);
+    double ClearArm(const nl::Pose& Pivot, const nl::Pose& Desired, double Radius) const;
+    void FinaleCamera();
+    void SparringCamera(double Dt);
+    void PortraitCamera();
+    void BusCamera();
+    void RailCamera();
+    void BikeTossCamera();
+    void FirstPersonCamera(const FNLCameraSubject& Subject);
+    void FollowCamera(const FNLCameraSubject& Subject, double Dt, int PreviousChase);
+
     void MenuAction(int Code);
     void BagAction(int Code);
     void TopUpCard();
