@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/Paths.h"
+#include "Misc/ConfigCacheIni.h"
 
 namespace {
 class FNLText final : public FCanvasTextItem {
@@ -29,6 +30,17 @@ FLinearColor Col(uint32 RGB, double Alpha = 1.0) {
 FString Range(double Metres) {
     return Metres > 999 ? FString::Printf(TEXT("%.2f km"), Metres / 1000.0)
                         : FString::Printf(TEXT("%.0f m"), Metres);
+}
+
+const FString& TitleCredit() {
+    static const FString label = [] {
+        FString version;
+        GConfig->GetString(TEXT("/Script/EngineSettings.GeneralProjectSettings"), TEXT("ProjectVersion"),
+                           version, GGameIni);
+        const FString credit = TEXT("航拍手记     /     华灯初上");
+        return version.IsEmpty() ? credit : credit + TEXT("     ·     v") + version;
+    }();
+    return label;
 }
 
 const TCHAR* WeatherLabel(int Index) {
@@ -203,7 +215,7 @@ void ANingliuHUD::DrawHUD() {
         const bool showError = M->ToastTime > 0 && M->Toast.Contains(TEXT("读取"));
         word(showError ? M->Toast : TEXT("方向键   选择        Enter   确认"), x, H - 42, showError ? 16 : 14,
              showError ? Sun : Pale);
-        word(TEXT("航拍手记     /     华灯初上"), W - x, H - 42, 15, Pale, false, 1.0, 1.0, true);
+        word(TitleCredit(), W - x, H - 42, 15, Pale, false, 1.0, 1.0, true);
         return;
     }
     if (page == ENLPage::Profile) {
