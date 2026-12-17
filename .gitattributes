@@ -11,6 +11,7 @@
 .editorconfig text eol=lf
 *.md text eol=lf
 *.ps1 text eol=lf
+*.psd1 text eol=lf
 *.cmd text eol=crlf
 docs/Native.txt text eol=lf
 docs/Assets.txt text eol=crlf

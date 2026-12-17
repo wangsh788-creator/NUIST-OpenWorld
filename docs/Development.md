@@ -184,6 +184,10 @@ $take = 'film-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 
 ## 校园取景与驾驶回归
 
+[取景清单](../tools/review-shots.psd1)按测试组列出镜头，数组顺序就是实机拍摄顺序。要加一个镜头，先在 `Verification/Views` 里定义机位，再把名字放进对应的数组。`Film` 通过 `title` 启动，连续录制的分镜由 `Film/CampusFilm.cpp` 控制。
+
+需要重新检查同一轮截图时，沿用保存时的组名和 `-Take` 编号，加上 `-Inspect`。它会读取 `.work/ue-logs` 里的日志和 `Review/Native-编号` 里的图像，可以在游戏关闭后执行。
+
 - 运行 `tools/review.ps1 -Directory $game -Suite Frames`，检查三页选择面板、36 个机位、九个室内入口、两门选修课、补充路口、地图落点与相册。[机位表](../Unreal/Source/Ningliu/CampusFrames.h)记录视角、天气与时间。
 - 运行 `tools/review.ps1 -Directory $game -Suite Driving`，检查起飞、抛物线顶点、着地、起身、慢速擦碰和骑手，再检查车辆、地道和相册，共 12 张画面。驾驶测试脚本只在隔离的测试会话下运行。
 - 日志的 `N219 CHASE` 行对比 30、60、90、144 Hz 下的普通行驶和加速行驶。`control` 是旧跟车算法达到跳变条件的次数，`jumps` 是现在的次数。这项检查测量视角位移的连续性。实际 GPU 渲染帧时间还取决于设备和设置。
