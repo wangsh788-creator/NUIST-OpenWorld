@@ -270,7 +270,7 @@ if (page == ENLPage::Help) {
 
     for (int i = 0; i < chapters; ++i) {
         const double u = x + i * (topicWidth + 10.0);
-        const bool selected = i == chapter, hot = zone(91 + i, u, tabY, topicWidth, tabH);
+        const bool selected = i == chapter, hot = zone(nl::ui::FirstChapter + i, u, tabY, topicWidth, tabH);
         const auto tone = tones[i];
         const uint32 face = selected ? tone : hot ? edge : surface;
         rect(u, tabY, topicWidth, tabH, face);
@@ -334,7 +334,7 @@ if (page == ENLPage::Help) {
     line(x + 267.0, mid - 17.0, x + 267.0, mid + 17.0, dim, 1.0, 0.45);
     word(UTF8_TO_TCHAR(context.line), x + 293.0, mid, 19.0, pearl, false, 0.0, 1.0, false, width - 505.0);
     if (!relevant) {
-        const bool hot = zone(97, rightEdge - 184.0, mid - 23.0, 165.0, 46.0);
+        const bool hot = zone(nl::ui::SuggestedChapter, rightEdge - 184.0, mid - 23.0, 165.0, 46.0);
         rect(rightEdge - 184.0, mid - 23.0, 165.0, 46.0, hot ? honey : Ink);
         word(TEXT("定位此项"), rightEdge - 172.0, mid, 17.0, hot ? Ink : honey, true);
         word(TEXT("Home"), rightEdge - 32.0, mid, 16.0, hot ? Ink : dim, true, 1.0);
@@ -377,7 +377,8 @@ if (page == ENLPage::Help) {
     const double fy = bottom - 23.0;
     auto flip = [&](bool previous) {
         const double u = previous ? x : rightEdge - 165.0;
-        const bool hot = zone(previous ? 96 : 90, u, fy - 23.0, 165.0, 46.0);
+        const bool hot =
+            zone(previous ? nl::ui::PreviousChapter : nl::ui::NextChapter, u, fy - 23.0, 165.0, 46.0);
         rect(u, fy - 23.0, 165.0, 46.0, hot ? tones[chapter] : paper);
         const double end = u + (previous ? 18.0 : 147.0), base = end + (previous ? 8.0 : -8.0);
         const auto shade = hot ? Ink : pearl;

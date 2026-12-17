@@ -30,11 +30,12 @@ if (plan.mingde()) {
     }
     for (int i = 0; i < int(plan.rooms.size()); ++i) {
         const auto& r = plan.rooms[i];
-        const bool onMap = large && zone(530 + i, U(r.a), Vp(r.n), r.width() * sx, r.depth() * sy);
+        const bool onMap =
+            large && zone(nl::ui::FirstRoom + i, U(r.a), Vp(r.n), r.width() * sx, r.depth() * sy);
         const bool north = i >= southRooms;
         const double lx = x + width + (north ? 285.0 : 24.0),
                      ly = y + 47.0 + (north ? i - southRooms : i) * 43.0;
-        const bool onList = large && zone(530 + i, lx, ly, 248.0, 39.0);
+        const bool onList = large && zone(nl::ui::FirstRoom + i, lx, ly, 248.0, 39.0);
         const bool picked = onMap || onList || M->GuidedRoom == i;
         const uint32 bg = picked ? Sun : i == current ? Ice : north ? 0x16473f : 0x183e59;
         const uint32 fg = picked || i == current ? BlueBlack : Ivory;

@@ -18,15 +18,15 @@ void ANingliuMode::Act(int Code, bool FineLook) {
         return StoryAction(Code);
     if (Code >= nl::ui::Repairs && Code <= nl::ui::ShowObstruction)
         return RepairAction(Code);
-    if (Code >= nl::ui::Contacts && Code <= 825)
+    if (Code >= nl::ui::Contacts && Code <= nl::ui::NextTab)
         return ContactAction(Code);
-    if (Code >= nl::ui::Observation && Code <= 889)
+    if (Code >= nl::ui::Observation && Code <= nl::ui::ObservationEnd)
         return ObserveAction(Code);
-    if (Code >= nl::ui::Postures && Code <= 954)
+    if (Code >= nl::ui::Postures && Code <= nl::ui::PoseDown)
         return PostureAction(Code);
     if (Code >= nl::ui::Bag && Code < nl::ui::Postures)
         return BagAction(Code);
-    if (Code >= nl::ui::FirstLessonAnswer && Code <= 713)
+    if (Code >= nl::ui::Lesson && Code <= nl::ui::ResetSample)
         return LessonAction(Code);
     if (Code >= nl::ui::Journal && Code < 640)
         return JournalAction(Code);

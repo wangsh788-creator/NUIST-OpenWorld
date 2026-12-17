@@ -8,12 +8,12 @@
     const auto approach = ouSite.outside(7.8);
     SendTo(approach.p, approach.ang, City.ground(approach.p).h);
     Act(nl::ui::Directory);
-    Act(567);
+    Act(nl::ui::FirstEntrance + 7);
     UpdateMission();
     RouteUpdate();
     expectResult(Pin.IsSet && (Pin.Location - porch.p).len() < 0.001 && Pin.Label == TEXT("藕舫楼"),
                  TEXT("Ou Fang directory pin is the west door"));
-    Act(507);
+    Act(nl::ui::FirstBuilding + 7);
     expectResult(!School.active(), TEXT("cannot enter the gallery at a distance in story mode"));
     nl::Commands towardOu;
     towardOu.view = approach.ang;
@@ -57,59 +57,59 @@
             }
             if (expectResult(seatedOu && School.here() == 0, TEXT("sit at an open optics bench in 201"))) {
                 const int originalSeat = School.seat;
-                Act(514);
-                Act(513);
-                Act(513);
+                Act(nl::ui::ToggleRoomLight);
+                Act(nl::ui::RoomActivity);
+                Act(nl::ui::RoomActivity);
                 const int weatherCredit = WeatherLessons.completed();
-                Act(nl::ui::FirstLessonAnswer);
+                Act(nl::ui::Lesson);
                 if (expectResult(Page == ENLPage::Lesson && WeatherClass.site() == opticsCourse,
                                  TEXT("O opens the optics course in 201"))) {
-                    Act(701 + WeatherClass.question().correct);
+                    Act(nl::ui::FirstLessonAnswer + WeatherClass.question().correct);
                     const auto submitted = WeatherLessons.entry(opticsCourse);
-                    Act(712);
+                    Act(nl::ui::NextSample);
                     expectResult(BeamAngle == 31 && submitted.answered() == 1 &&
                                      WeatherLessons.entry(opticsCourse) == submitted,
                                  TEXT("the angle slider never edits a recorded answer"));
-                    Act(713);
+                    Act(nl::ui::ResetSample);
                     expectResult(BeamAngle == 30, TEXT("reset incidence"));
-                    Act(709);
+                    Act(nl::ui::LeaveLesson);
                     const auto benchSave = SaveText();
                     expectResult(LoadText(benchSave) && School.oufang() && School.seat == originalSeat &&
                                      School.state(0).dim && School.state(0).slide == 1 &&
                                      WeatherLessons.entry(opticsCourse) == submitted,
                                  TEXT("restore 201 light, slide, seat and in-progress answer"));
-                    Act(nl::ui::FirstLessonAnswer);
+                    Act(nl::ui::Lesson);
                     expectResult(WeatherClass.index() == 0 && WeatherClass.view() == nl::LessonView::Feedback,
                                  TEXT("resume at last submitted answer"));
                     for (int n = 1; n <= 2; ++n) {
-                        Act(704);
-                        Act(701 + WeatherClass.question().correct);
+                        Act(nl::ui::AdvanceLesson);
+                        Act(nl::ui::FirstLessonAnswer + WeatherClass.question().correct);
                     }
                     const auto earned = WeatherLessons.entry(opticsCourse);
                     for (int n = 0; n < 11; ++n)
-                        Act(711);
+                        Act(nl::ui::PreviousSample);
                     expectResult(BeamAngle == 41 && !nl::optics::trace(2, BeamAngle).total,
                                  TEXT("glass at 41 degrees has transmission"));
-                    Act(712);
+                    Act(nl::ui::NextSample);
                     expectResult(BeamAngle == 42 && nl::optics::trace(2, BeamAngle).total,
                                  TEXT("glass at 42 degrees reflects"));
-                    Act(704);
+                    Act(nl::ui::AdvanceLesson);
                     expectResult(earned.best == 100 && WeatherClass.view() == nl::LessonView::Summary &&
                                      WeatherLessons.completed() == weatherCredit,
                                  TEXT("optics elective has no weather credit"));
-                    Act(709);
+                    Act(nl::ui::LeaveLesson);
                     Sandbox();
-                    Act(nl::ui::FirstLessonAnswer);
+                    Act(nl::ui::Lesson);
                     expectResult(bSandbox && WeatherClass.practice() && WeatherClass.index() == 0,
                                  TEXT("optics practice uses a fresh sheet"));
-                    Act(701);
-                    Act(709);
+                    Act(nl::ui::FirstLessonAnswer);
+                    Act(nl::ui::LeaveLesson);
                     Sandbox();
                     expectResult(!bSandbox && School.seat == originalSeat && School.oufang() &&
                                      WeatherLessons.entry(opticsCourse) == earned,
                                  TEXT("returning from practice preserves the journey score"));
                 }
-                Act(512);
+                Act(nl::ui::InteractIndoors);
             }
             School.changeLevel(0);
             School.sync(*Sim);
@@ -127,12 +127,12 @@
     Start(true);
     EnableFreedom();
     Act(nl::ui::Directory);
-    Act(506);
+    Act(nl::ui::FirstBuilding + 6);
     expectResult(School.library() && nl::directory::course(School.site) < 0,
                  TEXT("directory key seven still opens the library"));
     Act(nl::ui::LeaveBuilding);
     Act(nl::ui::Directory);
-    Act(507);
+    Act(nl::ui::FirstBuilding + 7);
     expectResult(School.oufang() && School.shownLevel() == 2 && nl::commons::valid(7) &&
                      !nl::commons::valid(62),
                  TEXT("directory key eight is independent of legacy social sites"));

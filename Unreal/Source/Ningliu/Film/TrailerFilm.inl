@@ -326,8 +326,8 @@ void ANingliuMode::TrailerFilm() {
                   world(-2384.221, 403.101, 17.53), world(-2384.449, 403.128, 18.26), 50.0);
         }
         if (is(Take::Survey) && local == 58 && FieldUI.answer() >= 0) {
-            Act(865 + FieldUI.answer());
-            Act(864);
+            Act(nl::ui::FirstDirection + FieldUI.answer());
+            Act(nl::ui::SubmitReading);
             FilmReading = FieldBook.entry(5).latest;
             if (!FilmReading.valid() || !(FilmReading == FieldUI.reading())) {
                 UE_LOG(LogTemp, Error, TEXT("N219 TRAILER failed to record wind"));

@@ -3,7 +3,7 @@
 if (bTest && Shot.StartsWith(TEXT("oufang"))) {
     EnableFreedom();
     Sim->skytime = Shot.Contains(TEXT("night")) ? 1190.0 : 915.0;
-    SchoolAction(507);
+    SchoolAction(nl::ui::FirstBuilding + 7);
     if (!School.oufang() || School.shownLevel() != 2) {
         UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD Ou Fang entry %s"), *Shot);
         return;
@@ -26,7 +26,7 @@ if (bTest && Shot.StartsWith(TEXT("oufang"))) {
         School.state(4).slide = 1;
         placeOu({5.19, 5.745}, -nl::tau * 0.25, -0.018);
     } else if (Shot.Contains(TEXT("201"))) {
-        SchoolAction(530);
+        SchoolAction(nl::ui::FirstRoom);
         School.state(0).slide = 1;
         const auto& r = School.rooms[0];
         placeOu({r.a + 5.88, r.center()}, -nl::tau * 0.25, -0.063);

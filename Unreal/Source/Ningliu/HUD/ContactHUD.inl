@@ -158,7 +158,7 @@ if (page == ENLPage::Contacts) {
     label(roam ? TEXT("自由漫游  ·  临时记录") : TEXT("新生旅程  ·  单机消息"), 1020, 40, 17,
           roam ? Amber : Ice, false, 1.0, 320.0);
     if (!modal)
-        control(821, 1045, 18, 180, 44, TEXT("返回手机"));
+        control(nl::ui::CloseContacts, 1045, 18, 180, 44, TEXT("返回手机"));
     stroke(0, 78, 1260, 78, Pale, 1.0, 0.2);
 
     label(TEXT("室友"), 30, 114, 20, Ivory, true);
@@ -168,7 +168,7 @@ if (page == ENLPage::Contacts) {
         const auto& e = friends.entry(i);
         const bool sel = who == i;
         const double y = 144.0 + i * 119.0;
-        const bool over = !modal && hit(801 + i, 18, y, 288, 106);
+        const bool over = !modal && hit(nl::ui::FirstContact + i, 18, y, 288, 106);
         slab(18, y, 288, 106, over ? slate : sel ? board : sheet);
         if (sel)
             slab(18, y, 4, 106, accents[i]);
@@ -211,10 +211,10 @@ if (page == ENLPage::Contacts) {
     label(tx(person.name), 354, 121, 27, accent, true);
     label(tx(person.signature), 436, 122, 18, Pale, false, 0.0, 318.0);
     if (!modal) {
-        choice(804, 788, 100, 134, 44, TEXT("聊天"), tab == Panel::Chat);
-        choice(805, 931, 100, 158, 44, FString::Printf(TEXT("纪念物  %d / 2"), progress.unlocked()),
+        choice(nl::ui::Chat, 788, 100, 134, 44, TEXT("聊天"), tab == Panel::Chat);
+        choice(nl::ui::Gifts, 931, 100, 158, 44, FString::Printf(TEXT("纪念物  %d / 2"), progress.unlocked()),
                tab == Panel::Gifts);
-        choice(806, 1098, 100, 128, 44, TEXT("回信"), tab == Panel::Letter);
+        choice(nl::ui::Letter, 1098, 100, 128, 44, TEXT("回信"), tab == Panel::Letter);
     }
     stroke(354, 161, 1226, 161, Pale, 1.0, 0.22);
     stroke(354, 690, 1226, 690, Pale, 1.0, 0.22);
@@ -241,8 +241,8 @@ if (page == ENLPage::Contacts) {
         } else
             label(TEXT("这次的进度会清空，之后可以再约。"), 390, 410, 23, Ivory);
         label(TEXT("以前的纪念物和好感度都会保留。"), 390, 491, 19, Pale);
-        control(820, 390, 554, 384, 58, TEXT("保留约定"), true);
-        control(817, 795, 554, 395, 58, TEXT("确认取消"), false, true);
+        control(nl::ui::ContactBack, 390, 554, 384, 58, TEXT("保留约定"), true);
+        control(nl::ui::ConfirmCancellation, 795, 554, 395, 58, TEXT("确认取消"), false, true);
         return;
     }
     if (tab == Panel::Chat) {
@@ -251,7 +251,8 @@ if (page == ENLPage::Contacts) {
         const int n = progress.active() ? 5 : 4;
         const double stride = 882.0 / n;
         for (int i = 0; i < n; ++i)
-            choice(807 + i, 354 + i * stride, 181, stride - 10.0, 44, prompts[i], ui.topicCode() == 807 + i);
+            choice(nl::ui::FirstTopic + i, 354 + i * stride, 181, stride - 10.0, 44, prompts[i],
+                   ui.topicCode() == nl::ui::FirstTopic + i);
         slab(354, 244, 872, 99, board);
         slab(354, 244, 4, 99, accent);
         label(tx(person.name), 379, 271, 17, accent, true);
@@ -275,7 +276,8 @@ if (page == ENLPage::Contacts) {
                 label(tx(plan.ask), x + 23, 539, 20, Ivory, false, 0.0, 380.0);
                 label(visited ? TEXT("已获纪念物") : TEXT("纪念物"), x + 23, 572, 16, muted);
                 label(tx(plan.gift), x + 403, 572, 17, accent, true, 1.0);
-                control(812 + j, x + 23, 598, 380, 46, visited ? TEXT("再约一次") : TEXT("发出邀约"), !visited);
+                control(nl::ui::FirstInvitation + j, x + 23, 598, 380, 46,
+                        visited ? TEXT("再约一次") : TEXT("发出邀约"), !visited);
             }
         } else {
             const auto& plan = Friends::plan(who, progress.branch);
@@ -301,9 +303,10 @@ if (page == ENLPage::Contacts) {
             label(tracked ? TEXT("正在追踪") : TEXT("未追踪"), 1200, 479, 17, tracked ? Sun : muted, true, 1.0);
             label(Range(remaining), 1200, 517, 20, Ivory, true, 1.0, 178.0);
             label(tx(destination.hint), 379, 562, 19, Ivory, false, 0.0, 820.0);
-            control(814, 379, 600, 312, 46, TEXT("追踪并出发"), true);
-            control(815, 705, 600, 250, 46, tracked ? TEXT("暂停追踪") : TEXT("设为追踪"));
-            control(816, 969, 600, 231, 46, TEXT("取消约定"), false, true);
+            control(nl::ui::TrackContact, 379, 600, 312, 46, TEXT("追踪并出发"), true);
+            control(nl::ui::ToggleContactTracking, 705, 600, 250, 46,
+                    tracked ? TEXT("暂停追踪") : TEXT("设为追踪"));
+            control(nl::ui::CancelInvitation, 969, 600, 231, 46, TEXT("取消约定"), false, true);
         }
         return;
     }
@@ -314,7 +317,7 @@ if (page == ENLPage::Contacts) {
         const bool opened = gift.unlocked();
         for (int j = 0; j < 2; ++j) {
             const auto& other = Friends::plan(who, j);
-            choice(818 + j, 354.0 + j * 446.0, 181, 426.0, 46.0, tx(other.gift), index == j);
+            choice(nl::ui::FirstGift + j, 354.0 + j * 446.0, 181, 426.0, 46.0, tx(other.gift), index == j);
         }
         slab(354, 247, 872, 338, opened ? paper : board);
         const uint32 ink = opened ? print : Ivory, secondary = opened ? 0x456168 : Pale;
@@ -349,9 +352,10 @@ if (page == ENLPage::Contacts) {
             label(tx(plan.yes), 383, 550, 21, ink, false, 0.0, 809.0);
         label(opened ? TEXT("重玩保留第一次记录。") : TEXT("回到室友身边交付后解锁。"), 354, 637, 18, Pale);
         if (progress.active())
-            control(820, 936, 612, 290, 50, TEXT("查看当前约定"), true);
+            control(nl::ui::ContactBack, 936, 612, 290, 50, TEXT("查看当前约定"), true);
         else
-            control(812 + index, 936, 612, 290, 50, opened ? TEXT("再约一次") : TEXT("发出邀约"), true);
+            control(nl::ui::FirstInvitation + index, 936, 612, 290, 50,
+                    opened ? TEXT("再约一次") : TEXT("发出邀约"), true);
         return;
     }
     // A personal letter remains available once both keepsakes have been earned.
@@ -387,7 +391,7 @@ if (page == ENLPage::Contacts) {
             label(tx(Friends::plan(who, j).title), x + 75, 469, 20, Ivory, true, 0.0, 280.0);
             label(has ? TEXT("已完成") : TEXT("待完成"), x + 75, 500, 17, has ? accent : muted);
         }
-        control(820, 396, 559, 307, 54, TEXT("回去聊聊"), true);
+        control(nl::ui::ContactBack, 396, 559, 307, 54, TEXT("回去聊聊"), true);
     }
     return;
 }

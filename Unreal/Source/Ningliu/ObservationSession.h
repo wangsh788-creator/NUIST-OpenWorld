@@ -1,4 +1,5 @@
 #pragma once
+#include "Input/CampusCommands.h"
 #include "WeatherObservation.h"
 
 namespace nl {
@@ -102,22 +103,22 @@ public:
     // Keyboard shortcuts re-use the same state guards as mouse controls.
     int primary(const Bank& book, const ObservationContext& c) const {
         if (page == View::Measure)
-            return 864;
+            return nl::ui::SubmitReading;
         if (page == View::Receipt)
-            return book.next(selected) >= 0 ? 881 : 879;
-        return here(c) ? 859 : 857;
+            return book.next(selected) >= 0 ? nl::ui::TrackNextStation : nl::ui::ShowNotes;
+        return here(c) ? nl::ui::StartReading : nl::ui::TrackStation;
     }
 
     Event act(int code, Bank& book, const ObservationContext& c) {
-        if (code == 850) {
+        if (code == nl::ui::Observation) {
             open(book, c);
             return Event::Update;
         }
-        if (code == 877) {
+        if (code == nl::ui::CloseObservation) {
             reset();
             return Event::Close;
         }
-        if (code == 876) {
+        if (code == nl::ui::ObservationBack) {
             if (page == View::Route) {
                 reset();
                 return Event::Close;
@@ -125,47 +126,48 @@ public:
             select(selected, View::Route);
             return Event::Update;
         }
-        if (code == 884)
+        if (code == nl::ui::ConfirmObservation)
             code = primary(book, c);
         if (page == View::Measure) {
             const auto kind = station().instrument;
-            if (code == 875) {
+            if (code == nl::ui::ToggleReadingHint) {
                 hint = !hint;
                 return Event::Update;
             }
-            if (code == 880)
+            if (code == nl::ui::RestartReading)
                 return begin(c);
-            if (code == 864)
+            if (code == nl::ui::SubmitReading)
                 return submit(book, c);
-            if (code == 885 && misses >= 2) {
+            if (code == nl::ui::AlignDial && misses >= 2) {
                 if (kind == Kind::Rain)
                     span = station().duration;
                 cursor = answer();
                 message = Feedback::Aligned;
                 return Event::Update;
             }
-            if (code >= 865 && code <= 872 && kind == Kind::Wind)
-                cursor = code - 865;
-            else if ((code == 873 || code == 874) && kind == Kind::Rain)
-                span = code == 873 ? 5 : 10;
-            else if (code == 860 || code == 861) {
-                const int delta = code == 860 ? -1 : 1;
+            if (code >= nl::ui::FirstDirection && code <= nl::ui::LastDirection && kind == Kind::Wind)
+                cursor = code - nl::ui::FirstDirection;
+            else if ((code == nl::ui::FiveMinutes || code == nl::ui::TenMinutes) && kind == Kind::Rain)
+                span = code == nl::ui::FiveMinutes ? 5 : 10;
+            else if (code == nl::ui::DialDown || code == nl::ui::DialUp) {
+                const int delta = code == nl::ui::DialDown ? -1 : 1;
                 if (kind == Kind::Wind)
                     cursor = cursor < 0 ? (delta < 0 ? 7 : 0) : (cursor + delta + 8) % 8;
                 else
                     cursor = std::clamp(cursor + delta, lower(), upper());
-            } else if ((code == 862 || code == 863) && kind != Kind::Wind) {
-                cursor = std::clamp(cursor + (code == 862 ? -coarse() : coarse()), lower(), upper());
+            } else if ((code == nl::ui::CoarseDown || code == nl::ui::CoarseUp) && kind != Kind::Wind) {
+                cursor =
+                    std::clamp(cursor + (code == nl::ui::CoarseDown ? -coarse() : coarse()), lower(), upper());
             } else
                 return Event::Ignored;
             message = Feedback::Clear;
             return Event::Update;
         }
-        if (code == 878 || code == 879) {
-            select(selected, code == 878 ? View::Route : View::Notes);
+        if (code == nl::ui::ShowRoute || code == nl::ui::ShowNotes) {
+            select(selected, code == nl::ui::ShowRoute ? View::Route : View::Notes);
             return Event::Update;
         }
-        if (code == 881 && page == View::Receipt) {
+        if (code == nl::ui::TrackNextStation && page == View::Receipt) {
             const int next = book.next(selected);
             if (next < 0)
                 return Event::Ignored;
@@ -173,23 +175,23 @@ public:
             book.track(next);
             return Event::Go;
         }
-        if (code == 859)
+        if (code == nl::ui::StartReading)
             return begin(c);
         if (page == View::Receipt)
             return Event::Ignored;
-        if (code >= 851 && code <= 856) {
-            select(code - 851, page);
+        if (code >= nl::ui::FirstStation && code <= nl::ui::LastStation) {
+            select(code - nl::ui::FirstStation, page);
             return Event::Update;
         }
-        if (code == 882 || code == 883) {
-            select((selected + (code == 882 ? Bank::count - 1 : 1)) % Bank::count, page);
+        if (code == nl::ui::PreviousStation || code == nl::ui::NextStation) {
+            select((selected + (code == nl::ui::PreviousStation ? Bank::count - 1 : 1)) % Bank::count, page);
             return Event::Update;
         }
-        if (code == 857) {
+        if (code == nl::ui::TrackStation) {
             book.track(selected);
             return Event::Go;
         }
-        if (code == 858 && book.tracked() >= 0) {
+        if (code == nl::ui::UntrackStation && book.tracked() >= 0) {
             book.track(-1);
             return Event::Save;
         }

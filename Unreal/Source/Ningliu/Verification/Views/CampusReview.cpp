@@ -159,11 +159,11 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
             bSandbox = true;
         JournalAction(nl::ui::Journal);
         if (Shot == TEXT("journalall"))
-            JournalAction(625);
+            JournalAction(nl::ui::FirstStamp + 15);
         else if (Shot == TEXT("journalcover") || Shot == TEXT("journalphoto"))
-            JournalAction(611);
+            JournalAction(nl::ui::FirstStamp + 1);
         else if (Shot != TEXT("journalempty"))
-            JournalAction(622);
+            JournalAction(nl::ui::FirstStamp + 12);
         if (Shot == TEXT("journalphoto"))
             JournalAction(nl::ui::JournalPhoto);
         if (Shot == TEXT("journalmap"))
@@ -405,7 +405,7 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
             SchoolAction(nl::ui::FirstFloor + b.levels - 1);
         if (which.Contains(TEXT("room")) || which.Contains(TEXT("seat")) || which.Contains(TEXT("slide")) ||
             which.Contains(TEXT("board"))) {
-            SchoolAction(530);
+            SchoolAction(nl::ui::FirstRoom);
             const auto& r = School.rooms[0];
             if (which.Contains(TEXT("seat"))) {
                 int best = -1;
@@ -436,15 +436,15 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
             if (which.Contains(TEXT("board")))
                 put({r.a + 4.097, r.center()}, -nl::tau * 0.25, -0.041, true);
             if (which.Contains(TEXT("slide"))) {
-                SchoolAction(513);
+                SchoolAction(nl::ui::RoomActivity);
                 if (which.Contains(TEXT("dim")))
-                    SchoolAction(514);
+                    SchoolAction(nl::ui::ToggleRoomLight);
                 if (which.Contains(TEXT("pc")))
-                    SchoolAction(513);
+                    SchoolAction(nl::ui::RoomActivity);
                 ToastTime = 0.0;
             }
             if (which.Contains(TEXT("dark"))) {
-                SchoolAction(514);
+                SchoolAction(nl::ui::ToggleRoomLight);
                 ToastTime = 0.0;
             }
             if (which.Contains(TEXT("third"))) {
@@ -1101,9 +1101,9 @@ void ANingliuMode::AutomatedTest() {
         if (showGuide && Page != ENLPage::Help) {
             Act(nl::ui::Handbook);
             if (Scenario == TEXT("manualaway"))
-                Act(94);
+                Act(nl::ui::FirstChapter + 3);
             if (Scenario == TEXT("pose06helpmore"))
-                Act(92);
+                Act(nl::ui::FirstChapter + 1);
             if (Page == ENLPage::Help)
                 return; // Draw the overlay before capturing.
             UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD F1 did not open for %s"), *Scenario);

@@ -90,7 +90,7 @@ if (asking) {
         const double x = 842.0 + j * 122.0;
         const bool enabled =
             j == 2 || (j == 0 ? cursor > nl::chart::lo(questionId) : cursor < nl::chart::hi(questionId));
-        const bool hot = enabled && hit(711 + j, x, 326.0, 110.0, 48.0);
+        const bool hot = enabled && hit(nl::ui::PreviousSample + j, x, 326.0, 110.0, 48.0);
         slab(x, 326.0, 110.0, 48.0, hot ? Ice : slate, enabled ? 1.0 : 0.52);
         label(j == 0   ? TEXT("前一时刻")
               : j == 1 ? TEXT("后一时刻")

@@ -72,6 +72,13 @@ inline constexpr int LookSlower = 61;
 inline constexpr int LookFaster = 62;
 inline constexpr int ResetLook = 63;
 
+// 手册
+inline constexpr int NextChapter = 90;
+inline constexpr int FirstChapter = 91;
+inline constexpr int LastChapter = 95;
+inline constexpr int PreviousChapter = 96;
+inline constexpr int SuggestedChapter = 97;
+
 // 连续编号按控件或地点的下标偏移
 inline constexpr int ProfileNext = 100;
 inline constexpr int ProfilePrevious = 110;
@@ -84,8 +91,9 @@ inline constexpr int Gym = 214;
 inline constexpr int WeatherValley = 215;
 inline constexpr int WenchangStairs = 216;
 inline constexpr int WenchangDrive = 217;
-inline constexpr int FirstExtraDestination = 220;
-inline constexpr int LastDestination = 221;
+inline constexpr int FengFootball = 220;
+inline constexpr int FengSprint = 221;
+inline constexpr int LastDestination = FengSprint;
 inline constexpr int FirstShortcut = 300;
 
 // 自由漫游
@@ -117,7 +125,13 @@ inline constexpr int Viewfinder = 460;
 inline constexpr int FirstBuilding = 500;
 inline constexpr int Directory = 510;
 inline constexpr int LeaveBuilding = 511;
+inline constexpr int InteractIndoors = 512;
+inline constexpr int RoomActivity = 513;
+inline constexpr int ToggleRoomLight = 514;
+inline constexpr int SeatLeft = 515;
+inline constexpr int SeatRight = 516;
 inline constexpr int FirstFloor = 520;
+inline constexpr int FirstRoom = 530;
 inline constexpr int FirstEntrance = 560;
 inline constexpr int FirstBook = 570;
 inline constexpr int LibraryCatalogue = 584;
@@ -129,12 +143,116 @@ inline constexpr int Journal = 600;
 inline constexpr int CloseJournal = 601;
 inline constexpr int TrackJournal = 602;
 inline constexpr int JournalPhoto = 603;
+inline constexpr int OpenJournalPhoto = 604;
 inline constexpr int FirstStamp = 610;
-inline constexpr int FirstLessonAnswer = 700;
+
+// 课堂答题和实验
+inline constexpr int Lesson = 700;
+inline constexpr int FirstLessonAnswer = 701;
+inline constexpr int LastLessonAnswer = 703;
+inline constexpr int AdvanceLesson = 704;
+inline constexpr int FirstReview = 705;
+inline constexpr int LastReview = 707;
+inline constexpr int RetryLesson = 708;
+inline constexpr int LeaveLesson = 709;
+inline constexpr int ReplayLesson = 710;
+inline constexpr int PreviousSample = 711;
+inline constexpr int NextSample = 712;
+inline constexpr int ResetSample = 713;
+
+// 室友邀约
 inline constexpr int Contacts = 800;
+inline constexpr int FirstContact = 801;
+inline constexpr int LastContact = 803;
+inline constexpr int Chat = 804;
+inline constexpr int Gifts = 805;
+inline constexpr int Letter = 806;
+inline constexpr int FirstTopic = 807;
+inline constexpr int ClassTopic = 810;
+inline constexpr int PlanTopic = 811;
+inline constexpr int FirstInvitation = 812;
+inline constexpr int SecondInvitation = 813;
+inline constexpr int TrackContact = 814;
+inline constexpr int ToggleContactTracking = 815;
+inline constexpr int CancelInvitation = 816;
+inline constexpr int ConfirmCancellation = 817;
+inline constexpr int FirstGift = 818;
+inline constexpr int LastGift = 819;
+inline constexpr int ContactBack = 820;
+inline constexpr int CloseContacts = 821;
+inline constexpr int PreviousContact = 822;
+inline constexpr int NextContact = 823;
+inline constexpr int PreviousTab = 824;
+inline constexpr int NextTab = 825;
+
+// 校园观测
 inline constexpr int Observation = 850;
+inline constexpr int FirstStation = 851;
+inline constexpr int LastStation = 856;
+inline constexpr int TrackStation = 857;
+inline constexpr int UntrackStation = 858;
+inline constexpr int StartReading = 859;
+inline constexpr int DialDown = 860;
+inline constexpr int DialUp = 861;
+inline constexpr int CoarseDown = 862;
+inline constexpr int CoarseUp = 863;
+inline constexpr int SubmitReading = 864;
+inline constexpr int FirstDirection = 865;
+inline constexpr int LastDirection = 872;
+inline constexpr int FiveMinutes = 873;
+inline constexpr int TenMinutes = 874;
+inline constexpr int ToggleReadingHint = 875;
+inline constexpr int ObservationBack = 876;
+inline constexpr int CloseObservation = 877;
+inline constexpr int ShowRoute = 878;
+inline constexpr int ShowNotes = 879;
+inline constexpr int RestartReading = 880;
+inline constexpr int TrackNextStation = 881;
+inline constexpr int PreviousStation = 882;
+inline constexpr int NextStation = 883;
+inline constexpr int ConfirmObservation = 884;
+inline constexpr int AlignDial = 885;
+inline constexpr int ObservationEnd = 889;
+
+// 随身物品与搭配
 inline constexpr int Bag = 900;
+inline constexpr int FirstItem = 901;
+inline constexpr int LastItem = 908;
+inline constexpr int Handheld = 910;
+inline constexpr int OnBack = 911;
+inline constexpr int Equip = 912;
+inline constexpr int ToggleItem = 913;
+inline constexpr int ChooseSlot = 914;
+inline constexpr int FirstPreset = 915;
+inline constexpr int LastPreset = 917;
+inline constexpr int FirstSlot = 918;
+inline constexpr int LastSlot = 920;
+inline constexpr int BagBack = 921;
+inline constexpr int CloseBag = 922;
+inline constexpr int PreviousItem = 923;
+inline constexpr int NextItem = 924;
+inline constexpr int SwitchCarry = 925;
+inline constexpr int ConfirmBag = 926;
+inline constexpr int QuickStow = 927;
+inline constexpr int QuickCarry = 928;
+inline constexpr int QuickCycle = 929;
+inline constexpr int FirstQuickSlot = 930;
+inline constexpr int LastQuickSlot = 932;
+inline constexpr int ItemUp = 933;
+inline constexpr int ItemDown = 934;
+inline constexpr int ItemLeft = 935;
+inline constexpr int ItemRight = 936;
+
+// 姿势
 inline constexpr int Postures = 940;
+inline constexpr int FirstPose = 941;
+inline constexpr int LastPose = 948;
+inline constexpr int ClosePostures = 949;
+inline constexpr int ConfirmPose = 950;
+inline constexpr int PoseLeft = 951;
+inline constexpr int PoseRight = 952;
+inline constexpr int PoseUp = 953;
+inline constexpr int PoseDown = 954;
 
 // 校园报修
 inline constexpr int Repairs = 1460;

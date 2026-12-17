@@ -2,13 +2,13 @@
 #include "FrameInput.h"
 
 void ANingliuMode::ReadPlayKeys(const FNLInputFrame& Keys, nl::Commands& Cmd) {
-    if (Keys.press(EKeys::O) && !Sports.active() && !School.active() && !bRide && !Line.state.aboard &&
-        !Flight.flying && !Court.active() && !Track.active() && !Action.drill.active()) {
-        ObserveAction(nl::ui::Observation);
-        return;
-    }
-    if (Keys.press(EKeys::N) && !Sports.active() && !Court.active() && !Track.active() &&
-        !Action.drill.active() && !bRide && !Line.state.aboard && !Flight.flying && !School.active()) {
+    const auto canOpenPhoneTool = [&] {
+        return !Sports.active() && !School.active() && !bRide && !Line.state.aboard && !Flight.flying &&
+               !Court.active() && !Track.active() && !Action.drill.active();
+    };
+    if (Keys.press(EKeys::O) && canOpenPhoneTool())
+        return ObserveAction(nl::ui::Observation);
+    if (Keys.press(EKeys::N) && canOpenPhoneTool()) {
         ContactMeet();
         return;
     }
@@ -248,23 +248,23 @@ void ANingliuMode::ReadClassroomKeys(const FNLInputFrame& Keys, nl::Commands& Cm
         return;
     }
     if (Keys.press(EKeys::G)) {
-        SchoolAction(513);
+        SchoolAction(nl::ui::RoomActivity);
         return;
     }
     if (Keys.press(EKeys::L)) {
-        SchoolAction(514);
+        SchoolAction(nl::ui::ToggleRoomLight);
         return;
     }
     if (Keys.press(EKeys::O) && School.seat >= 0 && !School.library() && !School.social()) {
-        LessonAction(nl::ui::FirstLessonAnswer);
+        LessonAction(nl::ui::Lesson);
         return;
     }
     if (School.seat >= 0 && (Keys.press(EKeys::A) || Keys.press(EKeys::D))) {
-        SchoolAction(Keys.press(EKeys::A) ? 515 : 516);
+        SchoolAction(Keys.press(EKeys::A) ? nl::ui::SeatLeft : nl::ui::SeatRight);
         return;
     }
     if (Keys.press(EKeys::SpaceBar) && School.seat >= 0) {
-        SchoolAction(512);
+        SchoolAction(nl::ui::InteractIndoors);
         return;
     }
     Cmd.jump = Keys.press(EKeys::SpaceBar);

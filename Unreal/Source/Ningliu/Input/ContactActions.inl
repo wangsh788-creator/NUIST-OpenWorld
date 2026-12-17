@@ -84,7 +84,7 @@ void ANingliuMode::ContactAction(int code) {
     using Friends = nl::CampusContacts;
     if (!Sim || !bGameStarted)
         return;
-    if (code == 800) {
+    if (code == nl::ui::Contacts) {
         if (Page != ENLPage::Play && Page != ENLPage::Phone)
             return;
         ContactUI.open(Contacts);
@@ -92,7 +92,7 @@ void ANingliuMode::ContactAction(int code) {
         Open(ENLPage::Contacts);
         return;
     }
-    if (Page != ENLPage::Contacts || code < 801 || code > 825)
+    if (Page != ENLPage::Contacts || code < nl::ui::FirstContact || code > nl::ui::NextTab)
         return;
     const auto result = ContactUI.act(code, Contacts, ContactContext());
     if (result == Result::Ignored)
@@ -111,7 +111,7 @@ void ANingliuMode::ContactAction(int code) {
             Note(TEXT("室友地点已标在地图上。现有导航优先，按 M 看紫色标记。"), 4.3);
     }
     if (result == Result::Save || result == Result::Go) {
-        if (code == 812 || code == 813) {
+        if (code == nl::ui::FirstInvitation || code == nl::ui::SecondInvitation) {
             const int who = ContactUI.id();
             Note(FString::Printf(TEXT("约好了，去%s按 N 碰面。"), UTF8_TO_TCHAR(Friends::profile(who).meeting)),
                  3.0);

@@ -166,7 +166,7 @@
         expectResult(JournalIndex == i && AerialPhoto && JournalImage() >= 0 && JournalImage() < AerialCount,
                      TEXT("all journal interludes exist"));
     }
-    Act(611);
+    Act(nl::ui::FirstStamp + 1);
     Act(nl::ui::JournalPhoto);
     expectResult(Page == ENLPage::Album && AlbumIndex == AlbumFiles.Num() + 6 && AerialPhoto,
                  TEXT("journal opens exact aerial"));
@@ -198,14 +198,14 @@
         Open(ENLPage::Play);
     }
     Act(nl::ui::Journal);
-    Act(624);
+    Act(nl::ui::FirstStamp + 14);
     Act(nl::ui::TrackJournal);
     expectResult(Page == ENLPage::Map && TrackedBike >= 0 && Bikes.hasPermit(TrackedBike),
                  TEXT("journal links directly to a shared bicycle"));
     ClearPin();
     Open(ENLPage::Play);
     Act(nl::ui::Journal);
-    Act(625);
+    Act(nl::ui::FirstStamp + 15);
     Act(nl::ui::TrackJournal);
     expectResult(Page == ENLPage::Bikes && BikeSelect == 0,
                  TEXT("recovery page shows own vehicle without triggering an incident"));

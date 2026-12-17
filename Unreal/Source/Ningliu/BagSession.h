@@ -1,4 +1,5 @@
 #pragma once
+#include "Input/CampusCommands.h"
 #include "CampusBag.h"
 
 namespace nl {
@@ -37,7 +38,7 @@ public:
 
     int lastSlot() const { return slot; }
 
-    int primary() const { return pickingSlot ? 918 + slot : 912; }
+    int primary() const { return pickingSlot ? nl::ui::FirstSlot + slot : nl::ui::Equip; }
 
     void reset() { *this = BagSession{}; }
 
@@ -47,27 +48,27 @@ public:
     }
 
     static bool quickAction(int code, CampusBag& bag) {
-        if (code == 927)
+        if (code == nl::ui::QuickStow)
             return bag.toggle();
-        if (code == 928)
+        if (code == nl::ui::QuickCarry)
             return bag.turn();
-        if (code == 929)
+        if (code == nl::ui::QuickCycle)
             return bag.cycle();
-        if (code >= 930 && code <= 932)
-            return bag.recall(code - 930);
+        if (code >= nl::ui::FirstQuickSlot && code <= nl::ui::LastQuickSlot)
+            return bag.recall(code - nl::ui::FirstQuickSlot);
         return false;
     }
 
     Result act(int code, CampusBag& bag) {
-        if (code == 900) {
+        if (code == nl::ui::Bag) {
             open(bag);
             return Result::Update;
         }
-        if (code == 922) {
+        if (code == nl::ui::CloseBag) {
             reset();
             return Result::Close;
         }
-        if (code == 921) {
+        if (code == nl::ui::BagBack) {
             if (!pickingSlot) {
                 reset();
                 return Result::Close;
@@ -76,71 +77,72 @@ public:
             message = Notice::None;
             return Result::Update;
         }
-        if (code == 926)
+        if (code == nl::ui::ConfirmBag)
             code = primary();
         if (pickingSlot) {
-            if (code == 923 || code == 924) {
-                slot = (slot + (code == 923 ? CampusBag::slots - 1 : 1)) % CampusBag::slots;
+            if (code == nl::ui::PreviousItem || code == nl::ui::NextItem) {
+                slot = (slot + (code == nl::ui::PreviousItem ? CampusBag::slots - 1 : 1)) % CampusBag::slots;
                 return Result::Update;
             }
-            if (code < 918 || code > 920)
+            if (code < nl::ui::FirstSlot || code > nl::ui::LastSlot)
                 return Result::Ignored;
-            slot = code - 918;
+            slot = code - nl::ui::FirstSlot;
             const int previous = bag.slotOf(draft);
             const bool changed = bag.assign(slot, draft);
             pickingSlot = false;
             message = !changed ? Notice::Already : previous < 0 ? Notice::Assigned : Notice::Swapped;
             return changed ? Result::Save : Result::Update;
         }
-        if (code >= 901 && code <= 908) {
-            draft.item = code - 900;
+        if (code >= nl::ui::FirstItem && code <= nl::ui::LastItem) {
+            draft.item = code - nl::ui::FirstItem + 1;
             message = Notice::None;
             return Result::Update;
         }
-        if (code == 923 || code == 924 || code == 933 || code == 934 || code == 935 || code == 936) {
+        if (code == nl::ui::PreviousItem || code == nl::ui::NextItem || code == nl::ui::ItemUp ||
+            code == nl::ui::ItemDown || code == nl::ui::ItemLeft || code == nl::ui::ItemRight) {
             // Left/right stay in one row, up/down flip between the two rows.
             int j = draft.item - 1;
-            if (code == 923 || code == 924)
-                j = (j + (code == 923 ? 7 : 1)) % 8;
-            else if (code == 933 || code == 934)
+            if (code == nl::ui::PreviousItem || code == nl::ui::NextItem)
+                j = (j + (code == nl::ui::PreviousItem ? 7 : 1)) % 8;
+            else if (code == nl::ui::ItemUp || code == nl::ui::ItemDown)
                 j = (j + 4) % 8;
             else
-                j = (j / 4) * 4 + (j + (code == 935 ? 3 : 1)) % 4;
+                j = (j / 4) * 4 + (j + (code == nl::ui::ItemLeft ? 3 : 1)) % 4;
             draft.item = j + 1;
             message = Notice::None;
             return Result::Update;
         }
-        if (code == 910 || code == 911 || code == 925) {
-            draft.mode = code == 925 ? 3 - draft.mode : code - 909;
+        if (code == nl::ui::Handheld || code == nl::ui::OnBack || code == nl::ui::SwitchCarry) {
+            draft.mode = code == nl::ui::SwitchCarry ? 3 - draft.mode : code - nl::ui::Handheld + 1;
             message = Notice::None;
             return Result::Update;
         }
-        if (code == 912) {
+        if (code == nl::ui::Equip) {
             const bool changed = bag.equip(id(), mode());
             message = changed ? Notice::Equipped : Notice::Already;
             return changed ? Result::Save : Result::Update;
         }
-        if (code == 913 && bag.item()) {
+        if (code == nl::ui::ToggleItem && bag.item()) {
             const bool shown = bag.showing();
             bag.toggle();
             draft = bag.look();
             message = shown ? Notice::Stowed : Notice::Restored;
             return Result::Save;
         }
-        if (code == 914) {
+        if (code == nl::ui::ChooseSlot) {
             const int current = bag.slotOf(draft);
             slot = current >= 0 ? current : 0;
             message = Notice::None;
             pickingSlot = true;
             return Result::Update;
         }
-        if (code >= 915 && code <= 917) {
-            const bool changed = bag.recall(code - 915);
+        if (code >= nl::ui::FirstPreset && code <= nl::ui::LastPreset) {
+            const bool changed = bag.recall(code - nl::ui::FirstPreset);
             draft = bag.look();
             message = changed ? Notice::Equipped : Notice::Already;
             return changed ? Result::Save : Result::Update;
         }
-        if (code >= 927 && code <= 932) {
+        if (code >= nl::ui::QuickStow && code <= nl::ui::LastQuickSlot) {
             const bool changed = quickAction(code, bag);
             draft = bag.look();
             message = !changed ? Notice::Already : bag.showing() ? Notice::Equipped : Notice::Stowed;

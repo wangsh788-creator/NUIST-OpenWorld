@@ -6,7 +6,7 @@ if (Shot.StartsWith(TEXT("pose06"))) {
     const auto courtyard = nl::V{-1527.86, 261.85};
     SendTo(courtyard, -2.78, City.ground(courtyard).h);
     if (indoors) {
-        SchoolAction(501);
+        SchoolAction(nl::ui::FirstBuilding + 1);
         School.pos = {-11.944, 0.318};
         School.facing = nl::turn(School.building().yaw - 1.581);
         School.smoothHeight = School.ground(School.pos);
@@ -28,7 +28,7 @@ if (Shot.StartsWith(TEXT("pose06"))) {
         if (!bStageOverlay) {
             Act(nl::ui::Handbook);
             if (Shot.Contains(TEXT("more")))
-                Act(92);
+                Act(nl::ui::FirstChapter + 1);
         }
     } else if (Shot.Contains(TEXT("phone")))
         Open(ENLPage::Phone);
@@ -36,7 +36,7 @@ if (Shot.StartsWith(TEXT("pose06"))) {
         Act(nl::ui::Postures);
         PoseMenu.open(mode);
     } else if (mode) {
-        Act(941 + mode);
+        Act(nl::ui::FirstPose + mode);
         for (int i = 0; i < 69; ++i)
             AdvanceGameplay(1.0 / 60, {});
         if (Shot.Contains(TEXT("walk"))) {

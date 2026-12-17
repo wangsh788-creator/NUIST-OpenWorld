@@ -285,7 +285,7 @@ void ANingliuMode::SchoolAction(int code) {
         LeaveSchool();
         return;
     }
-    if (code == 512) {
+    if (code == nl::ui::InteractIndoors) {
         if (School.seat >= 0) {
             School.stand();
             School.sync(*Sim);
@@ -304,7 +304,7 @@ void ANingliuMode::SchoolAction(int code) {
             return;
         }
         if (School.byDesk())
-            code = 513;
+            code = nl::ui::RoomActivity;
         else if (School.sit(School.closestSeat())) {
             Journal.attend(School.site, CurrentTime(), JournalLive());
             School.sync(*Sim);
@@ -321,8 +321,8 @@ void ANingliuMode::SchoolAction(int code) {
             return;
         }
     }
-    if (code == 515 || code == 516) {
-        if (School.changeSeat(code == 515 ? -1 : 1)) {
+    if (code == nl::ui::SeatLeft || code == nl::ui::SeatRight) {
+        if (School.changeSeat(code == nl::ui::SeatLeft ? -1 : 1)) {
             School.sync(*Sim);
             SchoolSeatTime = Seconds;
             ViewYaw = School.facing;
@@ -334,13 +334,13 @@ void ANingliuMode::SchoolAction(int code) {
             Note(School.library() ? TEXT("本区暂时没有其他空座。") : TEXT("这间教室没有其他空座。"), 1.6);
         return;
     }
-    if (code == 513 || code == 514) {
+    if (code == nl::ui::RoomActivity || code == nl::ui::ToggleRoomLight) {
         if (room < 0 || School.between >= 0) {
             Note(TEXT("进入教室后可以使用。"), 1.65);
             return;
         }
         auto& s = School.state(room);
-        if (code == 513) {
+        if (code == nl::ui::RoomActivity) {
             if (!School.rooms[room].hasScreen()) {
                 Note(TEXT("这里没有投影仪。"), 1.6);
                 return;
@@ -389,8 +389,8 @@ void ANingliuMode::SchoolAction(int code) {
             Save(false);
         return;
     }
-    if (code >= 530 && code < 530 + int(School.rooms.size())) {
-        const int id = code - 530;
+    if (code >= nl::ui::FirstRoom && code < nl::ui::FirstRoom + int(School.rooms.size())) {
+        const int id = code - nl::ui::FirstRoom;
         const auto& r = School.rooms[id];
         if (!bSandbox) {
             GuidedRoom = id;
@@ -515,7 +515,7 @@ void ANingliuMode::SchoolCamera(double dt) {
 }
 
 void ANingliuMode::LessonAction(int Code) {
-    if (Code == nl::ui::FirstLessonAnswer) {
+    if (Code == nl::ui::Lesson) {
         if (Page == ENLPage::Play && School.active() && !Record.pending() &&
             WeatherClass.open(WeatherLessons, nl::directory::course(School.site), School.seat >= 0,
                               !bSandbox)) {
@@ -528,29 +528,31 @@ void ANingliuMode::LessonAction(int Code) {
     }
     if (Page != ENLPage::Lesson)
         return;
-    if (Code == 709 || !WeatherClass.active() || School.seat < 0 ||
+    if (Code == nl::ui::LeaveLesson || !WeatherClass.active() || School.seat < 0 ||
         WeatherClass.site() != nl::directory::course(School.site)) {
         Open(ENLPage::Play);
         KeyDelay = 0.106;
         return;
     }
-    if (Code >= 711 && Code <= 713) {
+    if (Code >= nl::ui::PreviousSample && Code <= nl::ui::ResetSample) {
         const auto page = WeatherClass.view();
         if (page != nl::LessonView::Feedback && page != nl::LessonView::Review)
             return;
         if (School.changwang()) {
             const int task = WeatherClass.index();
-            ChartPoint = Code == 713 ? nl::chart::initial(task)
-                                     : nl::chart::select(task, ChartPoint + (Code == 711 ? -1 : 1));
+            ChartPoint = Code == nl::ui::ResetSample
+                             ? nl::chart::initial(task)
+                             : nl::chart::select(task, ChartPoint + (Code == nl::ui::PreviousSample ? -1 : 1));
         } else if (School.oufang()) {
-            BeamAngle = Code == 713 ? nl::optics::initial(WeatherClass.index())
-                                    : nl::optics::change(BeamAngle, Code == 711 ? -1 : 1);
+            BeamAngle = Code == nl::ui::ResetSample
+                            ? nl::optics::initial(WeatherClass.index())
+                            : nl::optics::change(BeamAngle, Code == nl::ui::PreviousSample ? -1 : 1);
         }
         return;
     }
     bool change = false;
-    if (Code >= 701 && Code <= 703) {
-        change = WeatherClass.choose(WeatherLessons, Code - 701);
+    if (Code >= nl::ui::FirstLessonAnswer && Code <= nl::ui::LastLessonAnswer) {
+        change = WeatherClass.choose(WeatherLessons, Code - nl::ui::FirstLessonAnswer);
         if (change) {
             Scene.Sound(WeatherClass.correct() ? TEXT("stamp") : TEXT("step_alt"), 0.33 * SoundVolume);
             const auto event = !School.elective() && WeatherClass.index() == 2
@@ -562,18 +564,18 @@ void ANingliuMode::LessonAction(int Code) {
             } else if (!bSandbox)
                 Save(false);
         }
-    } else if (Code == 704)
+    } else if (Code == nl::ui::AdvanceLesson)
         change = WeatherClass.advance();
-    else if (Code >= 705 && Code <= 707)
-        change = WeatherClass.review(Code - 705);
-    else if (Code == 708)
+    else if (Code >= nl::ui::FirstReview && Code <= nl::ui::LastReview)
+        change = WeatherClass.review(Code - nl::ui::FirstReview);
+    else if (Code == nl::ui::RetryLesson)
         change = WeatherClass.retry();
-    else if (Code == 710)
+    else if (Code == nl::ui::ReplayLesson)
         change = WeatherClass.review();
     if (change) {
         BeamAngle = nl::optics::initial(WeatherClass.index());
         ChartPoint = nl::chart::initial(WeatherClass.index());
-        if (Code > 703)
+        if (Code > nl::ui::LastLessonAnswer)
             Scene.Sound(TEXT("step_alt"), 0.21 * SoundVolume, 1.5);
         Hover = -1;
         Clicks.Reset();

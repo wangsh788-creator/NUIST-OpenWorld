@@ -20,10 +20,10 @@
         for (bool roam : {false, true}) {
             placeForPose(gender, roam);
             Act(nl::ui::Bag);
-            Act(904);
-            Act(910);
-            Act(912);
-            Act(922);
+            Act(nl::ui::FirstItem + 3);
+            Act(nl::ui::Handheld);
+            Act(nl::ui::Equip);
+            Act(nl::ui::CloseBag);
             const auto chosen = Bag.values();
             expectResult(Bag.item() == 4 && BagVisibleAllowed(), TEXT("portrait prop ready"));
             auto& actor = People[gender];
@@ -32,7 +32,7 @@
             for (int mode = 1; mode <= 7; ++mode) {
                 Act(nl::ui::Postures);
                 expectResult(Page == ENLPage::Postures, TEXT("open gesture palette"));
-                Act(941 + mode);
+                Act(nl::ui::FirstPose + mode);
                 settle();
                 auto& stance = Sim->posture;
                 if (!expectResult(Page == ENLPage::Play && stance.settled() && stance.mode() == mode &&
@@ -92,7 +92,7 @@
                 FinishPhoto(EPhotoFinish::Cancel);
                 expectResult(Page == ENLPage::Play && !bPortrait && stance.mode() == mode,
                              TEXT("portrait cancel preserves action"));
-                Act(941);
+                Act(nl::ui::FirstPose);
                 settle();
                 UpdateVisuals(0.016);
                 const auto actualOffset = [&](const TCHAR* key) {
@@ -108,7 +108,7 @@
                              TEXT("standing restores full outfit and leg pivots"));
             }
             if (!roam) {
-                Act(943);
+                Act(nl::ui::FirstPose + 2);
                 settle();
                 const auto savePos = Sim->getSafeSavePose();
                 const FString text = SaveText();
@@ -142,7 +142,7 @@
         }
     }
     placeForPose(0, true);
-    Act(942);
+    Act(nl::ui::FirstPose + 1);
     settle();
     ToggleFlight();
     expectResult(Flight.flying && !Sim->posture.active() && PostureStatus(2) == nl::PostureAccess::Busy,

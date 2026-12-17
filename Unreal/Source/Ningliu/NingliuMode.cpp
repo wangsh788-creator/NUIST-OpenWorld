@@ -498,7 +498,7 @@ void ANingliuMode::Interact() {
         return;
     }
     if (School.active()) {
-        SchoolAction(512);
+        SchoolAction(nl::ui::InteractIndoors);
         return;
     }
     if (StoryLive() && Edition.beat == nl::story::Beat::Reunion && CanMeetFriends()) {

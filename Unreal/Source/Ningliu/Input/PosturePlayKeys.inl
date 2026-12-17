@@ -10,13 +10,13 @@ if (!Flight.flying && !bRide && !Line.state.aboard && Sim->driving < 0 && !Court
                            : press(EKeys::Comma)                                   ? 2
                                                                                    : 0;
         if (target) {
-            PostureAction(941 + nl::PostureMenu::toggle(Sim->posture.goal(), target));
+            PostureAction(nl::ui::FirstPose + nl::PostureMenu::toggle(Sim->posture.goal(), target));
             return;
         }
     }
     if (Sim->posture.active()) {
         if (press(EKeys::SpaceBar)) {
-            PostureAction(941);
+            PostureAction(nl::ui::FirstPose);
             return;
         }
         const bool friendPhoto = (press(EKeys::F) || press(EKeys::E)) && CanMeetFriends();

@@ -74,24 +74,24 @@
                  TEXT("main field shares a weather station"));
     Open(ENLPage::Phone);
     Act(nl::ui::Observation);
-    Act(856);
-    Act(859);
+    Act(nl::ui::LastStation);
+    Act(nl::ui::StartReading);
     expectResult(Page == ENLPage::Observation && FieldUI.view() == nl::ObservationView::Route &&
                      !FieldBook.records() && !ObservationContext().onFoot,
                  TEXT("browse but do not collect during play"));
-    Act(877);
+    Act(nl::ui::CloseObservation);
     FieldAction(0);
     Act(nl::ui::Observation);
-    Act(859);
+    Act(nl::ui::StartReading);
     expectResult(FieldUI.view() == nl::ObservationView::Measure && FieldUI.id() == 5,
                  TEXT("wind meter available after H"));
     if (FieldUI.view() == nl::ObservationView::Measure) {
-        Act(865 + FieldUI.answer());
-        Act(864);
+        Act(nl::ui::FirstDirection + FieldUI.answer());
+        Act(nl::ui::SubmitReading);
     }
     expectResult(FieldBook.records() == 1 && FieldUI.view() == nl::ObservationView::Receipt,
                  TEXT("field observation submitted"));
-    Act(877);
+    Act(nl::ui::CloseObservation);
     Sports.records.restore(8.0, 7.0, 11.0, 13.0, 15.0);
     if (VerificationSlots.IsEmpty() && FieldAction(0)) {
         Sandbox();
@@ -109,12 +109,12 @@
     EnableFreedom();
     Sports.records.restore(5.0, 4.0, 11.0, 12.0, 16.0);
     expectResult(!SaveText().Contains(TEXT("fengSprintPB")), TEXT("roam scores stay isolated"));
-    Act(nl::ui::FirstExtraDestination);
+    Act(nl::ui::FengFootball);
     expectResult(FieldAction(0) && Sports.mode == FMode::Free, TEXT("map football shortcut"));
     FreeAction(nl::ui::RideMetro);
     expectResult(bRide && !Sports.active() && Sports.records.sprint == 16.0,
                  TEXT("S8 ends sport without losing local records"));
-    Act(nl::ui::LastDestination);
+    Act(nl::ui::FengSprint);
     expectResult(FieldAction(0) && Sports.mode == FMode::Sprint && !bRide, TEXT("map sprint shortcut from S8"));
     EnterSchool(0);
     expectResult(!Sports.active() && School.active(), TEXT("direct classroom entry clears running state"));

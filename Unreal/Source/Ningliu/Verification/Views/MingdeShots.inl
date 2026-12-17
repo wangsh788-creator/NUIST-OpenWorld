@@ -12,9 +12,9 @@ if (Shot.StartsWith(TEXT("md05"))) {
         ToastTime = 0.0;
         return;
     }
-    SchoolAction(501);
+    SchoolAction(nl::ui::FirstBuilding + 1);
     if (Shot.Contains(TEXT("top")))
-        SchoolAction(526);
+        SchoolAction(nl::ui::FirstFloor + 6);
     auto position = [&](nl::V q, double yaw, double pitch) {
         School.pos = q;
         School.facing = nl::turn(School.building().yaw + yaw);
@@ -26,7 +26,7 @@ if (Shot.StartsWith(TEXT("md05"))) {
         bViewSet = false;
     };
     if (Shot.Contains(TEXT("room"))) {
-        SchoolAction(537);
+        SchoolAction(nl::ui::FirstRoom + 7);
         if (Shot.Contains(TEXT("seat"))) {
             for (int j = 0; j < int(School.chairs.size()); ++j) {
                 const auto& c = School.chairs[j];
@@ -42,7 +42,7 @@ if (Shot.StartsWith(TEXT("md05"))) {
                     break;
                 }
             }
-            SchoolAction(513);
+            SchoolAction(nl::ui::RoomActivity);
         }
     } else if (Shot.Contains(TEXT("start")))
         position({-11.944, 0.318}, -1.581, 0.043);

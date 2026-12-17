@@ -19,7 +19,7 @@ if (page == ENLPage::Postures) {
     poseWord(TEXT("校园生活"), a + 180.0, t + 48.0, 18.0, Ice, 102.0, true);
     poseWord(TEXT("当前"), b, t + 46.0, 18.0, Pale, 45.0);
     poseWord(UTF8_TO_TCHAR(nl::postureLabel(active).title), b + 55.0, t + 45.0, 21.0, Amber, 138.0, true);
-    const bool leave = zone(949, l + 941.0, t + 21.0, 143.0, 49.0);
+    const bool leave = zone(nl::ui::ClosePostures, l + 941.0, t + 21.0, 143.0, 49.0);
     rect(l + 941.0, t + 21.0, 143.0, 49.0, leave ? Ice : Deep);
     poseWord(TEXT("返回   Esc"), l + 1012.5, t + 45.0, 19.0, leave ? Ink : Ivory, 129.0, true, 0.5);
     poseLandscape(a, t + 89.0, selected);
@@ -29,7 +29,7 @@ if (page == ENLPage::Postures) {
     poseWord(UTF8_TO_TCHAR(entry.clue), a + 468.0, t + 454.0, 17.0, Amber, 239.0, true, 1.0);
     poseWord(UTF8_TO_TCHAR(entry.story), a + 21.0, t + 508.0, 21.0, Pale, 450.0);
     for (int i = 0; i < 8; ++i) {
-        const int code = 941 + i;
+        const int code = nl::ui::FirstPose + i;
         const double x = b + (i % 2) * 278.0, y = t + 89.0 + (i / 2) * 117.0;
         const bool hot = zone(code, x, y, 266.0, 106.0);
         const bool focus = selected == i, here = active == i;
@@ -62,7 +62,7 @@ if (page == ENLPage::Postures) {
     } else {
         poseWord(UTF8_TO_TCHAR(nl::postureReason(status)), a, t + 610.0, 21.0, Amber, 735.0, true);
     }
-    const bool commit = ready && zone(950, l + 818.0, t + 584.0, 266.0, 54.0);
+    const bool commit = ready && zone(nl::ui::ConfirmPose, l + 818.0, t + 584.0, 266.0, 54.0);
     rect(l + 818.0, t + 584.0, 266.0, 54.0, ready ? (commit ? Ivory : Sun) : Deep);
     const auto action = same            ? TEXT("继续游戏    Enter")
                         : !ready        ? TEXT("暂时不可用")

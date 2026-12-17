@@ -8,7 +8,7 @@ if (Shot.StartsWith(TEXT("manual"))) {
     } else if (Shot == TEXT("manual2")) {
         Open(ENLPage::Phone);
         Act(nl::ui::Contacts);
-        Act(801);
+        Act(nl::ui::FirstContact);
     } else if (Shot == TEXT("manual4"))
         SetTestShot(TEXT("observewind"));
     else if (Shot == TEXT("manual5"))
@@ -57,7 +57,7 @@ if (Shot.StartsWith(TEXT("manual"))) {
     if (!bStageOverlay) {
         Act(nl::ui::Handbook);
         if (Shot == TEXT("manualaway"))
-            Act(94);
+            Act(nl::ui::FirstChapter + 3);
     }
     return;
 }

@@ -22,30 +22,30 @@ if (Shot.StartsWith(TEXT("observe"))) {
         if (Shot.Contains(TEXT("route")))
             return;
         if (Shot.Contains(TEXT("map"))) {
-            Act(857);
+            Act(nl::ui::TrackStation);
             Open(ENLPage::Map);
             return;
         }
-        Act(859);
+        Act(nl::ui::StartReading);
         if (!done) {
             if (Shot.Contains(TEXT("assist"))) {
-                Act(864);
-                Act(864);
-                Act(885);
+                Act(nl::ui::SubmitReading);
+                Act(nl::ui::SubmitReading);
+                Act(nl::ui::AlignDial);
             }
             return;
         }
         if (station.instrument == Meter::Wind)
-            Act(865 + FieldUI.answer());
+            Act(nl::ui::FirstDirection + FieldUI.answer());
         else {
             if (station.instrument == Meter::Rain)
-                Act(station.duration == 5 ? 873 : 874);
+                Act(station.duration == 5 ? nl::ui::FiveMinutes : nl::ui::TenMinutes);
             for (int j = 0; j < 65 && FieldUI.answer() != FieldUI.dial(); ++j)
-                Act(FieldUI.answer() > FieldUI.dial() ? 861 : 860);
+                Act(FieldUI.answer() > FieldUI.dial() ? nl::ui::DialUp : nl::ui::DialDown);
         }
-        Act(864);
+        Act(nl::ui::SubmitReading);
     }
     if (notes)
-        Act(879);
+        Act(nl::ui::ShowNotes);
     return;
 }

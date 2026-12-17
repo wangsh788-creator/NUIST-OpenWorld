@@ -25,7 +25,7 @@ bool ANingliuMode::LeavePosture() {
 void ANingliuMode::PostureAction(int code) {
     if (!Sim)
         return;
-    if (code == 940) {
+    if (code == nl::ui::Postures) {
         if (Page != ENLPage::Play && Page != ENLPage::Phone)
             return;
         const auto status = PostureStatus(0);
@@ -38,17 +38,17 @@ void ANingliuMode::PostureAction(int code) {
         return;
     }
     const bool menu = Page == ENLPage::Postures;
-    if (menu && code == 949) {
+    if (menu && code == nl::ui::ClosePostures) {
         Open(ENLPage::Play);
         return;
     }
-    if (menu && code >= 951 && code <= 954) {
+    if (menu && code >= nl::ui::PoseLeft && code <= nl::ui::PoseDown) {
         PoseMenu.navigate(code);
         return;
     }
     if (!menu && Page != ENLPage::Play)
         return;
-    const int mode = menu && code == 950 ? PoseMenu.cursor : nl::PostureMenu::option(code);
+    const int mode = menu && code == nl::ui::ConfirmPose ? PoseMenu.cursor : nl::PostureMenu::option(code);
     if (mode < 0)
         return;
     PoseMenu.open(mode);

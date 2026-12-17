@@ -80,10 +80,10 @@
             const int number = School.seat;
             const auto nearby = School.beforeSeat;
             const bool media = School.rooms[0].hasScreen();
-            Act(514);
+            Act(nl::ui::ToggleRoomLight);
             if (media) {
-                Act(513);
-                Act(513);
+                Act(nl::ui::RoomActivity);
+                Act(nl::ui::RoomActivity);
             }
             auto seated = SaveText();
             expectResult(LoadText(seated) && School.seat == number && School.state(0).dim &&
@@ -98,7 +98,7 @@
             Sandbox();
             expectResult(bSandbox && Sim->unrestricted && School.seat == number,
                          TEXT("enter freedom while seated"));
-            Act(514);
+            Act(nl::ui::ToggleRoomLight);
             Act(nl::ui::ToggleFlight);
             frame(0.025);
             expectResult(Flight.flying && !School.active() &&
@@ -114,7 +114,7 @@
                          TEXT("stand into the original aisle"));
             Interact();
             const int firstChoice = School.seat;
-            Act(516);
+            Act(nl::ui::SeatRight);
             const int alternate = School.seat;
             expectResult(firstChoice == number && alternate >= 0 && alternate != number &&
                              School.chairs[alternate].person < 0 && School.canStand(School.beforeSeat),
@@ -123,9 +123,9 @@
                 auto seatSave = SaveText();
                 expectResult(LoadText(seatSave) && School.seat == alternate,
                              TEXT("save an alternate classroom seat"));
-                Act(515);
+                Act(nl::ui::SeatLeft);
                 expectResult(School.seat == number, TEXT("seat selection reverses"));
-                Act(512);
+                Act(nl::ui::InteractIndoors);
                 expectResult(School.seat < 0 && School.canStand(School.pos),
                              TEXT("leave seat in a clear aisle"));
             }
@@ -152,7 +152,7 @@
             for (int k = 0; k < int(School.rooms.size()); ++k) {
                 ++roomsSeen;
                 Act(nl::ui::Directory);
-                Act(530 + k);
+                Act(nl::ui::FirstRoom + k);
                 if (!expectResult(School.here() == k && School.canStand(School.pos) && Page == ENLPage::Play,
                                   TEXT("directory selects reachable room"))) {
                     UE_LOG(LogTemp, Display, TEXT("N219 room failure site=%d f=%d room=%d"), place, f, k);

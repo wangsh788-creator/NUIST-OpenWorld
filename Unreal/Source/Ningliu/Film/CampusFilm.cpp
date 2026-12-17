@@ -390,7 +390,7 @@ void ANingliuMode::FilmTest() {
     }
     if (Scenario == TEXT("study0seatfp")) {
         if (local == 23 || local == 63) {
-            SchoolAction(513);
+            SchoolAction(nl::ui::RoomActivity);
             ToastTime = 0.0;
         }
     }

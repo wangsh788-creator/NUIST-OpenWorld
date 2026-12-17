@@ -8,7 +8,7 @@ if (Page == ENLPage::Help) {
         Act(code);
     };
     if (back || confirm || press(EKeys::F1) || press(EKeys::RightMouseButton)) {
-        selectManual(21);
+        selectManual(nl::ui::CloseHandbook);
         return;
     }
     if (press(EKeys::F11)) {
@@ -36,17 +36,17 @@ if (Page == ENLPage::Help) {
                         EKeys::NumPadFive};
     for (int j = 0; j < nl::handbook::count; ++j)
         if (press(number[j]) || press(pad[j])) {
-            Act(91 + j);
+            Act(nl::ui::FirstChapter + j);
             return;
         }
     if (press(EKeys::Home))
-        Act(97);
+        Act(nl::ui::SuggestedChapter);
     else if (press(EKeys::Tab))
-        Act(hold(EKeys::LeftShift) || hold(EKeys::RightShift) ? 96 : 90);
+        Act(hold(EKeys::LeftShift) || hold(EKeys::RightShift) ? nl::ui::PreviousChapter : nl::ui::NextChapter);
     else if (prev || up || press(EKeys::PageUp) || scroll > 0)
-        Act(96);
+        Act(nl::ui::PreviousChapter);
     else if (next || down || press(EKeys::PageDown) || scroll < 0)
-        Act(90);
+        Act(nl::ui::NextChapter);
     return;
 }
 if (press(EKeys::F1)) {

@@ -4,26 +4,26 @@ if (Page == ENLPage::Contacts) {
     using Panel = nl::ContactView;
     const auto tab = ContactUI.view();
     if (back) {
-        ContactAction(820);
+        ContactAction(nl::ui::ContactBack);
         return;
     }
     if (press(EKeys::Tab) || press(EKeys::N)) {
-        ContactAction(821);
+        ContactAction(nl::ui::CloseContacts);
         return;
     }
     if (tab == Panel::Confirm) {
         if (press(EKeys::Y))
-            ContactAction(817);
+            ContactAction(nl::ui::ConfirmCancellation);
         else if (confirm)
-            ContactAction(820);
+            ContactAction(nl::ui::ContactBack);
         return;
     }
     if (prev || next) {
-        ContactAction(prev ? 822 : 823);
+        ContactAction(prev ? nl::ui::PreviousContact : nl::ui::NextContact);
         return;
     }
     if (up || down || scroll) {
-        ContactAction(up || scroll > 0 ? 824 : 825);
+        ContactAction(up || scroll > 0 ? nl::ui::PreviousTab : nl::ui::NextTab);
         return;
     }
     const int digit = press(EKeys::One) || press(EKeys::NumPadOne)       ? 1
@@ -35,23 +35,24 @@ if (Page == ENLPage::Contacts) {
     if (tab == Panel::Chat) {
         const bool active = Contacts.entry(ContactUI.id()).active();
         if (digit)
-            ContactAction(806 + digit);
+            ContactAction(nl::ui::FirstTopic + (digit - 1));
         else if (active && confirm)
-            ContactAction(814);
+            ContactAction(nl::ui::TrackContact);
         else if (active && press(EKeys::T))
-            ContactAction(815);
+            ContactAction(nl::ui::ToggleContactTracking);
         else if (active && press(EKeys::Delete))
-            ContactAction(816);
+            ContactAction(nl::ui::CancelInvitation);
         else if (!active && press(EKeys::F))
-            ContactAction(812);
+            ContactAction(nl::ui::FirstInvitation);
         else if (!active && press(EKeys::G))
-            ContactAction(813);
+            ContactAction(nl::ui::SecondInvitation);
     } else if (tab == Panel::Gifts) {
         if (digit == 1 || digit == 2)
-            ContactAction(817 + digit);
+            ContactAction(nl::ui::FirstGift + (digit - 1));
         else if (confirm)
-            ContactAction(Contacts.entry(ContactUI.id()).active() ? 820 : 812 + ContactUI.gift());
+            ContactAction(Contacts.entry(ContactUI.id()).active() ? nl::ui::ContactBack
+                                                                  : nl::ui::FirstInvitation + ContactUI.gift());
     } else if (confirm)
-        ContactAction(820);
+        ContactAction(nl::ui::ContactBack);
     return;
 }

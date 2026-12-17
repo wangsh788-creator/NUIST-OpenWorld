@@ -54,9 +54,9 @@ if (page == ENLPage::Bag) {
           roam ? Amber : Ice);
     label(TEXT("外观装饰    ·    不影响活动和成绩"), 1002, 41, 17, light, false, 1.0, 372.0);
     if (modal)
-        control(921, 1030, 18, 199, 44, TEXT("放弃更改    Esc"));
+        control(nl::ui::BagBack, 1030, 18, 199, 44, TEXT("放弃更改    Esc"));
     else
-        control(922, 1030, 18, 199, 44, TEXT("收起菜单    F3"));
+        control(nl::ui::CloseBag, 1030, 18, 199, 44, TEXT("收起菜单    F3"));
     stroke(30, 79, 1228, 79, quiet, 1.0, 0.21);
 
     if (!modal) {
@@ -73,7 +73,7 @@ if (page == ENLPage::Bag) {
             const double x = 30.0 + (j % 4) * 183.0, y = 151.0 + (j / 4) * 175.0;
             const auto& item = Kit::card(id);
             const bool active = id == ui.id();
-            const bool over = hit(901 + j, x, y, 171, 163);
+            const bool over = hit(nl::ui::FirstItem + j, x, y, 171, 163);
             const uint32 back = over ? 0x245269 : active ? selectedTile : base;
             slab(x, y, 171, 163, back);
             if (active) {
@@ -95,7 +95,7 @@ if (page == ENLPage::Bag) {
             const auto look = bag.preset(j);
             const auto& card = Kit::card(look.item);
             const double x = 30.0 + 244.0 * j;
-            const bool over = hit(915 + j, x, 565, 232, 85);
+            const bool over = hit(nl::ui::FirstPreset + j, x, 565, 232, 85);
             const bool worn = bag.current() == look;
             const uint32 back = over ? selectedTile : worn ? slate : board;
             slab(x, 565, 232, 85, back);
@@ -114,7 +114,7 @@ if (page == ENLPage::Bag) {
             const auto look = bag.preset(j);
             const auto& card = Kit::card(look.item);
             const double y = 174.0 + j * 136.0;
-            const bool over = hit(918 + j, 30, y, 720, 119);
+            const bool over = hit(nl::ui::FirstSlot + j, 30, y, 720, 119);
             const bool focus = ui.lastSlot() == j;
             const uint32 back = over ? 0x245269 : focus ? selectedTile : board;
             slab(30, y, 720, 119, back);
@@ -179,10 +179,10 @@ if (page == ENLPage::Bag) {
         label(tx(selected.name), 821, 598, 21, Ivory, true);
         label(tx(Kit::modeName(ui.mode())), 1185, 598, 20, accent, true, 1.0);
     } else {
-        control(910, 799, 527, 198, 46, TEXT("手持"), ui.mode() == 1);
-        control(911, 1009, 527, 199, 46, TEXT("背负"), ui.mode() == 2);
-        control(912, 799, 587, 198, 48, match ? TEXT("已穿戴") : TEXT("穿戴    Enter"), !match);
-        control(914, 1009, 587, 199, 48, TEXT("存为搭配"));
+        control(nl::ui::Handheld, 799, 527, 198, 46, TEXT("手持"), ui.mode() == 1);
+        control(nl::ui::OnBack, 1009, 527, 199, 46, TEXT("背负"), ui.mode() == 2);
+        control(nl::ui::Equip, 799, 587, 198, 48, match ? TEXT("已穿戴") : TEXT("穿戴    Enter"), !match);
+        control(nl::ui::ChooseSlot, 1009, 587, 199, 48, TEXT("存为搭配"));
     }
 
     stroke(30, 676, 1229, 676, quiet, 1.0, 0.26);
@@ -221,6 +221,7 @@ if (page == ENLPage::Bag) {
         label(info, 31, 718, 18, temporarilyHidden ? Amber : Ice, true, 0.0, 921.0);
     }
     if (!modal && bag.item())
-        control(913, 994, 694, 235, 48, bag.showing() ? TEXT("收起装饰    F4") : TEXT("恢复装饰    F4"));
+        control(nl::ui::ToggleItem, 994, 694, 235, 48,
+                bag.showing() ? TEXT("收起装饰    F4") : TEXT("恢复装饰    F4"));
     return;
 }

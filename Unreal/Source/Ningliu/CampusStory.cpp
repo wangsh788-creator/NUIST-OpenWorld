@@ -392,7 +392,7 @@ FString ANingliuMode::SocialHint() const {
 }
 
 void ANingliuMode::SocialAction(int code) {
-    if (code == 511) {
+    if (code == nl::ui::LeaveBuilding) {
         LeaveSchool();
         return;
     }
@@ -411,7 +411,7 @@ void ANingliuMode::SocialAction(int code) {
         Scene.Sound(TEXT("step_alt"), 0.134 * SoundVolume);
     };
     const int bed = nl::commons::byBed(School.pos), dish = nl::commons::byWindow(School.pos);
-    if (code == 512) {
+    if (code == nl::ui::InteractIndoors) {
         if (School.seat >= 0) {
             School.stand();
             syncSeat();
@@ -466,12 +466,12 @@ void ANingliuMode::SocialAction(int code) {
             Note(TEXT("室友在左边窗旁，按 Y 看亮色座位。"), 2.2);
         return;
     }
-    if (code == 515 || code == 516) {
-        if (School.changeSeat(code == 515 ? -1 : 1))
+    if (code == nl::ui::SeatLeft || code == nl::ui::SeatRight) {
+        if (School.changeSeat(code == nl::ui::SeatLeft ? -1 : 1))
             syncSeat();
         return;
     }
-    if (code == 514) {
+    if (code == nl::ui::ToggleRoomLight) {
         auto& dim = School.commonRoom.dim;
         dim = !dim;
         Lessons.Dirty = true;
@@ -479,7 +479,7 @@ void ANingliuMode::SocialAction(int code) {
         Note(dim ? TEXT("夜灯模式") : TEXT("灯已打开"), 1.45);
         return;
     }
-    if (code != 513)
+    if (code != nl::ui::RoomActivity)
         return;
     auto waitHere = [&](double minutes, const TCHAR* message) {
         Sim->skytime = std::fmod(Sim->skytime + minutes, 1440.0);

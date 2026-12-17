@@ -59,17 +59,17 @@ if (Shot.StartsWith(TEXT("bag06"))) {
     ApplyLook();
     if (!Shot.Contains(TEXT("wear"))) {
         Act(nl::ui::Bag);
-        Act(904);
+        Act(nl::ui::FirstItem + 3);
         if (Shot.Contains(TEXT("assign"))) {
-            Act(914);
-            Act(924);
+            Act(nl::ui::ChooseSlot);
+            Act(nl::ui::NextItem);
         }
         if (Shot.Contains(TEXT("slots"))) {
-            Act(914);
-            Act(918);
+            Act(nl::ui::ChooseSlot);
+            Act(nl::ui::FirstSlot);
         }
         if (Shot.Contains(TEXT("use")))
-            Act(912);
+            Act(nl::ui::Equip);
     } else {
         const int id = FMath::Clamp(int(Shot[9] - TEXT('0')), 1, 8);
         const bool back = Shot.Contains(TEXT("back"));

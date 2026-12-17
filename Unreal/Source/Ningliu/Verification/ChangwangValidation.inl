@@ -19,13 +19,13 @@
     constexpr int labCourse = nl::CampusLessons::chart;
     SendTo({-2045.964, 179.360}, landing.ang, 0.565);
     Act(nl::ui::Directory);
-    Act(568);
+    Act(nl::ui::FirstEntrance + 8);
     UpdateMission();
     RouteUpdate();
     expectResult(Pin.IsSet && (Pin.Location - landing.p).len() < 0.001 && Pin.Label == TEXT("长望楼") &&
                      SchoolDoor() < 0,
                  TEXT("Changwang guide selects upper landing only"));
-    Act(508);
+    Act(nl::ui::FirstBuilding + 8);
     expectResult(!School.active(), TEXT("no Changwang entrance at the inscription"));
     SendTo(landing.p, landing.ang, landing.h);
     if (expectResult(SchoolDoor() == nl::changwangSite, TEXT("recognize Changwang upper door"))) {
@@ -47,16 +47,16 @@
             };
             const auto lab = School.rooms[1];
             Act(nl::ui::Directory);
-            Act(531);
+            Act(nl::ui::FirstRoom + 1);
             expectResult(GuidedRoom == 1 && toPoint({towerWing.axis, 0.0}) && toPoint({lab.door, 0.0}) &&
                              toPoint({lab.door, lab.center()}) && School.here() == 1 && GuidedRoom < 0,
                          TEXT("walk through the lobby into Changwang room 202"));
             expectResult(toPoint({lab.door, lab.lectern().z + 0.946}) && School.byDesk(),
                          TEXT("reach computer lab podium"));
             Interact();
-            Act(513);
-            Act(513);
-            Act(514);
+            Act(nl::ui::RoomActivity);
+            Act(nl::ui::RoomActivity);
+            Act(nl::ui::ToggleRoomLight);
             expectResult(School.state(1).slide == 2 && School.state(1).dim,
                          TEXT("project moving average in room 202"));
             for (int n = 0; n < int(School.chairs.size()) && School.seat < 0; ++n) {
@@ -73,51 +73,51 @@
                     Interact();
             }
             const int labSeat = School.seat, previousWeather = WeatherLessons.completed();
-            Act(nl::ui::FirstLessonAnswer);
+            Act(nl::ui::Lesson);
             if (expectResult(labSeat >= 0 && Page == ENLPage::Lesson && WeatherClass.site() == labCourse,
                              TEXT("sit at a computer and open the hourly plot"))) {
-                Act(711);
+                Act(nl::ui::PreviousSample);
                 expectResult(ChartPoint == 3, TEXT("no cursor before submitting an answer"));
-                Act(701 + WeatherClass.question().correct);
-                Act(711);
+                Act(nl::ui::FirstLessonAnswer + WeatherClass.question().correct);
+                Act(nl::ui::PreviousSample);
                 expectResult(ChartPoint == 2 && nl::chart::value(ChartPoint) == 14,
                              TEXT("temperature cursor moves to ten"));
-                Act(704);
-                Act(701 + WeatherClass.question().correct);
-                Act(712);
+                Act(nl::ui::AdvanceLesson);
+                Act(nl::ui::FirstLessonAnswer + WeatherClass.question().correct);
+                Act(nl::ui::NextSample);
                 expectResult(ChartPoint == 3 && nl::chart::delta(ChartPoint) == 3,
                              TEXT("compare changes at eleven"));
-                Act(713);
+                Act(nl::ui::ResetSample);
                 expectResult(ChartPoint == 2 && nl::chart::delta(ChartPoint) == 4,
                              TEXT("reset rises to nine-ten"));
-                Act(709);
+                Act(nl::ui::LeaveLesson);
                 const auto inLab = SaveText();
                 expectResult(LoadText(inLab) && School.changwang() && School.seat == labSeat &&
                                  School.state(1).slide == 2 && School.state(1).dim &&
                                  WeatherLessons.entry(labCourse).answered() == 2,
                              TEXT("reload 202 seat, projector, lights and partial grade"));
-                Act(nl::ui::FirstLessonAnswer);
-                Act(704);
-                Act(701 + WeatherClass.question().correct);
+                Act(nl::ui::Lesson);
+                Act(nl::ui::AdvanceLesson);
+                Act(nl::ui::FirstLessonAnswer + WeatherClass.question().correct);
                 expectResult(WeatherClass.index() == 2 && nl::chart::mean(ChartPoint) == 15.0,
                              TEXT("eleven o'clock centred moving average"));
                 const auto complete = WeatherLessons.entry(labCourse);
                 for (int n = 0; n < 7; ++n)
-                    Act(711);
+                    Act(nl::ui::PreviousSample);
                 expectResult(ChartPoint == 1, TEXT("left boundary has three samples"));
                 for (int n = 0; n < 7; ++n)
-                    Act(712);
+                    Act(nl::ui::NextSample);
                 expectResult(ChartPoint == 5, TEXT("right boundary has three samples"));
-                Act(704);
-                Act(710);
-                Act(707);
-                Act(711);
+                Act(nl::ui::AdvanceLesson);
+                Act(nl::ui::ReplayLesson);
+                Act(nl::ui::LastReview);
+                Act(nl::ui::PreviousSample);
                 expectResult(WeatherClass.view() == nl::LessonView::Review && ChartPoint == 2 &&
                                  complete.best == 100 && WeatherLessons.entry(labCourse) == complete &&
                                  WeatherLessons.completed() == previousWeather,
                              TEXT("moving average and review preserve grades and weather credits"));
-                Act(709);
-                Act(512);
+                Act(nl::ui::LeaveLesson);
+                Act(nl::ui::InteractIndoors);
             }
             Act(nl::ui::LeaveBuilding);
             frame(0.04);
@@ -130,7 +130,7 @@
     Start(true);
     EnableFreedom();
     Act(nl::ui::Directory);
-    Act(508);
+    Act(nl::ui::FirstBuilding + 8);
     expectResult(School.changwang() && School.shownLevel() == 2,
                  TEXT("directory key nine enters the information centre"));
     Act(nl::ui::LeaveBuilding);

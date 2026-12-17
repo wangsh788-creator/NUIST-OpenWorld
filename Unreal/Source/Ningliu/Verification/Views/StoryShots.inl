@@ -76,7 +76,7 @@ if (Shot.StartsWith(TEXT("issue"))) {
         Sim->skytime = 1326.0;
         enter(nl::commons::home, nl::commons::stop(1), 1.284);
         if (Shot.Contains(TEXT("dim")))
-            SchoolAction(514);
+            SchoolAction(nl::ui::ToggleRoomLight);
         if (Shot.Contains(TEXT("plan")))
             Act(nl::ui::Directory);
         if (Shot.Contains(TEXT("confirm")))
@@ -98,7 +98,7 @@ if (Shot.StartsWith(TEXT("issue"))) {
         WeatherMode = 2;
         UpdateMission();
         Act(nl::ui::Observation);
-        Act(859);
+        Act(nl::ui::StartReading);
         return;
     }
     if (Shot.Contains(TEXT("report"))) {

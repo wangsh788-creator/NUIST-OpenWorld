@@ -123,7 +123,7 @@ if (page == ENLPage::Directory || (page == ENLPage::Play && M->bHUD && M->School
             const auto& r = plan.rooms[i];
             bool isHere = current == i, target = M->GuidedRoom == i;
             const double l = U(r.a), top = Vp(r.n), width = sx * r.width(), height = sy * r.depth();
-            const bool over = large && zone(530 + i, l, top, width, height);
+            const bool over = large && zone(nl::ui::FirstRoom + i, l, top, width, height);
             const uint32 fill = over                             ? Amber
                                 : target                         ? Sun
                                 : isHere                         ? Ice

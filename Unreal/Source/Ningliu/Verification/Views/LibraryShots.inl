@@ -10,10 +10,10 @@ if (Shot.StartsWith(TEXT("lib05"))) {
         ToastTime = 0.0;
         return;
     }
-    SchoolAction(506);
+    SchoolAction(nl::ui::FirstBuilding + 6);
     const bool top = Shot.Contains(TEXT("top"));
     if (top || Shot.Contains(TEXT("seat")) || Shot.Contains(TEXT("book")))
-        SchoolAction(top ? 526 : 523);
+        SchoolAction(top ? nl::ui::FirstFloor + 6 : nl::ui::FirstFloor + 3);
     const bool fp = Shot.Contains(TEXT("fp"));
     auto placeView = [&](nl::V q, double yaw, double pitch) {
         School.pos = q;
@@ -43,9 +43,9 @@ if (Shot.StartsWith(TEXT("lib05"))) {
             ApplyLook();
         }
         if (Shot.Contains(TEXT("dim")))
-            SchoolAction(514);
+            SchoolAction(nl::ui::ToggleRoomLight);
         if (Shot.Contains(TEXT("book"))) {
-            SchoolAction(576);
+            SchoolAction(nl::ui::FirstBook + 6);
             SchoolAction(nl::ui::NextPage);
         }
     } else if (Shot.Contains(TEXT("shelf")))
@@ -71,7 +71,7 @@ if (Shot.StartsWith(TEXT("lib05"))) {
     if (Shot.Contains(TEXT("plan")))
         SchoolAction(nl::ui::Directory);
     if (Shot.Contains(TEXT("reader")))
-        SchoolAction(577);
+        SchoolAction(nl::ui::FirstBook + 7);
     ToastTime = 0.0;
     return;
 }

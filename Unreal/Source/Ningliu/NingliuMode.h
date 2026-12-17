@@ -483,10 +483,10 @@ private:
     void PinMapCursor();
     void QuickItem(int Code);
     void ReadPhotoKeys(const FNLInputFrame& Keys);
-    void ReadMenuKeys(const FNLInputFrame& Keys, double Dt, bool stow);
+    void ReadMenuKeys(const FNLInputFrame& Keys, double Dt);
     void ReadStoryKeys(const FNLInputFrame& Keys);
     void ReadRepairKeys(const FNLInputFrame& Keys);
-    void ReadBagKeys(const FNLInputFrame& Keys, bool stow);
+    void ReadBagKeys(const FNLInputFrame& Keys);
     void ReadLessonKeys(const FNLInputFrame& Keys);
     void ReadJournalKeys(const FNLInputFrame& Keys);
     void ReadDirectoryKeys(const FNLInputFrame& Keys);

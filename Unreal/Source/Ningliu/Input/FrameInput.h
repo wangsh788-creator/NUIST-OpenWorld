@@ -1,5 +1,6 @@
 #pragma once
 #include "CampusSim.h"
+#include "CampusCommands.h"
 #include "InputCoreTypes.h"
 #include "Templates/Function.h"
 
@@ -10,6 +11,25 @@ struct FNLInputFrame {
     bool shiftHeld, confirm, back, up, down, prev, next;
     int scroll;
     bool click;
+
+    int bagShortcut() const {
+        if (press(EKeys::F4) && !hold(EKeys::LeftAlt) && !hold(EKeys::RightAlt))
+            return nl::ui::QuickStow;
+        if (press(EKeys::F7))
+            return nl::ui::QuickCarry;
+        if (press(EKeys::F8))
+            return nl::ui::QuickCycle;
+        return -1;
+    }
+
+    // 集章册和图书目录都是两列。左右只在同行切换，不能跳到下一行。
+    int twoColumnStep(int index) const {
+        if (prev || next)
+            return (index & 1) ? -1 : 1;
+        if (up || down)
+            return up ? -2 : 2;
+        return -scroll;
+    }
 
     void movement(nl::Commands& cmd, double yaw) const {
         cmd.throttle = axis(EKeys::W, EKeys::S);

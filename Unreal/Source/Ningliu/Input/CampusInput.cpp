@@ -68,13 +68,13 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
             return ReadTossKeys(Keys);
     }
 
-    const bool stow = press(EKeys::F4) && !hold(EKeys::LeftAlt) && !hold(EKeys::RightAlt);
     if ((Page == ENLPage::Play || Page == ENLPage::Phone) && press(EKeys::F3)) {
         Act(nl::ui::Bag);
         return;
     }
-    if (Page == ENLPage::Play && (stow || press(EKeys::F7) || press(EKeys::F8))) {
-        return QuickItem(stow ? 927 : press(EKeys::F7) ? 928 : 929);
+    if (Page == ENLPage::Play) {
+        if (const int shortcut = Keys.bagShortcut(); shortcut >= 0)
+            return QuickItem(shortcut);
     }
 #include "BusKeys.inl"
     if (bSandbox && bGameStarted && Page != ENLPage::Photo && Page != ENLPage::Bag &&
@@ -116,7 +116,7 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
             return;
         }
 #include "FieldKeys.inl"
-        return ReadMenuKeys(Keys, Dt, stow);
+        return ReadMenuKeys(Keys, Dt);
     }
 
     float dx = 0, dy = 0;

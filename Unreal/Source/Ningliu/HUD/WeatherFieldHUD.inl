@@ -129,9 +129,9 @@ if (page == ENLPage::Observation) {
     label(roam ? TEXT("游戏模拟    /    漫游临时记录") : TEXT("游戏模拟    /    新生旅程"), 1007, 40, 17,
           roam ? Amber : pale, false, 1.0, 377.0);
     if (instrument)
-        control(876, 1034, 18, 193, 44, TEXT("返回路线   Esc"));
+        control(nl::ui::ObservationBack, 1034, 18, 193, 44, TEXT("返回路线   Esc"));
     else
-        control(877, 1034, 18, 193, 44, notes ? TEXT("收起笔记") : TEXT("收起笔记   Esc"));
+        control(nl::ui::CloseObservation, 1034, 18, 193, 44, notes ? TEXT("收起笔记") : TEXT("收起笔记   Esc"));
     stroke(0, 79, 1260, 79, muted, 1.0, 0.28);
     const bool issue = M->ToastTime > 0.0 && !M->Toast.IsEmpty();
     const bool unavailable = ui.feedback() == Feedback::OffSite || ui.feedback() == Feedback::Unavailable;
@@ -150,7 +150,7 @@ if (page == ENLPage::Observation) {
                 const auto& spot = Notebook::site(id);
                 const uint32 color = tint(spot.instrument);
                 const double y = base + 27.0 + 81.0 * j;
-                const bool over = hit(851 + id, 22, y, 352, 72);
+                const bool over = hit(nl::ui::FirstStation + id, 22, y, 352, 72);
                 slab(22, y, 352, 72, over ? panel : id == selected ? board : sheet);
                 if (id == selected)
                     slab(22, y, 4, 72, color);
@@ -169,8 +169,8 @@ if (page == ENLPage::Observation) {
         }
         label(FString::Printf(TEXT("已到访 %d / 6 站"), field.completed()), 28, 719, 18, fieldGreen, true);
         label(FString::Printf(TEXT("共 %d 笔"), field.records()), 367, 719, 17, pale, false, 1.0, 142.0);
-        control(878, 423, 100, 181, 46, TEXT("巡测路线"), !notes);
-        control(879, 615, 100, 181, 46, TEXT("观测记录"), notes);
+        control(nl::ui::ShowRoute, 423, 100, 181, 46, TEXT("巡测路线"), !notes);
+        control(nl::ui::ShowNotes, 615, 100, 181, 46, TEXT("观测记录"), notes);
         label(tx(station.sketch), 1226, 124, 19, accent, true, 1.0, 387.0);
         if (!notes) {
             // Original station vignette. The pictures identify landmarks,
@@ -328,15 +328,15 @@ if (page == ENLPage::Observation) {
             }
         }
         if (ui.here(ctx))
-            control(859, 424, 592, 378, 56, TEXT("开始观测     Enter"), true);
+            control(nl::ui::StartReading, 424, 592, 378, 56, TEXT("开始观测     Enter"), true);
         else
-            control(857, 424, 592, 378, 56, TEXT("追踪并出发     Enter"), true);
+            control(nl::ui::TrackStation, 424, 592, 378, 56, TEXT("追踪并出发     Enter"), true);
         if (field.tracked() >= 0)
-            control(858, 818, 592, 185, 56, TEXT("暂停追踪"));
+            control(nl::ui::UntrackStation, 818, 592, 185, 56, TEXT("暂停追踪"));
         if (notes)
-            control(876, 1018, 592, 209, 56, TEXT("返回路线    Esc"));
+            control(nl::ui::ObservationBack, 1018, 592, 209, 56, TEXT("返回路线    Esc"));
         else
-            control(883, 1018, 592, 209, 56, TEXT("切换下一站"));
+            control(nl::ui::NextStation, 1018, 592, 209, 56, TEXT("切换下一站"));
         stroke(423, 676, 1227, 676, grid, 1.0);
         if (issue)
             label(M->Toast, 424, 719, 18, Amber, true, 0.0, 799.0);
@@ -398,7 +398,7 @@ if (page == ENLPage::Observation) {
             const auto d = nl::front(nl::tau * i / 8.0);
             const double x = cx + 222.0 * d.x, y = cy + 199.0 * d.z;
             const bool chosen = ui.dial() == i;
-            const bool over = measuring && hit(865 + i, x - 42.0, y - 21.0, 84.0, 42.0);
+            const bool over = measuring && hit(nl::ui::FirstDirection + i, x - 42.0, y - 21.0, 84.0, 42.0);
             slab(x - 42.0, y - 21.0, 84.0, 42.0, over ? Ivory : chosen ? pointer : panel);
             label(tx(Notebook::direction(i)), x, y, 18, over || chosen ? Ink : Ivory, true, 0.5);
         }
@@ -516,16 +516,16 @@ if (page == ENLPage::Observation) {
         if (next >= 0) {
             label(tx(Notebook::site(next).name), 648, 528, 19, pale, false, 0.0, 334.0);
             label(TEXT("本线下一站"), 1225, 528, 17, muted, false, 1.0);
-            control(881, 647, 568, 577, 48, TEXT("追踪下一站    Enter"), true);
-            control(879, 647, 626, 283, 44, TEXT("查看观测记录"));
+            control(nl::ui::TrackNextStation, 647, 568, 577, 48, TEXT("追踪下一站    Enter"), true);
+            control(nl::ui::ShowNotes, 647, 626, 283, 44, TEXT("查看观测记录"));
         } else {
             label(ui.openedAll() ? TEXT("风写在跑道边，雨夹在书里。两苑的天，都在这一本。")
                                  : TEXT("这条路线已完成，可以改天再来比较读数。"),
                   648, 527, 19, pale, false, 0.0, 573.0);
-            control(879, 647, 568, 577, 48, TEXT("查看观测记录    Enter"), true);
-            control(878, 647, 626, 283, 44, TEXT("查看其他站点"));
+            control(nl::ui::ShowNotes, 647, 568, 577, 48, TEXT("查看观测记录    Enter"), true);
+            control(nl::ui::ShowRoute, 647, 626, 283, 44, TEXT("查看其他站点"));
         }
-        control(859, 942, 626, 282, 44, TEXT("再测一次"));
+        control(nl::ui::StartReading, 942, 626, 282, 44, TEXT("再测一次"));
         return;
     }
     label(wind   ? TEXT("风从哪边来？")
@@ -541,8 +541,8 @@ if (page == ENLPage::Observation) {
     label(wind ? tx(Notebook::direction(ui.dial())) : number(ui.dial(), !rain), 1202, 253, 29, pointer, true,
           1.0, 365.0);
     if (rain) {
-        control(873, 647, 313, 283, 44, TEXT("5 分钟"), ui.duration() == 5);
-        control(874, 942, 313, 282, 44, TEXT("10 分钟"), ui.duration() == 10);
+        control(nl::ui::FiveMinutes, 647, 313, 283, 44, TEXT("5 分钟"), ui.duration() == 5);
+        control(nl::ui::TenMinutes, 942, 313, 282, 44, TEXT("10 分钟"), ui.duration() == 10);
     } else if (wind) {
         label(TEXT("风速"), 647, 334, 18, muted);
         label(windSpeed(reading.speed10), 1225, 334, 19, accent, true, 1.0);
@@ -550,13 +550,13 @@ if (page == ENLPage::Observation) {
         label(TEXT("左右键微调   /   上下键大步调整"), 647, 334, 17, muted);
     }
     if (wind) {
-        control(860, 647, 371, 283, 46, TEXT("逆时针一格"));
-        control(861, 942, 371, 282, 46, TEXT("顺时针一格"));
+        control(nl::ui::DialDown, 647, 371, 283, 46, TEXT("逆时针一格"));
+        control(nl::ui::DialUp, 942, 371, 282, 46, TEXT("顺时针一格"));
     } else {
-        control(862, 647, 371, 138, 46, rain ? TEXT("− 1.0") : TEXT("− 0.5"));
-        control(860, 794, 371, 138, 46, TEXT("− 0.1"));
-        control(861, 941, 371, 138, 46, TEXT("+ 0.1"));
-        control(863, 1088, 371, 137, 46, rain ? TEXT("+ 1.0") : TEXT("+ 0.5"));
+        control(nl::ui::CoarseDown, 647, 371, 138, 46, rain ? TEXT("− 1.0") : TEXT("− 0.5"));
+        control(nl::ui::DialDown, 794, 371, 138, 46, TEXT("− 0.1"));
+        control(nl::ui::DialUp, 941, 371, 138, 46, TEXT("+ 0.1"));
+        control(nl::ui::CoarseUp, 1088, 371, 137, 46, rain ? TEXT("+ 1.0") : TEXT("+ 0.5"));
     }
     const auto feedback = ui.feedback();
     FString message;
@@ -608,10 +608,10 @@ if (page == ENLPage::Observation) {
         label(TEXT("想先看示范，可以用「辅助对齐」。"), 648, 503, 18, Ice);
     else
         label(TEXT("本次采样已固定，可以慢慢看。"), 648, 503, 18, muted);
-    control(875, 647, 541, 183, 47, ui.hints() ? TEXT("收起提示") : TEXT("操作提示"));
-    control(880, 841, 541, 183, 47, TEXT("重新采样"));
+    control(nl::ui::ToggleReadingHint, 647, 541, 183, 47, ui.hints() ? TEXT("收起提示") : TEXT("操作提示"));
+    control(nl::ui::RestartReading, 841, 541, 183, 47, TEXT("重新采样"));
     if (ui.attempts() >= 2)
-        control(885, 1035, 541, 190, 47, TEXT("辅助对齐"));
-    control(864, 647, 606, 578, 54, TEXT("核对并记录    Enter"), true);
+        control(nl::ui::AlignDial, 1035, 541, 190, 47, TEXT("辅助对齐"));
+    control(nl::ui::SubmitReading, 647, 606, 578, 54, TEXT("核对并记录    Enter"), true);
     return;
 }

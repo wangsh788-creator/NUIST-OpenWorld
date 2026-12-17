@@ -1,4 +1,5 @@
 #pragma once
+#include "Input/CampusCommands.h"
 #include "CampusContacts.h"
 
 namespace nl {
@@ -32,7 +33,7 @@ public:
 
     Topic topic() const { return subject; }
 
-    int topicCode() const { return 807 + int(subject); }
+    int topicCode() const { return nl::ui::FirstTopic + int(subject); }
 
     void reset() { *this = ContactSession{}; }
 
@@ -51,15 +52,15 @@ public:
     }
 
     Action act(int code, CampusContacts& bank, const ContactContext& context) {
-        if (code == 800) {
+        if (code == nl::ui::Contacts) {
             open(bank);
             return Action::Update;
         }
-        if (code == 821) {
+        if (code == nl::ui::CloseContacts) {
             page = View::Chat;
             return Action::Close;
         }
-        if (code == 820) {
+        if (code == nl::ui::ContactBack) {
             if (page == View::Chat)
                 return Action::Close;
             if (bank.entry(selected).active())
@@ -69,7 +70,7 @@ public:
         }
         const auto& e = bank.entry(selected);
         if (page == View::Confirm) {
-            if (code != 817)
+            if (code != nl::ui::ConfirmCancellation)
                 return Action::Ignored;
             page = View::Chat;
             // A stale click must not discard proof that arrived after the prompt.
@@ -80,28 +81,29 @@ public:
             select(bank, selected);
             return Action::Save;
         }
-        if (code >= 801 && code <= 803) {
-            select(bank, code - 801);
+        if (code >= nl::ui::FirstContact && code <= nl::ui::LastContact) {
+            select(bank, code - nl::ui::FirstContact);
             return Action::Update;
         }
-        if (code == 822 || code == 823) {
-            select(bank, (selected + (code == 822 ? 2 : 1)) % CampusContacts::count);
+        if (code == nl::ui::PreviousContact || code == nl::ui::NextContact) {
+            select(bank, (selected + (code == nl::ui::PreviousContact ? 2 : 1)) % CampusContacts::count);
             return Action::Update;
         }
-        if (code == 824 || code == 825)
-            code = 804 + (int(page) + (code == 824 ? 2 : 1)) % 3;
-        if (code >= 804 && code <= 806) {
-            page = View(code - 804);
+        if (code == nl::ui::PreviousTab || code == nl::ui::NextTab)
+            code = nl::ui::Chat + (int(page) + (code == nl::ui::PreviousTab ? 2 : 1)) % 3;
+        if (code >= nl::ui::Chat && code <= nl::ui::Letter) {
+            page = View(code - nl::ui::Chat);
             if (page == View::Chat && e.active())
                 subject = Topic::Plan;
             return Action::Update;
         }
-        if (code >= 818 && code <= 819 && page == View::Gifts) {
-            chosen = code - 818;
+        if (code >= nl::ui::FirstGift && code <= nl::ui::LastGift && page == View::Gifts) {
+            chosen = code - nl::ui::FirstGift;
             return Action::Update;
         }
-        if (code >= 812 && code <= 813 && (page == View::Chat || page == View::Gifts)) {
-            const int branch = code - 812;
+        if (code >= nl::ui::FirstInvitation && code <= nl::ui::SecondInvitation &&
+            (page == View::Chat || page == View::Gifts)) {
+            const int branch = code - nl::ui::FirstInvitation;
             if ((page == View::Gifts && branch != chosen) || e.active())
                 return Action::Ignored;
             if (bank.invite(selected, branch, context) != ContactEvent::Accepted)
@@ -113,17 +115,17 @@ public:
         }
         if (page != View::Chat)
             return Action::Ignored;
-        if (code >= 807 && code <= (e.active() ? 811 : 810)) {
-            subject = Topic(code - 807);
+        if (code >= nl::ui::FirstTopic && code <= (e.active() ? nl::ui::PlanTopic : nl::ui::ClassTopic)) {
+            subject = Topic(code - nl::ui::FirstTopic);
             return Action::Update;
         }
         if (!e.active())
             return Action::Ignored;
-        if (code == 814 && bank.track(selected))
+        if (code == nl::ui::TrackContact && bank.track(selected))
             return Action::Go;
-        if (code == 815 && bank.track(bank.tracked() == selected ? -1 : selected))
+        if (code == nl::ui::ToggleContactTracking && bank.track(bank.tracked() == selected ? -1 : selected))
             return Action::Save;
-        if (code == 816) {
+        if (code == nl::ui::CancelInvitation) {
             cancelStage = e.stage;
             cancelBranch = e.branch;
             page = View::Confirm;

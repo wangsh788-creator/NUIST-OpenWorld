@@ -58,7 +58,7 @@ if (asking) {
           906, 226, 19, teal, true);
     label(FString::Printf(TEXT("%.1f°"), ray.theta), 906, 275, 37, Ivory, true);
     for (int j = 0; j < 3; ++j) {
-        const int code = 711 + j;
+        const int code = nl::ui::PreviousSample + j;
         const double dx = 700 + j * 164.0;
         const bool hot = hit(code, dx, 325.0, 150.0, 49.0);
         slab(dx, 325.0, 150.0, 49.0, hot ? Ice : slate);

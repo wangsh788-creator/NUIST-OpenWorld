@@ -2,7 +2,7 @@
 if (bTest && Shot.StartsWith(TEXT("changwang"))) {
     EnableFreedom();
     Sim->skytime = Shot.Contains(TEXT("night")) ? 1185.0 : 950.0;
-    SchoolAction(508);
+    SchoolAction(nl::ui::FirstBuilding + 8);
     if (!School.changwang() || School.shownLevel() != 2 || School.rooms.size() != 6) {
         UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD Changwang entry %s"), *Shot);
         return;
@@ -30,7 +30,7 @@ if (bTest && Shot.StartsWith(TEXT("changwang"))) {
                          : Shot.Contains(TEXT("201")) ? 0
                          : Shot.Contains(TEXT("206")) ? 5
                                                       : 1;
-        SchoolAction(530 + room);
+        SchoolAction(nl::ui::FirstRoom + room);
         School.state(room).slide = Shot.Contains(TEXT("avg")) ? 2 : room == 3 ? 3 : 0;
         if (room == 1 || room == 3) {
             const bool rack = Shot.Contains(TEXT("rack"));

@@ -7,11 +7,11 @@
     const auto remembered = MapCenter;
     const double worldAtOpen = WorldTime, clockAtOpen = CurrentTime();
     for (int i = 0; i < 5; ++i)
-        Act(90);
+        Act(nl::ui::NextChapter);
     expectResult(PageChoice == 0, TEXT("handbook five chapters wrap"));
-    Act(96);
+    Act(nl::ui::PreviousChapter);
     expectResult(PageChoice == 4, TEXT("handbook previous wraps"));
-    Act(97);
+    Act(nl::ui::SuggestedChapter);
     expectResult(PageChoice == 0, TEXT("handbook returns to relevant tab"));
     Act(nl::ui::ToggleSandbox);
     Act(nl::ui::Camera);
@@ -35,7 +35,7 @@
     const auto frozenReading = FieldUI.reading();
     expectResult(Page == ENLPage::Help && PageChoice == 3 && Handbook.focus == GuideFocus::Measure,
                  TEXT("manual recognizes active gauge"));
-    Act(95);
+    Act(nl::ui::LastChapter);
     Act(nl::ui::CloseHandbook);
     expectResult(Page == ENLPage::Observation && FieldUI.reading() == frozenReading &&
                      FieldUI.view() == nl::ObservationView::Measure,

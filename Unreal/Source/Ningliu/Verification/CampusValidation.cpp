@@ -1,5 +1,6 @@
 #include "NingliuMode.h"
 #include "CampusReadings.h"
+#include "Input/FrameInput.h"
 #include "Save/JourneyLearning.inl"
 #include "Save/JourneyContacts.inl"
 #include "Save/JourneyField.inl"
@@ -694,6 +695,7 @@ void ANingliuMode::ValidateGameplay() {
 #include "TraversalValidation.inl"
 #include "StoryValidation.inl"
 #include "ContactValidation.inl"
+#include "InputValidation.inl"
     // Exercise the on-disk path with a unique QA directory only.
     VerificationSlots = TestDir / TEXT("TemporarySaves") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
     bHasSave = false;

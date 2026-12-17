@@ -9,10 +9,10 @@
         for (int id = 1; id <= 8; ++id)
             for (int mode : {1, 2}) {
                 Act(nl::ui::Bag);
-                Act(nl::ui::Bag + id);
-                Act(909 + mode);
-                Act(926);
-                Act(922);
+                Act(nl::ui::FirstItem + (id - 1));
+                Act(nl::ui::Handheld + (mode - 1));
+                Act(nl::ui::ConfirmBag);
+                Act(nl::ui::CloseBag);
                 expectResult(Bag.item() == id && Bag.mode() == mode && BagVisibleAllowed(),
                              TEXT("bag menu equipping each prop"));
                 for (bool first : {false, true}) {
@@ -32,8 +32,8 @@
         Bag.assign(1, {4, 1});
         const auto saved = Bag.values();
         Act(nl::ui::Bag);
-        Act(908);
-        Act(921);
+        Act(nl::ui::LastItem);
+        Act(nl::ui::BagBack);
         expectResult(Bag.values() == saved && Page == ENLPage::Play,
                      TEXT("only applying a preview changes an item"));
         Sandbox();
@@ -160,7 +160,7 @@
     EnableFreedom();
     const nl::V poseStart{-1527.86, 261.85};
     SendTo(poseStart, -2.78, City.ground(poseStart).h);
-    Act(943);
+    Act(nl::ui::FirstPose + 2);
     frame(0.05);
     expectResult(Sim->posture.active(), TEXT("low stance before roaming panel"));
     Act(nl::ui::Roam);

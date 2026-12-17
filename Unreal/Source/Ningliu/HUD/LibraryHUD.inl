@@ -33,7 +33,7 @@ if (plan.library()) {
         for (int k = 0; k < nl::library::Zones; ++k) {
             const auto& r = plan.rooms[k];
             const double l = U(r.a), top = Vp(r.n), width = r.width() * sx, depth = r.depth() * sy;
-            const bool hot = large && zone(530 + k, l, top, width, depth);
+            const bool hot = large && zone(nl::ui::FirstRoom + k, l, top, width, depth);
             const uint32 fill = hot                          ? Ivory
                                 : M->GuidedRoom == k         ? Sun
                                 : here == k                  ? Ice

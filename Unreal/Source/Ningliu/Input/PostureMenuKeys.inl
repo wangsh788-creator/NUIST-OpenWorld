@@ -12,20 +12,20 @@ if (Page == ENLPage::Postures) {
                        : press(EKeys::Seven) || press(EKeys::NumPadSeven) ? 7
                                                                           : -1;
     if (back || press(EKeys::Period) || press(EKeys::MiddleMouseButton))
-        PostureAction(949);
+        PostureAction(nl::ui::ClosePostures);
     else if (option >= 0)
-        PostureAction(941 + option);
+        PostureAction(nl::ui::FirstPose + option);
     else if (press(EKeys::SpaceBar))
-        PostureAction(941);
+        PostureAction(nl::ui::FirstPose);
     else if (confirm)
-        PostureAction(950);
+        PostureAction(nl::ui::ConfirmPose);
     else if (prev)
-        PostureAction(951);
+        PostureAction(nl::ui::PoseLeft);
     else if (next)
-        PostureAction(952);
+        PostureAction(nl::ui::PoseRight);
     else if (up || scroll > 0)
-        PostureAction(953);
+        PostureAction(nl::ui::PoseUp);
     else if (down || scroll < 0)
-        PostureAction(954);
+        PostureAction(nl::ui::PoseDown);
     return;
 }

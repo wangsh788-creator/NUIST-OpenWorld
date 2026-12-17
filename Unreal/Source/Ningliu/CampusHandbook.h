@@ -1,4 +1,5 @@
 #pragma once
+#include "Input/CampusCommands.h"
 
 // Content and navigation are shared by the canvas, review shots and portable tests.
 // Keep commands local to the handbook. Never interpret a keycap as a game action.
@@ -391,11 +392,15 @@ inline constexpr int clampPage(int n) {
 
 inline constexpr int turnPage(int page, int code, Focus f) {
     const int current = clampPage(page);
-    return code == 90                 ? (current + 1) % count
-           : code == 96               ? (current + count - 1) % count
-           : code == 97               ? tip(f).page
-           : code >= 91 && code <= 95 ? code - 91
-                                      : current;
+    if (code == nl::ui::NextChapter)
+        return (current + 1) % count;
+    if (code == nl::ui::PreviousChapter)
+        return (current + count - 1) % count;
+    if (code == nl::ui::SuggestedChapter)
+        return tip(f).page;
+    if (code >= nl::ui::FirstChapter && code <= nl::ui::LastChapter)
+        return code - nl::ui::FirstChapter;
+    return current;
 }
 
 template <class Page> struct Bookmark {

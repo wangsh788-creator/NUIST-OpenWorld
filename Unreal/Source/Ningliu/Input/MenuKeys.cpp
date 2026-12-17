@@ -2,10 +2,10 @@
 #include "FrameInput.h"
 #include "CampusFrames.h"
 
-void ANingliuMode::ReadMenuKeys(const FNLInputFrame& Keys, double Dt, bool stow) {
+void ANingliuMode::ReadMenuKeys(const FNLInputFrame& Keys, double Dt) {
     switch (Page) {
         case ENLPage::Bag:
-            return ReadBagKeys(Keys, stow);
+            return ReadBagKeys(Keys);
         case ENLPage::Lesson:
             return ReadLessonKeys(Keys);
         case ENLPage::Journal:
@@ -58,9 +58,9 @@ void ANingliuMode::ReadStoryKeys(const FNLInputFrame& Keys) {
     else if (Keys.press(EKeys::One))
         StoryAction(nl::ui::FirstStoryChoice);
     else if (Keys.press(EKeys::Two))
-        StoryAction(1711);
+        StoryAction(nl::ui::FirstStoryChoice + 1);
     else if (Keys.press(EKeys::Three))
-        StoryAction(1712);
+        StoryAction(nl::ui::FirstStoryChoice + 2);
 }
 
 void ANingliuMode::ReadRepairKeys(const FNLInputFrame& Keys) {
@@ -80,36 +80,34 @@ void ANingliuMode::ReadRepairKeys(const FNLInputFrame& Keys) {
         Sandbox();
 }
 
-void ANingliuMode::ReadBagKeys(const FNLInputFrame& Keys, bool stow) {
+void ANingliuMode::ReadBagKeys(const FNLInputFrame& Keys) {
     if (Keys.press(EKeys::F3) || Keys.back) {
-        Act(Keys.back ? 921 : 922);
+        Act(Keys.back ? nl::ui::BagBack : nl::ui::CloseBag);
         return;
     }
     if (Keys.confirm) {
-        Act(926);
+        Act(nl::ui::ConfirmBag);
         return;
     }
     if (Keys.prev || Keys.next || Keys.scroll) {
-        Act(Keys.prev || Keys.scroll > 0 ? 923 : 924);
+        Act(Keys.prev || Keys.scroll > 0 ? nl::ui::PreviousItem : nl::ui::NextItem);
         return;
     }
     if (Keys.up || Keys.down) {
-        Act(Keys.up ? 933 : 934);
+        Act(Keys.up ? nl::ui::ItemUp : nl::ui::ItemDown);
         return;
     }
     if (Keys.press(EKeys::Tab)) {
-        Act(925);
+        Act(nl::ui::SwitchCarry);
         return;
     }
-    if (stow || Keys.press(EKeys::F7) || Keys.press(EKeys::F8)) {
-        Act(stow ? 927 : Keys.press(EKeys::F7) ? 928 : 929);
-        return;
-    }
+    if (const int shortcut = Keys.bagShortcut(); shortcut >= 0)
+        return Act(shortcut);
     const FKey digits[] = {EKeys::One,  EKeys::Two, EKeys::Three, EKeys::Four,
                            EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight};
     for (int i = 0; i < (BagUI.assigning() ? 3 : 8); ++i)
         if (Keys.press(digits[i])) {
-            Act((BagUI.assigning() ? 918 : 901) + i);
+            Act((BagUI.assigning() ? nl::ui::FirstSlot : nl::ui::FirstItem) + i);
             return;
         }
 }
@@ -120,17 +118,21 @@ void ANingliuMode::ReadLessonKeys(const FNLInputFrame& Keys) {
                        : Keys.press(EKeys::Three) || Keys.press(EKeys::NumPadThree) ? 3
                                                                                     : 0;
     if (Keys.back || Keys.press(EKeys::O))
-        LessonAction(709);
+        LessonAction(nl::ui::LeaveLesson);
     else if (Keys.confirm)
-        LessonAction(WeatherClass.view() == nl::LessonView::Summary ? 710 : 704);
+        LessonAction(WeatherClass.view() == nl::LessonView::Summary ? nl::ui::ReplayLesson
+                                                                    : nl::ui::AdvanceLesson);
     else if (Keys.press(EKeys::R))
-        LessonAction(708);
+        LessonAction(nl::ui::RetryLesson);
     else if (School.elective() && (Keys.prev || Keys.next || Keys.scroll != 0))
-        LessonAction(Keys.prev || Keys.scroll < 0 ? 711 : 712);
+        LessonAction(Keys.prev || Keys.scroll < 0 ? nl::ui::PreviousSample : nl::ui::NextSample);
     else if (School.elective() && Keys.press(EKeys::SpaceBar))
-        LessonAction(713);
-    else if (option > 0)
-        LessonAction((WeatherClass.view() == nl::LessonView::Question ? 700 : 704) + option);
+        LessonAction(nl::ui::ResetSample);
+    else if (option > 0) {
+        const int first =
+            WeatherClass.view() == nl::LessonView::Question ? nl::ui::FirstLessonAnswer : nl::ui::FirstReview;
+        LessonAction(first + (option - 1));
+    }
 }
 
 void ANingliuMode::ReadJournalKeys(const FNLInputFrame& Keys) {
@@ -140,11 +142,7 @@ void ANingliuMode::ReadJournalKeys(const FNLInputFrame& Keys) {
         JournalAction(nl::ui::TrackJournal);
     else if (Keys.press(EKeys::G))
         JournalAction(nl::ui::JournalPhoto);
-    else if (Keys.prev || Keys.next || Keys.up || Keys.down || Keys.scroll != 0) {
-        const int amount = Keys.prev || Keys.next ? ((JournalIndex & 1) ? -1 : 1)
-                           : Keys.up              ? -2
-                           : Keys.down            ? 2
-                                                  : -Keys.scroll;
+    else if (const int amount = Keys.twoColumnStep(JournalIndex); amount != 0) {
         JournalAction(nl::ui::FirstStamp +
                       (JournalIndex + amount + nl::CampusJournal::count) % nl::CampusJournal::count);
     }
@@ -191,11 +189,8 @@ void ANingliuMode::ReadDirectoryKeys(const FNLInputFrame& Keys) {
                 SchoolAction(nl::ui::NextPage);
         } else if (Keys.confirm || Keys.press(EKeys::F)) {
             SchoolAction(nl::ui::FirstBook + card.cursor);
-        } else if (Keys.up || Keys.down || Keys.prev || Keys.next || Keys.scroll != 0) {
-            card.moveCursor(Keys.prev || Keys.next ? ((card.cursor & 1) ? -1 : 1)
-                            : Keys.up              ? -2
-                            : Keys.down            ? 2
-                                                   : -Keys.scroll);
+        } else if (const int amount = Keys.twoColumnStep(card.cursor); amount != 0) {
+            card.moveCursor(amount);
         }
         return;
     }

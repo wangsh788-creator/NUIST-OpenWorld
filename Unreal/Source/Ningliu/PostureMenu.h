@@ -1,4 +1,5 @@
 #pragma once
+#include "Input/CampusCommands.h"
 #include "PostureState.h"
 
 namespace nl {
@@ -47,7 +48,9 @@ inline constexpr const char* postureReason(PostureAccess access) {
 struct PostureMenu {
     int cursor = 0;
 
-    static constexpr int option(int code) { return code >= 941 && code <= 948 ? code - 941 : -1; }
+    static constexpr int option(int code) {
+        return code >= nl::ui::FirstPose && code <= nl::ui::LastPose ? code - nl::ui::FirstPose : -1;
+    }
 
     static constexpr int toggle(int currentTarget, int mode) { return currentTarget == mode ? 0 : mode; }
 
@@ -59,10 +62,10 @@ struct PostureMenu {
     }
 
     void navigate(int code) {
-        if (code == 951 || code == 952)
+        if (code == nl::ui::PoseLeft || code == nl::ui::PoseRight)
             cursor ^= 1;
-        if (code == 953 || code == 954)
-            cursor = (cursor + (code == 953 ? 6 : 2)) % 8;
+        if (code == nl::ui::PoseUp || code == nl::ui::PoseDown)
+            cursor = (cursor + (code == nl::ui::PoseUp ? 6 : 2)) % 8;
     }
 };
 } // namespace nl

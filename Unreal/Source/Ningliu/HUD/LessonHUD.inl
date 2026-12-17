@@ -67,7 +67,7 @@ if (page == ENLPage::Lesson) {
         label(M->SchoolName(), 290, 39, 20, Ice, true, 0.0, 180.0);
     label(lessonUI.practice() ? TEXT("漫游练习    ·    不计入旅程") : TEXT("课堂示意    ·    旅程记录"), 1021,
           39, 17, lessonUI.practice() ? Amber : Pale, false, 1.0, 370.0);
-    control(709, 1044, 17, 176, 44, TEXT("返回座位"), TEXT("Esc"));
+    control(nl::ui::LeaveLesson, 1044, 17, 176, 44, TEXT("返回座位"), TEXT("Esc"));
     stroke(40, 76, 1220, 76, Pale, 1.0, 0.23);
     if (!lessonUI.active()) {
         label(TEXT("请先入座，再打开观察课。"), 630, 362, 28, Ivory, true, 0.5);
@@ -109,7 +109,7 @@ if (page == ENLPage::Lesson) {
             const int chosen = result.lastChoice(i);
             const bool ok = chosen == row.correct;
             const double y = 389.0 + i * 87.0;
-            const bool hover = hit(705 + i, 40, y, 1180, 76);
+            const bool hover = hit(nl::ui::FirstReview + i, 40, y, 1180, 76);
             const uint32 ink = hover ? Ink : Ivory;
             slab(40, y, 1180, 76, hover ? paper : board);
             slab(40, y, 4, 76, ok ? teal : coral);
@@ -132,8 +132,8 @@ if (page == ENLPage::Lesson) {
         }
         if (!notice)
             label(TEXT("点击题目或按 1 / 2 / 3，回看当时的选择和演示。"), 40, 719, 18, Pale, false, 0.0, 664.0);
-        control(708, 729, 694, 216, 50, TEXT("再学一轮"), TEXT("R"));
-        control(710, 963, 694, 257, 50, TEXT("从头回看"), TEXT("Enter"), true);
+        control(nl::ui::RetryLesson, 729, 694, 216, 50, TEXT("再学一轮"), TEXT("R"));
+        control(nl::ui::ReplayLesson, 963, 694, 257, 50, TEXT("从头回看"), TEXT("Enter"), true);
         return;
     }
     const auto& question = lessonUI.question();
@@ -144,7 +144,7 @@ if (page == ENLPage::Lesson) {
     for (int i = 0; i < 3; ++i) {
         const double x = 981.0 + i * 82.0;
         const bool active = questionId == i;
-        const bool hover = review && hit(705 + i, x, 97, 74, 42);
+        const bool hover = review && hit(nl::ui::FirstReview + i, x, 97, 74, 42);
         const bool done = review ? result.lastChoice(i) == lesson.questions[i].correct
                                  : i < questionId || (!asking && i == questionId);
         const uint32 accent = review && !done ? coral : Ice;
@@ -401,7 +401,7 @@ if (page == ENLPage::Lesson) {
               lessonUI.correct() ? teal : coral, true, 1.0);
     for (int i = 0; i < 3; ++i) {
         const double x = 40.0 + i * 400.0;
-        const bool hover = asking && hit(701 + i, x, 464, 380, 65);
+        const bool hover = asking && hit(nl::ui::FirstLessonAnswer + i, x, 464, 380, 65);
         const bool selected = lessonUI.selected() == i, right = !asking && i == question.correct;
         const uint32 tone = right ? teal : selected ? coral : slate;
         slab(x, 464, 380, 65, hover ? paper : board);
@@ -471,7 +471,7 @@ if (page == ENLPage::Lesson) {
                     FString::Printf(TEXT("本轮已答 %d 题    ·    答对 %d 题"), questionId + 1, lessonUI.hits()),
                     40, 719, 19, Pale);
         }
-        control(704, 972, 694, 248, 50,
+        control(nl::ui::AdvanceLesson, 972, 694, 248, 50,
                 questionId == 2 ? (review ? TEXT("返回小结") : TEXT("查看小结"))
                 : review        ? TEXT("回看下一题")
                                 : TEXT("下一题"),

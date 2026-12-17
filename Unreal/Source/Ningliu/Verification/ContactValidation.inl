@@ -9,9 +9,9 @@
         EnableFreedom();
         SendTo({floor07.x, floor07.z}, 0.0, floor07.h);
         ContactAction(nl::ui::Contacts);
-        ContactAction(802);
-        ContactAction(813);
-        ContactAction(814);
+        ContactAction(nl::ui::FirstContact + 1);
+        ContactAction(nl::ui::SecondInvitation);
+        ContactAction(nl::ui::TrackContact);
         expectResult(Page == ENLPage::Play && Contacts.tracked() == 1 && Contacts.entry(1).stage == S::Invited,
                      TEXT("roommate accepts invitation to the west stand"));
         const auto base = Frames;

@@ -27,9 +27,9 @@ void ANingliuMode::FieldRoute() {
 void ANingliuMode::FieldTrackContact(int code) {
     // Explicit choices win. An automatic first-invitation tracker should
     // leave the current instrument route intact.
-    if ((code == 814 || code == 815) && Contacts.tracked() >= 0)
+    if ((code == nl::ui::TrackContact || code == nl::ui::ToggleContactTracking) && Contacts.tracked() >= 0)
         FieldBook.track(-1);
-    else if ((code == 812 || code == 813) && FieldBook.tracked() >= 0)
+    else if ((code == nl::ui::FirstInvitation || code == nl::ui::SecondInvitation) && FieldBook.tracked() >= 0)
         Contacts.track(-1);
 }
 
@@ -37,7 +37,7 @@ void ANingliuMode::ObserveAction(int code) {
     using Result = nl::ObservationAction;
     if (!Sim || !bGameStarted)
         return;
-    if (code == 850) {
+    if (code == nl::ui::Observation) {
         if (Page != ENLPage::Play && Page != ENLPage::Phone)
             return;
         FieldUI.open(FieldBook, ObservationContext());
@@ -45,7 +45,7 @@ void ANingliuMode::ObserveAction(int code) {
         Open(ENLPage::Observation);
         return;
     }
-    if (Page != ENLPage::Observation || code < 851 || code > 889)
+    if (Page != ENLPage::Observation || code < nl::ui::FirstStation || code > nl::ui::ObservationEnd)
         return;
     const auto result = FieldUI.act(code, FieldBook, ObservationContext());
     if (result == Result::Ignored)

@@ -36,7 +36,7 @@ if (bTest && Shot.StartsWith(TEXT("lesson"))) {
     bFirst = false;
     WeatherLessons.reset();
     WeatherClass.close();
-    Act(nl::ui::FirstLessonAnswer);
+    Act(nl::ui::Lesson);
     if (Page != ENLPage::Lesson || WeatherClass.view() != nl::LessonView::Question) {
         UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD lesson open %s"), *Shot);
         return;
@@ -50,23 +50,23 @@ if (bTest && Shot.StartsWith(TEXT("lesson"))) {
         const bool miss =
             Shot.Contains(TEXT("zero")) || (finishLesson ? j == 1 && !Shot.Contains(TEXT("perfect"))
                                                          : (j == lessonIndex && Shot.Contains(TEXT("wrong"))));
-        Act(701 + (WeatherClass.question().correct + int(miss)) % 3);
+        Act(nl::ui::FirstLessonAnswer + (WeatherClass.question().correct + int(miss)) % 3);
         if (WeatherClass.view() != nl::LessonView::Feedback) {
             UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD lesson answer %s step %d"), *Shot, j);
             return;
         }
         if (finishLesson || j < lessonIndex)
-            Act(704);
+            Act(nl::ui::AdvanceLesson);
     }
     if (showReview)
-        Act(705 + lessonIndex);
+        Act(nl::ui::FirstReview + lessonIndex);
     if (showRetry)
-        Act(708);
+        Act(nl::ui::RetryLesson);
     if (Shot.Contains(TEXT("shift")))
-        Act(712);
+        Act(nl::ui::NextSample);
     if (Shot.Contains(TEXT("resume")) && !practiceShot && lessonIndex < 2) {
-        Act(709);
-        Act(nl::ui::FirstLessonAnswer);
+        Act(nl::ui::LeaveLesson);
+        Act(nl::ui::Lesson);
     }
     if (Shot.Contains(TEXT("closed")))
         WeatherClass.close();

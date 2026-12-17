@@ -38,8 +38,8 @@
         along({dx, -31.26});
         along({dx, nl::mingde::hallLine - 0.997});
         expectResult(School.here() == nl::mingde::southRooms, TEXT("reach north classroom 108"));
-        Act(513);
-        Act(514);
+        Act(nl::ui::RoomActivity);
+        Act(nl::ui::ToggleRoomLight);
         const auto controls = SaveText();
         expectResult(LoadText(controls) && School.here() == nl::mingde::southRooms &&
                          School.state(nl::mingde::southRooms).dim &&
@@ -52,7 +52,7 @@
         expectResult(LoadText(west) && School.northMingde && nl::mingde::inLink(School.pos),
                      TEXT("restore west link"));
         Act(nl::ui::Directory);
-        Act(530);
+        Act(nl::ui::FirstRoom);
         expectResult(GuidedRoom == 0 && nl::mingde::inLink(School.pos),
                      TEXT("mark south room from west passage"));
         along({nl::mingde::passage, 0.0});

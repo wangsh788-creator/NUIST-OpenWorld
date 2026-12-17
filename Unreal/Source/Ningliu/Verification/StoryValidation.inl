@@ -32,19 +32,19 @@
         Weather = TargetWeather = siteId == 4 ? 0.88 : 0.37;
         UpdateMission();
         Act(nl::ui::Observation);
-        Act(859);
+        Act(nl::ui::StartReading);
         if (!expectResult(FieldUI.id() == siteId && Page == ENLPage::Observation && FieldUI.answer() >= 0,
                           TEXT("story instrument opens at handoff")))
             return;
         if (instrument.instrument == nl::Instrument::Wind)
-            Act(865 + FieldUI.answer());
+            Act(nl::ui::FirstDirection + FieldUI.answer());
         else {
             if (instrument.instrument == nl::Instrument::Rain)
-                Act(instrument.duration == 5 ? 873 : 874);
+                Act(instrument.duration == 5 ? nl::ui::FiveMinutes : nl::ui::TenMinutes);
             for (int n = 0; n < 65 && FieldUI.answer() != FieldUI.dial(); ++n)
-                Act(FieldUI.answer() > FieldUI.dial() ? 861 : 860);
+                Act(FieldUI.answer() > FieldUI.dial() ? nl::ui::DialUp : nl::ui::DialDown);
         }
-        Act(864);
+        Act(nl::ui::SubmitReading);
         StoryTick();
         Open(ENLPage::Play);
         expectResult(FieldBook.entry(siteId).seen(),
@@ -76,7 +76,7 @@
         ClearPin();
         if (!streetEntry(siteId))
             continue;
-        Act(514);
+        Act(nl::ui::ToggleRoomLight);
         Act(nl::ui::Directory);
         expectResult(School.social() && Page == ENLPage::Directory && School.commonRoom.dim,
                      TEXT("lights and indoor map available"));
@@ -106,9 +106,9 @@
         }
         if (School.seat >= 0) {
             const double beginMinute = CurrentTime();
-            Act(513);
+            Act(nl::ui::RoomActivity);
             expectResult(CurrentTime() != beginMinute && Tray < 0, TEXT("finish a meal or a study period"));
-            Act(512);
+            Act(nl::ui::InteractIndoors);
         }
         Act(nl::ui::LeaveBuilding);
         expectResult(!School.active() && SchoolDoor() == siteId && Sim->player.h < 3.0,
@@ -222,7 +222,7 @@
         expectResult(StoryOptions() == 2 && School.seat == nl::commons::reserved,
                      TEXT("find the roommates' dinner table"));
         Act(nl::ui::CloseLetters);
-        Act(513);
+        Act(nl::ui::RoomActivity);
         Act(nl::ui::FirstStoryChoice + branch);
         if (!expectResult(Edition.route == branch && Tray == -1, TEXT("share supper before sleep")))
             continue;
@@ -247,15 +247,15 @@
                 break;
         }
         School.sync(*Sim);
-        Act(nl::ui::FirstLessonAnswer);
+        Act(nl::ui::Lesson);
         if (!expectResult(Page == ENLPage::Lesson, TEXT("start the assigned weather class")))
             continue;
         for (int n = 0; n < 3; ++n) {
-            Act(701 + WeatherClass.question().correct);
-            Act(704);
+            Act(nl::ui::FirstLessonAnswer + WeatherClass.question().correct);
+            Act(nl::ui::AdvanceLesson);
         }
         StoryTick();
-        Act(709);
+        Act(nl::ui::LeaveLesson);
         Act(nl::ui::LeaveBuilding);
         expectResult(Edition.beat == Beat::Air, TEXT("finish three questions to unlock the screen"));
         fieldNote(3);
@@ -264,7 +264,7 @@
             continue;
         if (!streetEntry(nl::librarySite))
             continue;
-        Act(513);
+        Act(nl::ui::RoomActivity);
         Act(nl::ui::FirstBook + branch);
         Act(nl::ui::NextPage);
         StoryTick();
@@ -297,7 +297,7 @@
                      TEXT("one typo, no advance"));
         Act(nl::ui::FirstStoryChoice + Edition.correct());
         Act(nl::ui::FirstStoryChoice + Edition.correct());
-        Act(1712 - branch);
+        Act(nl::ui::FirstStoryChoice + 2 - branch);
         resumeChapter(Beat::Reunion);
         const auto printed = Edition.save();
         Sandbox();

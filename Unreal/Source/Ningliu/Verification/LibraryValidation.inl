@@ -8,10 +8,10 @@
         const auto street = nl::library::outside(north, 6.4);
         SendTo(street.p, street.ang, City.ground(street.p, 0.05).h);
         Act(nl::ui::Directory);
-        Act(566);
+        Act(nl::ui::FirstEntrance + 6);
         expectResult(Pin.IsSet && (Pin.Location - nl::library::outside().p).len() < 0.01,
                      TEXT("library pin at south door"));
-        Act(506);
+        Act(nl::ui::FirstBuilding + 6);
         expectResult(!School.active(), TEXT("library story cannot warp"));
         nl::Commands walkIn;
         walkIn.view = street.ang;
@@ -43,7 +43,7 @@
                      TEXT("read first story and mark complete"));
         Act(nl::ui::CloseReader);
         Act(nl::ui::Directory);
-        Act(531);
+        Act(nl::ui::FirstRoom + 1);
         expectResult(GuidedRoom == 1 && School.here() == 0,
                      TEXT("normal guide marks a stack without moving the reader"));
         locate(nl::library::destinations[nl::library::EastStacks]);
@@ -53,7 +53,7 @@
         Act(nl::ui::CloseReader);
         locate({School.divider(), -0.18});
         Interact();
-        Act(523);
+        Act(nl::ui::FirstFloor + 3);
         if (!expectResult(School.level == 3 && School.byLift(), TEXT("take lift to atmospheric science")))
             continue;
         const auto& place = School.chairs.front();
@@ -62,8 +62,8 @@
         Interact();
         if (!expectResult(School.seat == 0, TEXT("sit by the reading table")))
             continue;
-        Act(514);
-        Act(513);
+        Act(nl::ui::ToggleRoomLight);
+        Act(nl::ui::RoomActivity);
         Act(nl::ui::NextPage);
         const auto seated = SaveText();
         expectResult(LoadText(seated) && School.seat == 0 && School.card.title == 1 &&
@@ -75,17 +75,17 @@
         expectResult(broken != seated && !LoadText(broken) && School.card.finished == 3 && School.seat == 0,
                      TEXT("reject corrupt bookmark atomically"));
         Sandbox();
-        Act(514);
-        Act(572);
+        Act(nl::ui::ToggleRoomLight);
+        Act(nl::ui::FirstBook + 2);
         Act(nl::ui::NextPage);
         Act(nl::ui::CloseReader);
         Sandbox();
         expectResult(!bSandbox && School.library() && School.seat == 0 && School.card.finished == 3 &&
                          School.state(nl::library::WestDesks).dim,
                      TEXT("F5 isolates free reading"));
-        Act(516);
+        Act(nl::ui::SeatRight);
         expectResult(School.seat > 0, TEXT("next vacant reading chair"));
-        Act(515);
+        Act(nl::ui::SeatLeft);
         expectResult(School.seat == 0, TEXT("previous vacant reading chair"));
         Interact();
         expectResult(School.seat < 0 && School.canStand(School.pos), TEXT("stand in reading aisle"));
@@ -105,13 +105,13 @@
     }
     Start(true);
     Sandbox();
-    Act(506);
+    Act(nl::ui::FirstBuilding + 6);
     if (expectResult(School.library() && bSandbox, TEXT("roam library shortcut"))) {
         for (int f = 0; f < nl::library::floors; ++f) {
             Act(nl::ui::FirstFloor + f);
             for (int k = 0; k < nl::library::Zones; ++k) {
                 Act(nl::ui::Directory);
-                Act(530 + k);
+                Act(nl::ui::FirstRoom + k);
                 expectResult(School.here() == k && School.canStand(School.pos),
                              TEXT("free travel reaches library zone"));
                 if (k == nl::library::WestStacks || k == nl::library::EastStacks) {

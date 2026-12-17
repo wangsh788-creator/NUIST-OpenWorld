@@ -72,19 +72,19 @@ if (Shot.StartsWith(TEXT("meet07"))) {
             for (int k = 0; k < 2; ++k)
                 finishOne(j, k);
         ContactAction(nl::ui::Contacts);
-        ContactAction(801 + id);
-        ContactAction(Shot.Contains(TEXT("letter")) ? 806 : 805);
+        ContactAction(nl::ui::FirstContact + id);
+        ContactAction(Shot.Contains(TEXT("letter")) ? nl::ui::Letter : nl::ui::Gifts);
         if (Shot.Contains(TEXT("gift")))
-            ContactAction(818 + branch);
+            ContactAction(nl::ui::FirstGift + branch);
         return;
     }
     if (Shot.Contains(TEXT("chat")) || Shot.Contains(TEXT("lock"))) {
         ContactAction(nl::ui::Contacts);
-        ContactAction(801 + id);
+        ContactAction(nl::ui::FirstContact + id);
         if (Shot.Contains(TEXT("lock")))
-            ContactAction(806);
+            ContactAction(nl::ui::Letter);
         if (Shot.Contains(TEXT("rain")))
-            ContactAction(808);
+            ContactAction(nl::ui::FirstTopic + 1);
         return;
     }
     if (Shot.Contains(TEXT("map"))) {
@@ -102,7 +102,7 @@ if (Shot.StartsWith(TEXT("meet07"))) {
     if (Shot.Contains(TEXT("active")) || Shot.Contains(TEXT("cancel"))) {
         ContactAction(nl::ui::Contacts);
         if (Shot.Contains(TEXT("cancel")))
-            ContactAction(816);
+            ContactAction(nl::ui::CancelInvitation);
         return;
     }
     auto stand = ContactActor(id, false);

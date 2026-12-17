@@ -12,36 +12,36 @@ if (Page == ENLPage::Observation) {
                        : press(EKeys::Eight) || press(EKeys::NumPadEight) ? 8
                                                                           : 0;
     if (back)
-        ObserveAction(876);
+        ObserveAction(nl::ui::ObservationBack);
     else if (press(EKeys::O))
-        ObserveAction(877);
+        ObserveAction(nl::ui::CloseObservation);
     else if (confirm)
-        ObserveAction(884);
+        ObserveAction(nl::ui::ConfirmObservation);
     else if (measuring) {
         const auto kind = FieldUI.station().instrument;
         if (number && kind == nl::Instrument::Wind)
-            ObserveAction(864 + number);
+            ObserveAction(nl::ui::FirstDirection + (number - 1));
         else if (number && number <= 2 && kind == nl::Instrument::Rain)
-            ObserveAction(872 + number);
+            ObserveAction(nl::ui::FiveMinutes + (number - 1));
         else if (prev || next || scroll)
-            ObserveAction(prev || scroll < 0 ? 860 : 861);
+            ObserveAction(prev || scroll < 0 ? nl::ui::DialDown : nl::ui::DialUp);
         else if (up || down)
-            ObserveAction(up ? 863 : 862);
+            ObserveAction(up ? nl::ui::CoarseUp : nl::ui::CoarseDown);
         else if (press(EKeys::R))
-            ObserveAction(880);
+            ObserveAction(nl::ui::RestartReading);
         else if (press(EKeys::T))
-            ObserveAction(875);
+            ObserveAction(nl::ui::ToggleReadingHint);
         else if (press(EKeys::Y))
-            ObserveAction(885);
+            ObserveAction(nl::ui::AlignDial);
     } else if (press(EKeys::Tab))
-        ObserveAction(panel == nl::ObservationView::Notes ? 878 : 879);
+        ObserveAction(panel == nl::ObservationView::Notes ? nl::ui::ShowRoute : nl::ui::ShowNotes);
     else if (receipt && press(EKeys::R))
-        ObserveAction(859);
+        ObserveAction(nl::ui::StartReading);
     else if (!receipt && number && number <= 6)
-        ObserveAction(nl::ui::Observation + number);
+        ObserveAction(nl::ui::FirstStation + (number - 1));
     else if (!receipt && press(EKeys::T))
-        ObserveAction(858);
+        ObserveAction(nl::ui::UntrackStation);
     else if (!receipt && (prev || up || next || down || scroll))
-        ObserveAction(prev || up || scroll > 0 ? 882 : 883);
+        ObserveAction(prev || up || scroll > 0 ? nl::ui::PreviousStation : nl::ui::NextStation);
     return;
 }

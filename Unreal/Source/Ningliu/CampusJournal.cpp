@@ -48,7 +48,7 @@ void ANingliuMode::JournalAction(int Code) {
         bJournalAlbum = false;
         Open(ENLPage::Journal);
         ToastTime = 0.0;
-        Code = 610 + JournalIndex;
+        Code = nl::ui::FirstStamp + JournalIndex;
     }
     if (Page != ENLPage::Journal)
         return;
@@ -56,7 +56,7 @@ void ANingliuMode::JournalAction(int Code) {
         Open(bJournalPhone ? ENLPage::Phone : ENLPage::Play);
         return;
     }
-    if (Code == nl::ui::JournalPhoto || Code == 604) {
+    if (Code == nl::ui::JournalPhoto || Code == nl::ui::OpenJournalPhoto) {
         bJournalAlbum = true;
         Open(ENLPage::Album);
         SelectPhoto(AlbumFiles.Num() + JournalImage());

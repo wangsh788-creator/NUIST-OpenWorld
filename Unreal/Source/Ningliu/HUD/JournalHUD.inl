@@ -58,7 +58,7 @@ if (page == ENLPage::Journal) {
         pic(photo, px, py, pw, ph, (1.0 - du) * 0.5, (1.0 - dv) * 0.5, du, dv);
     } else
         word(TEXT("相片暂时无法读取"), px + pw * 0.5, py + ph * 0.5, 18, smoke, false, 0.5);
-    if (zone(604, px, py, pw, ph))
+    if (zone(nl::ui::OpenJournalPhoto, px, py, pw, ph))
         badge(TEXT("G   看原图"), px + pw - 137.0, py + ph - 52.0, 119, 35, Deep, Ivory);
     if (found) {
         // Double-ring ink stamp with a tiny radar dome.
