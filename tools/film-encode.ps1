@@ -39,9 +39,18 @@ for($i=0;$i -lt $frames.Count;$i++){
         throw "Check frame $i"
     }
 }
-if(!$Impact){
-    node .\tools\film-audio.cjs
-    if($LASTEXITCODE -ne 0){throw 'Audio master failed.'}
+if (!$Impact) {
+    $takeLog = Join-Path $PWD.Path ".work/ue-logs/native-$Take.log"
+    $mixArgs = @()
+    if (Test-Path -LiteralPath $takeLog -PathType Leaf) {
+        $contact = & (Join-Path $PSScriptRoot 'film-contact.ps1') -LogText ([IO.File]::ReadAllText($takeLog))
+        $mixArgs = @("--tree-contact=$contact")
+        Write-Output "Tree impact at frame $contact"
+    } else {
+        Write-Warning 'No matching take log. Using the original tree impact at frame 2241.'
+    }
+    node .\tools\film-audio.cjs @mixArgs
+    if ($LASTEXITCODE -ne 0) { throw 'Audio master failed.' }
 }
 $file=".work/reel-$Take.mp4"
 $log=".work/encode-$Take.txt"

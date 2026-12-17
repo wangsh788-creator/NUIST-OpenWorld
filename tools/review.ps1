@@ -80,7 +80,10 @@ if ($diagnostics -match 'N219 VERIFY BAD|Fatal error|: Error:|Ensure condition f
 }
 $captures = @(Get-ChildItem -LiteralPath $out -File -Filter '*.png')
 if ($Suite -eq 'Film') {
-    foreach ($cue in 'N219 FILM ramp end', 'N219 CUE contact 2241 kind=1', 'N219 CUE spar', 'swish=1') {
+    $contact = & (Join-Path $PSScriptRoot 'film-contact.ps1') -LogText $content
+    # 2233 is the current approach. The original 150 s reel hit the tree at 2241.
+    if ($contact -notin 2233, 2241) { throw "Unexpected tree impact frame $contact" }
+    foreach ($cue in 'N219 FILM ramp end', 'N219 CUE spar', 'swish=1') {
         if (!$content.Contains($cue)) { throw "Missing gameplay cue $cue" }
     }
     if ($captures.Count -ne 4500 -or !$content.Contains('N219 FILM COMPLETE 4500 frames at 30 fps')) {

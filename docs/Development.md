@@ -180,7 +180,9 @@ $take = 'film-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 .\tools\film-encode.ps1 -Take $take
 ```
 
-[CampusFilm.cpp](../Unreal/Source/Ningliu/Film/CampusFilm.cpp) 按固定步长录制画面，将帧序列保存到 `.work/frames-编号`。150 秒是成片时长，实际录制耗时取决于机器性能。[film-audio.cjs](../tools/film-audio.cjs) 使用游戏已有音效混音并写入 20 个章节。编码完成后，脚本会解码核对帧数、时长、章节和 48 kHz 立体声音轨，再把成片复制到 `Review` 并校验 SHA-256。若只需重新编码，保留帧目录并沿用原来的 `$take` 执行最后一条命令。
+[CampusFilm.cpp](../Unreal/Source/Ningliu/Film/CampusFilm.cpp) 按固定步长录制画面，将帧序列保存到 `.work/frames-编号`。150 秒是成片时长，实际录制耗时取决于机器性能。[film-audio.cjs](../tools/film-audio.cjs) 使用游戏已有音效混音并写入 20 个章节。编码完成后，脚本会解码核对帧数、时长、章节和 48 kHz 立体声音轨，再把成片复制到 `Review` 并校验 SHA-256。重新编码时，保留帧目录和对应的 `.work/ue-logs/native-编号.log`，沿用原来的 `$take` 执行最后一条命令。
+
+[碰撞音效](../tools/film-contact.ps1)使用日志里实际撞树的那一帧。当前版本在第 2,233 帧，早期演示在第 2,241 帧。改过路线或碰撞体后，如果检查报出新的帧号，先回看 `impacttree1` 镜头，确认接触和音效同步再更新预期值。旧素材缺少日志时，混音脚本会提示并保留早期演示的时间点。
 
 ## 校园取景与驾驶回归
 

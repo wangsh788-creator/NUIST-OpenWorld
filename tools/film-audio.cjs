@@ -9,6 +9,15 @@ const base = path.resolve(__dirname, '..'),
 const rate = 24000,
   seconds = 150,
   total = seconds * rate;
+// Keep the original timing when remixing archived frames without a log.
+const cue = process.argv.find((arg) => arg.startsWith('--tree-contact='));
+const contactFrame = cue ? Number(cue.slice('--tree-contact='.length)) : 2241;
+assert(
+  Number.isInteger(contactFrame) && contactFrame >= 2205 && contactFrame <= 2294,
+  'Expected the tree impact during its own shot'
+);
+const contactTime = contactFrame / 30;
+
 const left = new Float32Array(total),
   right = new Float32Array(total),
   clips = new Map();
@@ -140,8 +149,8 @@ play('grass', 70.08, 0.38, null, 0.005, 0.02, 0.39, 0.78);
 play('latch', 70.11, 0.31, null, 0.003, 0.04, 0.39, 0.77);
 play('bike', 70.96, 0.4, 2.65, 0.11, 0.36, -0.07, (t) => 0.81 + Math.min(0.41, t * 0.271));
 play('bike', 73.48, 0.31, 1.28, 0.22, 0.15, -0.33, (t) => 1.26 - 0.181 * t);
-play('timber', 2241 / 30, 0.65, null, 0.002, 0.045, 0.32, 0.97);
-play('latch', 2241 / 30 + 0.046, 0.29, null, 0.003, 0.025, 0.31, 1.15);
+play('timber', contactTime, 0.65, null, 0.002, 0.045, 0.32, 0.97);
+play('latch', contactTime + 0.046, 0.29, null, 0.003, 0.025, 0.31, 1.15);
 play('bike', 75.59, 0.21, 0.94, 0.16, 0.27, -0.05, 0.71);
 play('bus', 76.46, 0.48, 2.69, 0.25, 0.3, 0.08, (t) => 0.72 + 0.105 * t);
 play('bell', 81.56, 0.31, null, 0.08, 0.48, -0.32);
