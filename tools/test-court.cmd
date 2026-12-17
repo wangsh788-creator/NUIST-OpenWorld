@@ -1,14 +1,12 @@
 @echo off
 setlocal
 cd /d "%~dp0.."
-set "vcvars=%ProgramFiles(x86)%\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
-if defined NINGLIU_VCVARS set "vcvars=%NINGLIU_VCVARS%"
-call "%vcvars%" >nul
+call "%~dp0compiler-env.cmd"
 if errorlevel 1 exit /b 1
 set "src=Unreal\Source\Ningliu"
 set "obj=.work\court-tests"
 if not exist "%obj%" mkdir "%obj%"
-cl /nologo /O2 /MT /EHsc /std:c++20 /utf-8 /W4 /WX /I%src% /Fo%obj%\ /Fe%obj%\court.exe tools\test_court.cpp %src%\CourtPlay.cpp
+cl %ningliu_cxx% /MT /WX /I%src% /Fo%obj%\ /Fe%obj%\court.exe tools\test_court.cpp %src%\CourtPlay.cpp
 if errorlevel 1 exit /b 1
 %obj%\court.exe
 exit /b %errorlevel%

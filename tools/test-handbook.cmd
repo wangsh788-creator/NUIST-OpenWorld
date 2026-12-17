@@ -16,11 +16,9 @@ if not exist "%out%" mkdir "%out%"
 cd /d "%out%"
 set "TEMP=%CD%"
 set "TMP=%CD%"
-set "vcvars=%ProgramFiles(x86)%\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
-if defined NINGLIU_VCVARS set "vcvars=%NINGLIU_VCVARS%"
-call "%vcvars%" >nul
+call "%~dp0compiler-env.cmd"
 if errorlevel 1 exit /b 1
-set "flags=/nologo /O2 /MT /EHsc /std:c++20 /utf-8 /W4 /WX"
+set "flags=%ningliu_cxx% /MT /WX"
 cl %flags% /I"%guide%" /I"%src%" "%test%\test_handbook_input.cpp" "%src%\FieldSports.cpp" "%src%\Movement.cpp" "%src%\City.cpp" "%src%\Pathfinder.cpp" /Fe:handbook-input.exe
 if errorlevel 1 exit /b 2
 handbook-input.exe "%map%"
