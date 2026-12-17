@@ -42,6 +42,7 @@
 class SEditableTextBox;
 class SWidget;
 class ANingliuMode;
+struct FNLInputFrame;
 
 struct FNLHotspot {
     FVector2D Pos, Size;
@@ -471,6 +472,43 @@ public:
     bool LateForPhoto() const { return !bSandbox && (CurrentTime() > 1050.0 || WorldTime > 580.0); }
 
     APlayerController* PC() const;
+
+private:
+    void MenuAction(int Code);
+    void BagAction(int Code);
+    void TopUpCard();
+    void StartFreeRoam();
+    void WarpToPin();
+    int EntranceAtCursor(double LabelDistance) const;
+    void PinMapCursor();
+    void QuickItem(int Code);
+    void ReadPhotoKeys(const FNLInputFrame& Keys);
+    void ReadMenuKeys(const FNLInputFrame& Keys, double Dt, bool stow);
+    void ReadStoryKeys(const FNLInputFrame& Keys);
+    void ReadRepairKeys(const FNLInputFrame& Keys);
+    void ReadBagKeys(const FNLInputFrame& Keys, bool stow);
+    void ReadLessonKeys(const FNLInputFrame& Keys);
+    void ReadJournalKeys(const FNLInputFrame& Keys);
+    void ReadDirectoryKeys(const FNLInputFrame& Keys);
+    void ReadRoamKeys(const FNLInputFrame& Keys);
+    void ReadHomeKeys(const FNLInputFrame& Keys);
+    void ReadProfileKeys(const FNLInputFrame& Keys);
+    void ReadTransitCardKeys(const FNLInputFrame& Keys);
+    void ReadInspectionKeys(const FNLInputFrame& Keys);
+    void ReadBikesKeys(const FNLInputFrame& Keys);
+    void ReadAlbumKeys(const FNLInputFrame& Keys);
+    void ReadPauseKeys(const FNLInputFrame& Keys);
+    void ReadPhoneKeys(const FNLInputFrame& Keys);
+    void ReadMapKeys(const FNLInputFrame& Keys, double Dt);
+
+    void ReadPlayKeys(const FNLInputFrame& Keys, nl::Commands& Cmd);
+    void ReadTraversalKeys(const FNLInputFrame& Keys, nl::Commands& Cmd);
+    void ReadMeetingKeys(const FNLInputFrame& Keys, nl::Commands& Cmd, double Dt);
+    void ReadTossKeys(const FNLInputFrame& Keys);
+    void ReadSportKeys(const FNLInputFrame& Keys, nl::Commands& Cmd);
+    bool ReadFreeKeys(const FNLInputFrame& Keys);
+    void ReadClassroomKeys(const FNLInputFrame& Keys, nl::Commands& Cmd);
+    void ReadTravelKeys(const FNLInputFrame& Keys, nl::Commands& Cmd);
 };
 
 UCLASS()
