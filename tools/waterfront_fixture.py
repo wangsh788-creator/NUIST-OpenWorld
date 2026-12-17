@@ -13,7 +13,11 @@ def save(folder,filename):
     ids=sorted({i for w,n,t,p,i in d['roads']
                 if LineString(p).intersection(wet).length>.5 or i=='971606031'})
     with filename.open('w',encoding='ascii') as out:
-        print(len(rails),len(ids),file=out)
+        # The photo survey appends solids after the original rail IDs.
+        transit=json.loads((folder/'transit.json').read_text(encoding='utf8'))
+        first=sum(b[3] not in d['noCollision'] for b in d['buildings'])
+        first+=len(d['obstacles'])+len(transit.get('obstacles',[]))+len(d['facadeSolids'])
+        print(len(rails),len(ids),first,len(d.get('siteSolids',[])),file=out)
         for r in rails:print(*r,file=out)
         for i in ids:print(i,file=out)
         for p,a,r in ports:print(p.x,p.y,math.sin(a),-math.cos(a),r,file=out)

@@ -46,7 +46,7 @@
 
 ## 重建场景与模型
 
-改动模型、地图或标牌时才需要以下步骤。生成脚本会改写仓库中的资源，建议先在单独的工作副本验证。示例使用 Python 3.13、Node.js 24、Microsoft Edge 和 Windows 字体。地铁站文字会从 `C:\Windows\Fonts` 读取微软雅黑粗体和 Arial 粗体。首次安装依赖需要联网。
+改动模型、地图或标牌时才需要以下步骤。生成脚本会改写仓库中的资源，建议先在单独的工作副本验证。示例使用 Python 3.13、Node.js 24、Microsoft Edge 和 Windows 字体。地铁站文字会从 `C:\Windows\Fonts` 读取微软雅黑粗体和 Arial 粗体。南气园旧校名使用华文新魏（`STXINWEI.TTF`），缺少该字体时改用楷体（`simkai.ttf`）。首次安装依赖需要联网。
 
 ```powershell
 .\tools\prepare-source.ps1 -MapSources
@@ -168,6 +168,13 @@ $take = 'film-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 
 [CampusFilm.cpp](../Unreal/Source/Ningliu/CampusFilm.cpp) 按固定步长录制画面，将帧序列保存到 `.work/frames-编号`。150 秒是成片时长，实际录制耗时取决于机器性能。[film-audio.cjs](../tools/film-audio.cjs) 使用游戏已有音效混音并写入 20 个章节。编码完成后，脚本会解码核对帧数、时长、章节和 48 kHz 立体声音轨，再把成片复制到 `Review` 并校验 SHA-256。若只需重新编码，保留帧目录并沿用原来的 `$take` 执行最后一条命令。
 
+## 校园取景与驾驶回归
+
+- 运行 `tools/review.ps1 -Directory $game -Suite Frames`，检查选择面板、12 个机位、地图落点与相册，共 22 张画面。[机位表](../Unreal/Source/Ningliu/CampusFrames.h)记录视角、天气与时间。
+- 运行 `tools/review.ps1 -Directory $game -Suite Driving`，检查起飞、抛物线顶点、着地、起身、慢速擦碰和骑手，再检查车辆、地道和相册，共 12 张画面。驾驶测试脚本只在隔离的测试会话下运行。
+- 日志的 `N219 CHASE` 行对比 30、60、90、144 Hz 下的普通行驶和加速行驶。`control` 是旧跟车算法达到跳变条件的次数，`jumps` 是现在的次数。这项检查测量视角位移的连续性。实际 GPU 渲染帧时间还取决于设备和设置。
+- 校园网格在每个静态批次内复用完全相同的顶点，位置、法线、UV 和颜色中的任一项不同就分开保存。窗灯按四边形编号更新，所以单独保留窗户的顶点布局。增加场景后请复查 `Play/assets/terrain.bin` 的大小，v1.1.0 已有 104,493,540 字节。
+
 ## 发布前
 
 保留[原创代码许可](../LICENSE)、[影像使用说明](Aerials.md)和[素材署名](Assets.txt)。地图数据来自 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，采用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。系统字体、引擎和本地工具链由开发者自行安装。提交时请排除 `Saved`、`.work`、生成的游戏包、测试截图、个人路径和原始照片。
@@ -179,8 +186,8 @@ $take = 'film-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 ```powershell
 node .\tools\verify-package.cjs --stage "--candidate=$game"
 if ($LASTEXITCODE) { throw '游戏包资源核验失败' }
-.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag v100
-.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag v100 -CheckOnly
+.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag v110
+.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag v110 -CheckOnly
 ```
 
 ### 查看导览

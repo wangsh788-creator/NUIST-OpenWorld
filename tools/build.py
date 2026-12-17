@@ -7,6 +7,8 @@ import venue_finish
 import skyline
 import waterside
 import facade_skin
+import qinyuan_halls, west_square, river_facades
+import east_arch, wangxi, windbird
 def models():
     for group in ('Vehicles','Avatar','Metro'):
         for path in sorted((ROOT/'Models'/group).glob('*.json')):
@@ -51,7 +53,17 @@ def campus():
     skyline.bake(m)
     waterside.bake(m,D)
     facade_skin.paths(m,D,dr)
-    m.save(assets/'terrain.bin')
+    qinyuan_halls.bake(m,D,dr)
+    west_square.bake(m,D,dr)
+    river_facades.place_winter_trees(m,D)
+    east_arch.bake(m,D,dr)
+    wangxi.bake(m,D,dr)
+    windbird.bake(m,D,dr)
+    po('南气园',-1840.815,199.948,'spot',-.125)
+    po('往昔园',-1850.02,252.15,'spot',-.045)
+    for name, plan, approach, yaw in D.get('pairedHalls',[]):
+        po(name,*approach,'commons',yaw)
+    m.save(assets/'terrain.bin',share_static_vertices=True)
     assets.joinpath('campus.json').write_text(json.dumps(D,ensure_ascii=False,separators=(',',':')),encoding='utf8')
     print({k:len(v) for k,v in D.items() if isinstance(v,list)})
 def transit():

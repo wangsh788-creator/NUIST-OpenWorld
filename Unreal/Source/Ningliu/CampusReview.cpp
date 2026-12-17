@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "CampusFrames.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -18,6 +19,29 @@ void ANingliuMode::SetTestShot(const FString& Shot,bool bStageOverlay){
     Scenario=Shot;Person=FNLStudent{};bHasSave=false;bGuide=true;
     bPausedStory=false;Zoom=1;RailPan=0;RailPitch=.044;Weather=0;WeatherMode=0;
     Start(false);
+#include "CrossingShots.inl"
+    if(Shot.StartsWith(TEXT("frame11"))){
+        EnableFreedom();FreeAction(400);
+        if(Shot==TEXT("frame11roam"))return;
+        FreeAction(460);
+        if(Shot==TEXT("frame11menu"))return;
+        const int index=FCString::Atoi(*Shot.Mid(7))-1;
+        if(!nl::frames::valid(index)){
+            UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD campus viewpoint %s"),*Shot);return;
+        }
+        FreeAction(nl::frames::first+index);
+        const auto& view=nl::frames::views[index];
+        if(Page!=ENLPage::Photo||!bSandbox||bRide||Sim->driving>=0||Flight.flying!=view.elevated()||
+            (Sim->focus().p-view.from).len()>.55||std::abs(PhotoFov-view.lens)>.01||
+            (view.onStand&&std::abs(Sim->focus().h+1.65-view.eye)>.08)){
+            UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD frame %d at %.2f %.2f"),index,Sim->focus().p.x,Sim->focus().p.z);
+        }
+        if(Shot.EndsWith(TEXT("map"))){
+            FinishPhoto(EPhotoFinish::Cancel);Open(ENLPage::Map);
+            MapCenter=Sim->focus().p;MapSize=index==3?365.:540.;
+        }
+        return;
+    }
     // QA-only time and weather override for the same viewpoint across a full day.
     if(Shot.StartsWith(TEXT("sky"))&&Shot.Len()>8){
         const int minute=FCString::Atoi(*Shot.Mid(3,4));

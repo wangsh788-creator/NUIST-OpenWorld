@@ -1,6 +1,7 @@
 #include "NingliuMode.h"
 #include "VaultPose.h"
 #include "VehicleLens.h"
+#include "DriveCamera.h"
 #include "RideCabin.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/SceneComponent.h"
@@ -75,6 +76,57 @@ void AdjustRider(FNLRig& R,const nl::Pose& P,double Pitch,double Roll,double Ste
         R.Reach(side,target,FVector(-.18,.54*side,-1.));
     }
 }
+// Translate the root under the pelvis as the body rolls. The simulation
+// supplies both its floor and its altitude. An airborne pose must not add
+// a second jump, and each pooled rig returns to Walk on the next frame.
+nl::Pose ReactionRoot(const nl::LifeActor& actor,double roll,bool rider){
+    auto p=actor.pose;
+    const double s=std::sin(roll);
+    p.p-=nl::right(p.ang)*((rider?.68:.81)*s);
+    p.h+=(rider?.36:.248)*s*s;
+    return p;
+}
+// Clearance for shoulders, feet and helmet beyond the upright capsule.
+// Check both sides so a narrow shoulder still permits the vertical arc.
+double LeanRoom(const nl::Run& run,const nl::LifeActor& actor){
+    if(!actor.reaction.active)return 1.;
+    const auto side=nl::right(actor.pose.ang);
+    const double base=actor.pose.h-actor.lift;
+    for(int j=1;j<=6;++j)for(double sign:{-1.,1.}){
+        const auto p=actor.pose.p+side*(sign*.157*j);
+        if(run.city->blocked(p,base,.176,1.8+actor.lift))return (j-1)/6.;
+        if(run.driving>=0){
+            const auto& v=run.cars[run.driving];const auto rel=p-v.pose.p;
+            if(actor.pose.h<v.pose.h+v.height()&&actor.pose.h+1.78>v.pose.h&&
+               std::abs(rel.dot(nl::front(v.pose.ang)))<v.halfLength()+.17&&
+               std::abs(rel.dot(nl::right(v.pose.ang)))<v.halfWidth()+.17)return (j-1)/6.;
+        }
+    }
+    return 1.;
+}
+void Stagger(FNLRig& body,const nl::LifeActor& a,double room){
+    const double side=a.hitSide,t=a.tumble*room,st=a.stumble;
+    const double flight=nl::ease(a.lift/.66)*(.2+.8*room);
+    const double brace=st*(1.-flight);
+    const double roll=side*(1.496*t+.225*(st-t));
+    const double fold=t*(1.-t)*4.;
+    const double flex=.24*st+.35*fold+.37*flight;
+    body.Pose(ReactionRoot(a,roll,false),0.,roll);
+    body.Offset(TEXT("torso"),FVector(0.,0.,-10.*(1.-t)*st));
+    body.Bone(TEXT("torso"),-.33*brace-.39*fold+.12*flight,-.06*side*st,.21*side*st);
+    body.Bone(TEXT("head"),.15*brace-.24*flight,-.125*side*st,-.12*side*st);
+    for(int i:{-1,1}){
+        const bool left=i<0;
+        const double reach=i*side;
+        const double leg=flex*(.83+reach*.46);
+        body.Bone(left?TEXT("thighL"):TEXT("thighR"),leg,-i*flight*.18);
+        body.Bone(left?TEXT("shinL"):TEXT("shinR"),-leg*1.55);
+        body.Bone(left?TEXT("footL"):TEXT("footR"),leg*.48);
+        body.Bone(left?TEXT("upperArmL"):TEXT("upperArmR"),
+                  .65*brace+.45*fold+flight*(.3+reach*.65),-i*(.064+.97*flight+.26*(st-t)));
+        body.Bone(left?TEXT("foreArmL"):TEXT("foreArmR"),.115+.76*brace+.18*flight);
+    }
+}
 }
 void ANingliuMode::UpdateVisuals(double Dt){
     if(!bReady)return;
@@ -114,6 +166,12 @@ void ANingliuMode::UpdateVisuals(double Dt){
     if(!indoor&&!meeting&&!menu&&!ride&&Page!=ENLPage::Inspection)for(int i=0;i<Scene.OfficerIds.Num();++i){
         const int index=Scene.OfficerIds[i];
         const auto stand=City.guards[index].stand;
+        if(const auto* actor=Displaced(3+index)){
+            auto& model=Scene.Officers[i];model.Pose(actor->pose);
+            model.Walk(actor->gait,actor->speed,WorldTime);
+            if(actor->reaction.active)Stagger(model,*actor,LeanRoom(*Sim,*actor));
+            continue;
+        }
         SampleContact(Scene.Officers[i],nl::Role::Guard,index,{stand,City.ground(stand).h+.026,(focus.p-stand).yaw()});
     }
     for(int j=0;j<2;j++){
@@ -234,6 +292,14 @@ void ANingliuMode::UpdateVisuals(double Dt){
             }
             continue;
         }
+        if(!menu&&!storyShot&&!meeting&&!ride&&!indoor){
+            if(const auto* actor=Displaced(j)){
+                auto& model=Roommates[j];model.Show(true);model.ReleasePosture();
+                model.Pose(actor->pose);model.Walk(actor->gait,actor->speed,WorldTime);
+                if(actor->reaction.active)Stagger(model,*actor,LeanRoom(*Sim,*actor));
+                continue;
+            }
+        }
         const auto spot=ContactActor(j,storyShot||CanMeetFriends());
         const nl::V p={spot.x,spot.z};
         double angle=storyShot?3.015:(focus.p-p).len()<13?(focus.p-p).yaw():spot.yaw!=0.?spot.yaw:2.86+.22*j;
@@ -325,7 +391,7 @@ bool ANingliuMode::ObscuresLens(nl::Pose walker)const{
 }
 void ANingliuMode::Ambient(double Dt){
     if(!Life)return;
-    if(Page==ENLPage::Play)Life->tick(Dt,*Sim);
+    if(Page==ENLPage::Play&&!(bTest&&!bFilm&&Scenario.StartsWith(TEXT("crossing"))))Life->tick(Dt,*Sim);
     RenderStamp++;
     TMap<FString,int32> Counts;
     auto Get=[&](const FString& Key,const FString& Mesh,const FString& Mount)->FNLResident&{
@@ -349,7 +415,9 @@ void ANingliuMode::Ambient(double Dt){
     }
     for(const auto& A:Life->actors){
         double distance=(A.pose.p-Sim->focus().p).len();
-        if(distance<11.&&ObscuresLens(A.pose))continue;
+        // Keep passing extras off the tracking dolly during the prologue shoot.
+        if(bFilm&&FParse::Param(FCommandLine::Get(),TEXT("NingArrival"))&&distance<11.)continue;
+        if(!A.reaction.active&&distance<11.&&ObscuresLens(A.pose))continue;
         if(distance<5.5&&Portrait()&&PortraitFriends.choice&&std::abs(A.pose.h-Sim->player.h)<1.8&&
            (A.kind==nl::LifeKind::Walker||A.kind==nl::LifeKind::Runner))continue;
         if(A.kind==nl::LifeKind::Walker||A.kind==nl::LifeKind::Runner||A.kind==nl::LifeKind::Rider){
@@ -359,12 +427,15 @@ void ANingliuMode::Ambient(double Dt){
             auto& R=Get(bike?key+TEXT("B"):key,key,bike?TEXT("bike"):TEXT(""));
             Scene.Dress(R.Body,A.variant);
             if(bike){
-                R.Mount.Pose(A.pose,A.pitch,A.roll);R.Mount.Wheels(A.spin,A.steer,A.braking,Scene.Solar<.68);
-                AdjustRider(R.Body,A.pose,A.pitch,A.roll,A.steer,WorldTime);
-                if(!School.active())SampleContact(R.Body,nl::Role::Rider,A.id,A.pose);
+                const double roll=A.roll+A.hitSide*LeanRoom(*Sim,A)*(1.385*A.tumble+.21*(A.stumble-A.tumble));
+                const auto at=A.reaction.active?ReactionRoot(A,roll,true):A.pose;
+                R.Mount.Pose(at,A.pitch,roll);R.Mount.Wheels(A.spin,A.steer,A.braking,Scene.Solar<.68);
+                AdjustRider(R.Body,at,A.pitch,roll,A.steer,WorldTime,A.stumble);
+                if(!A.reaction.active&&!School.active())SampleContact(R.Body,nl::Role::Rider,A.id,A.pose);
             }else{
                 R.Body.Pose(A.pose);R.Body.Walk(A.gait,A.speed,WorldTime+A.variant);
-                if(!School.active())SampleContact(R.Body,nl::Role::Student,A.id,A.pose);
+                if(A.reaction.active)Stagger(R.Body,A,LeanRoom(*Sim,A));
+                else if(!School.active())SampleContact(R.Body,nl::Role::Student,A.id,A.pose);
             }
         }else{
             if(distance>(Quality==0?125:210))continue;
@@ -378,6 +449,8 @@ void ANingliuMode::Ambient(double Dt){
     for(auto& Pair:Pools)for(auto& R:Pair.Value)if(R.Stamp!=RenderStamp&&R.bVisible){R.Body.Show(false);R.Mount.Show(false);R.bVisible=false;}
 }
 void ANingliuMode::UpdateCamera(double Dt){
+    const int previousChase=ChaseVehicle;
+    ChaseVehicle=-1; // All special cameras and POV changes break the chase history.
     auto* Camera=Scene.Camera;if(!Camera)return;
     if(bTest&&bBreakFraming){Scene.View(BreakEye,BreakAim,CaptureFov);return;}
     auto Set=[&](FVector a,FVector b,double fov,double roll=0.){
@@ -629,12 +702,25 @@ void ANingliuMode::UpdateCamera(double Dt){
     // wall swings the target abruptly to the character's side.
     if(!driving&&f<1.)aim=focus.p+(aim-focus.p)*f;
     FVector Eye=FNLScene::World(p,h);
-    if(bViewSet&&passage<0&&f>.998&&FVector::DistSquared(Eye,SmoothEye)<350.*350.){
-        const auto soft=FMath::Lerp(SmoothEye,Eye,1.-std::exp(-Dt*(driving?15.8:25.5)));
-        const nl::Pose probe{{soft.Y*.01,-soft.X*.01},soft.Z*.01,0.};
-        if(Flight.flying||(nl::trafficLens(pivot,probe,1.,*Sim,Line)>.999&&
-                           City.cameraFraction(pivot,probe,.1)>.999))Eye=soft;
+    const bool following=driving&&!Flight.flying&&passage<0;
+    const bool continuous=nl::trackableDriveMove(ChaseFocus,focus.p,Dt,
+        following&&bViewSet&&previousChase==Sim->driving);
+    if(bViewSet&&passage<0&&f>.998&&(continuous||(!driving&&FVector::DistSquared(Eye,SmoothEye)<350.*350.))){
+        const double weight=1.-std::exp(-Dt*(driving?15.8:25.5));
+        const nl::V prev{SmoothEye.Y*.01,-SmoothEye.X*.01};
+        const auto xy=continuous?
+            nl::chaseArc(focus.p,nl::trackedEye(prev,ChaseFocus,focus.p,Dt,true),p,weight):
+            prev+(p-prev)*weight;
+        const nl::Pose probe{xy,nl::mix(SmoothEye.Z*.01,h,weight),0.};
+        double clear=1.;
+        if(!Flight.flying){
+            clear=City.cameraFraction(pivot,probe,.1);
+            for(const auto& shelter:BusLook.Sites)clear=shelter.viewArm(pivot,probe,clear);
+            clear=nl::trafficLens(pivot,probe,clear,*Sim,Line);
+        }
+        if(clear>.999)Eye=FNLScene::World(probe);
     }
+    if(following){ChaseVehicle=Sim->driving;ChaseFocus=focus.p;}
     double speed=driving?std::abs(v->speed):Sim->motion;
     Set(Eye,FNLScene::World(aim,aimY),driving?74.+std::min(12.,speed*.35):69.5+std::min(4.,speed*.55),driving?v->roll*4:0.);
 }

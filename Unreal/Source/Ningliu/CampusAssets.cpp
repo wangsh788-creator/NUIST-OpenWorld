@@ -323,6 +323,10 @@ bool FNLScene::Pack(const FString& Name,bool bFixed){
             SetupComponent(C,Host->GetRootComponent());C->SetStaticMesh(Mesh);C->SetMaterial(0,Surface);
             bool Trees=Group.StartsWith(TEXT("plane"))||Group==TEXT("osmanthus");
             float Cut=Trees?(LOD?122000.f:24500.f):Group==TEXT("shrub")?24000.f:Group==TEXT("lamp")?55000.f:Group.StartsWith(TEXT("s8"))?147000.f:36500.f;
+            // Near-field parked props reuse the full playable meshes. Keep
+            // the detailed rows local to the square, outside distant views.
+            if(Group.StartsWith(TEXT("parkCycle")))Cut=11200.f;
+            if(Group.StartsWith(TEXT("parkSaloon")))Cut=16800.f;
             C->SetCullDistances((int32)(Cut*.9f),(int32)Cut);
             C->SetCastShadow(!LOD&&Kind!=TEXT("glow")&&Kind!=TEXT("glass"));
             if(Trees){if(LOD){FarTrees.Add(C);C->InstanceMinDrawDistance=20400;}else NearTrees.Add(C);}

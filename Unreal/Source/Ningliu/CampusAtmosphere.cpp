@@ -98,6 +98,13 @@ void FNLScene::Sky(){
     }
     for(double x:{-26.,26.})addHall(x,-77.8,5.28,5710,16.,warmWhite);
     addHall(0.,22.4,3.63,1370,6.,warmWhite);
+    // Four fixed pools of sodium light on the tiled street frontage.
+    for(nl::V p:{nl::V{-2062.4,441.4},nl::V{-2074.8,436.8},nl::V{-2008.7,434.9},nl::V{-2021.1,430.7}}){
+        auto* A=W->SpawnActor<APointLight>();auto* Q=CastChecked<UPointLightComponent>(A->GetLightComponent());
+        Q->SetMobility(EComponentMobility::Movable);Q->SetCastShadows(false);
+        Q->SetAttenuationRadius(1810.f);Q->SetLightColor(FLinearColor(1.f,.47f,.19f));
+        Q->SetIntensity(0);A->SetActorLocation(World(p,6.5));DormLights.Add(A);
+    }
     for(int i=0;i<2;i++){
         auto* A=W->SpawnActor<ASpotLight>();auto* Q=CastChecked<USpotLightComponent>(A->GetLightComponent());
         Q->SetMobility(EComponentMobility::Movable);Q->SetCastShadows(false);Q->SetAttenuationRadius(4600);
@@ -145,6 +152,11 @@ void FNLScene::Light(const nl::Pose& Focus,double Time,double Rain,double Second
             const double distance=(L->GetActorLocation()-focusPt).Size()*.01;
             const double fade=nl::ease((99.-distance)/44.);
             L->GetLightComponent()->SetIntensity(float(HallFlux[i]*fade*(1.-.73*Solar)));
+        }
+        for(auto* lamp:DormLights){
+            const double d=(lamp->GetActorLocation()-focusPt).Size()*.01;
+            const double fade=nl::ease((115.-d)/52.)*nl::ease((.72-Solar)/.52);
+            lamp->GetLightComponent()->SetIntensity(float(22900.*fade));
         }
         TArray<TPair<float,FVector>,TInlineAllocator<64>> Nearby;
         if(Solar<.92||Rain>.675)for(FVector p:LampPoints){

@@ -21,6 +21,30 @@ if(page==ENLPage::Roam&&roam){
         if(!hot&&!active)rect(a,b+h-1.,w,1,White,.13);
     };
     const double L=x+18.,R=x+668.;
+    if(M->bFramePicker){
+        word(TEXT("校园取景"),L,y+137,28,Ivory,true);
+        word(TEXT("按卡片上的键或点击前往。相机会切换到对应的时间、天气与视角。"),L+152,y+139,17,Pale);
+        button(460,R+362,y+114,198,46,TEXT("漫游面板"),TEXT("P"));
+        for(int j=0;j<int(nl::frames::views.size());++j){
+            const auto& frame=nl::frames::views[j];
+            const double left=L+306.*(j%4),top=y+186.+148.*(j/4);
+            const bool hot=zone(nl::frames::first+j,left,top,292.,130.);
+            const uint32 ink=hot?BlueBlack:Ivory;
+            rect(left,top,292.,130.,hot?Ivory:Deep);
+            rect(left,top,4.,130.,frame.elevated()?Sun:Ice);
+            const TCHAR* key=TEXT("1234567890-=");
+            rect(left+19,top+22,36.,36.,hot?Ink:BlueBlack);
+            word(FString::Chr(key[j]),left+37,top+39,20,Ice,true,.5);
+            word(UTF8_TO_TCHAR(frame.name),left+70,top+39,24,ink,true,0.,1.,false,212.);
+            word(FString::Printf(TEXT("%02d:%02d    /    %s    /    %s   %.0f°"),
+                 frame.minute/60,frame.minute%60,frame.cloudy?TEXT("多云"):TEXT("晴"),
+                 frame.elevated()?TEXT("俯瞰"):TEXT("步行"),frame.lens),
+                 left+20,top+91,16,hot?Deep:Pale);
+        }
+        word(TEXT("滚轮变焦     ·     回车拍照     ·     Esc 退出相机     ·     高处取景后可按 Z 落地"),L,y+664,18,Ice);
+        word(TEXT("取景时会停好正在使用的载具，主线存档保持原样。"),L,y+702,16,Pale);
+        toast();return;
+    }
     line(x+628,y+117,x+628,y+690,Ice,1.,.22);
     row(L,y+134,TEXT("01"),TEXT("出行方式"));
     button(401,L,y+166,269,52,sky.flying?TEXT("落回地面"):TEXT("自由飞行"),TEXT("Z"),true);
@@ -58,6 +82,7 @@ if(page==ENLPage::Roam&&roam){
     for(int j=0;j<4;++j)tile(430+j,R+142*j,y+330,134,50,WeatherLabel(j),M->WeatherMode==j);
     word(TEXT("T 快进两小时，Shift + T 倒退两小时。B 切换天气。"),R,y+416,16,Pale);
     row(R,y+472,TEXT("04"),TEXT("校园与地铁"));
+    button(460,R+363,y+451,197,41,TEXT("校园取景"),TEXT("P"),true);
     button(202,R,y+504,178,50,TEXT("气象楼广场"));
     button(203,R+191,y+504,178,50,TEXT("图书馆"));
     button(212,R+382,y+504,178,50,TEXT("行政楼车库"));

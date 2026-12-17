@@ -495,7 +495,7 @@ bool ANingliuMode::LoadText(const FString& Text,bool bValidateOnly){
         }
     }
     WeatherClass.close();
-    Scene.Quality(Quality);ApplyLook();Life->reset();
+    Scene.Quality(Quality);ApplyLook();Life->reset();Roadside.clear();
     ToastTime=0.;Flight={};bCarry=true;bSandbox=false;bGameStarted=true;bPausedStory=false;LastSave=Seconds;
     BreakView.Sync(*this,0.,true);
     Open(ENLPage::Play);

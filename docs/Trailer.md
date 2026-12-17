@@ -1,4 +1,6 @@
-# 给明天的风
+# 给明天的风 · 90 秒原版
+
+新版可下载 [60 秒剧情片](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.1.0/Ningliu219-v1.1.0-Trailer.mp4)，或查看[镜头表、音效与配乐工程](../Music/FirstDay/README.md)。本页保留 v1.0.1 的原版制作记录。
 
 [下载 90 秒宣传片](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.0.1/Ningliu219-v1.0.1-Trailer.mp4)　·　[下载同版游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v1.0.1)　·　[十分钟试玩路线](Walk.md)
 

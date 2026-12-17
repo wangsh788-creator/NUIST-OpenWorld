@@ -33,6 +33,14 @@
         for(int i=0;i<260;++i)frame(1./60.);
         if(opened&&material==nl::ImpactKind::Tree)
             expectResult(BreakView.TreeTilt(contact.broken)>84.&&BreakView.Debris()==0,TEXT("trunk down after leaves settle"));
+        // The shuttle can coast through the opening into a tree behind
+        // the fence. Give that distinct contact its own decay interval.
+        if(id==2&&material==nl::ImpactKind::Fence&&Bump.active()){
+            expectResult(Bump.hit.kind==nl::ImpactKind::Tree&&
+                (Bump.hit.point-contact.point).len()>8.&&Bump.hit.speed<contact.speed,
+                TEXT("secondary contact outside fence"));
+            for(int i=0;i<153;++i)frame(1./60.);
+        }
         UpdateVisuals(1./60.);
         expectResult(!Bump.active()&&Bump.compress()==0.&&(!Bump.Particles||!Bump.Particles->IsVisible())&&
             !Record.count()&&!Sim->impact,TEXT("settled impact without penalty"));

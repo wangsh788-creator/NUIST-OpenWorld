@@ -131,6 +131,12 @@ public:
     TUniquePtr<nl::Run> Sim;
     TUniquePtr<nl::S8> Train;
     TUniquePtr<nl::CampusLife> Life;
+    std::vector<nl::LifeActor> Roadside;
+    const nl::LifeActor* Displaced(int index)const{
+        if(index<0||index>=int(Roadside.size()))return nullptr;
+        const auto& a=Roadside[index];
+        return a.reaction.active||a.reaction.returning?&a:nullptr;
+    }
     TUniquePtr<nl::Pathfinder> Navigator;
     nl::BikeFleet Bikes;
     nl::FreeTravel Flight;
@@ -174,7 +180,7 @@ public:
     FString SchoolName(int Id=-1)const;
     FString RoomLabel(int Id,bool Short=false)const;
     FString SchoolHint()const;
-    bool bCarry=true;
+    bool bCarry=true,bFramePicker=false;
     void EnableFreedom();
     void FreeWarp(nl::Pose Target,int Vehicle,bool Air=false);
     void ToggleFlight();
@@ -267,6 +273,8 @@ public:
     bool bHUD=true,bFast=false,bViewSet=false,bManualLook=false,bLastLeft=false,bGameStarted=false,bPausedStory=false;
     bool bPreview=false,bIntroAnnounced=false,bPhotoDelay=false,bEntering=false,bMusic=true,bGuide=true;
     FVector SmoothEye=FVector::ZeroVector,FocusVisual=FVector::ZeroVector;
+    int32 ChaseVehicle=-1;
+    nl::V ChaseFocus{};
     FVector2D Cursor{-1,-1},LastCursor{-1,-1};
     TArray<FNLHotspot> Clicks;
     TArray<FString> TestShots,AlbumFiles;
@@ -354,6 +362,7 @@ public:
     void FilmTest();
     bool bBreakFilm=false,bTrailer=false;
     void TrailerFilm();
+    void ArchitectureFilm();
     nl::V FilmSurface{},FilmNormal{};
     nl::WeatherReading FilmReading{};
     void BreakFilm();

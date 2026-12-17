@@ -29,6 +29,9 @@ def bake(directory=root/'Play/assets'):
         ring=[[x+u*s-v*t,z+v*s+u*t] for s,t in
               ((-.052,-outer),(size+.052,-outer),(size+.052,outer),(-.052,outer))]
         polys.append([ring,1.22 if kind else 1.14,-.17 if kind else -.49])
+    # New photo-survey geometry follows every old wall and rail. This keeps
+    # v1.0 restore keys stable when a saved journey has damaged scenery.
+    polys+=d.get('siteSolids',[])
     num(len(polys))
     for p,h,b in polys:pts(p);fl(h,b)
     circles=d['circles']+t.get('circles',[])
@@ -44,7 +47,7 @@ def bake(directory=root/'Play/assets'):
     for v in d['tunnels']:fl(*v)
     num(len(d['steps']))
     for p,h in d['steps']:pts(p);fl(h)
-    floors=t.get('floors',[]);num(len(floors))
+    floors=t.get('floors',[])+d.get('siteFloors',[]);num(len(floors))
     for v in floors:fl(*v)
     num(len(d['roads']))
     for w,n,typ,p,i in d['roads']:

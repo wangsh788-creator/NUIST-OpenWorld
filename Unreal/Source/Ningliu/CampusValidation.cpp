@@ -3,6 +3,7 @@
 #include "JourneyContacts.inl"
 #include "JourneyField.inl"
 #include "VehicleLens.h"
+#include "PeopleSweep.h"
 #include "JourneyBag.inl"
 #include "Dom/JsonObject.h"
 #include "Camera/CameraActor.h"
@@ -445,6 +446,7 @@ void ANingliuMode::ValidateGameplay(){
         UE_LOG(LogTemp,Display,TEXT("N219 VERIFY Fengyun courts=8 rims=16"));
     }
 #include "ImpactValidation.inl"
+#include "DriveValidation.inl"
 #include "PhotoValidation.inl"
 #include "TravelValidation.inl"
 #include "JournalValidation.inl"

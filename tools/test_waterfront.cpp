@@ -21,9 +21,8 @@ bool load(City& c,const char* path){
     return c.load(b.data(),b.size());
 }
 struct Span {V a,b;int kind;};
-void cross(const City& c,const std::vector<Span>& spans){
+void cross(const City& c,const std::vector<Span>& spans,int first){
     int walkers=0,cyclists=0,drivers=0,shuttles=0,eyes=0;
-    const auto first=int(c.blocks.size())-int(c.gates.size())*2-int(spans.size());
     if(first<=0){require(false,"rail batch missing");return;}
     for(int i=0;i<int(spans.size());++i){
         const auto& rail=spans[i];
@@ -163,8 +162,8 @@ void swim(const City& c,std::istream& sites){
     require(count>=14,"water access count");
     std::cout<<"water entries and exits "<<count*18<<" at "<<count<<" landings\n";
 }
-void roads(const City& c,const City* before,const std::set<std::string>& ids,int railCount){
-    const int end=int(c.blocks.size())-2*int(c.gates.size()),first=end-railCount;
+void roads(const City& c,const City* before,const std::set<std::string>& ids,int railCount,int first){
+    const int end=first+railCount;
     int samples=0,newHits=0,wet=0;
     for(const auto& road:c.roads)if(ids.contains(road.id)){
         const bool walk=road.kind=="footway"||road.kind=="path"||road.kind=="steps";
@@ -272,13 +271,14 @@ int main(int argc,char** argv){
     City city,before;
     if(!load(city,argv[1])||(argc==4&&!load(before,argv[3])))return 2;
     std::ifstream input(argv[2]);
-    int count=0,n=0;
-    if(!(input>>count>>n)||count<1||count>4000||n<=0)return 2;
+    int count=0,n=0,first=0,after=0;
+    if(!(input>>count>>n>>first>>after)||count<1||count>4000||n<=0||first<=0||after<0)return 2;
+    if(size_t(first)+count+after+city.gates.size()*2!=city.blocks.size())return 2;
     std::vector<Span> spans(count);
     std::set<std::string> ids;
     for(auto& s:spans)if(!(input>>s.a.x>>s.a.z>>s.b.x>>s.b.z>>s.kind))return 2;
     for(int j=0;j<n;++j){std::string id;input>>id;ids.insert(id);}
-    cross(city,spans);swim(city,input);roads(city,argc==4?&before:nullptr,ids,count);
+    cross(city,spans,first);swim(city,input);roads(city,argc==4?&before:nullptr,ids,count,first);
     dismount(city);oldVehicles(city);oldFootprints(city,argc==4?&before:nullptr,spans);walkToPhoto(city);promenade(city);
     std::cout<<checks<<" checks, "<<errors<<" failures\n";
     return errors?1:0;

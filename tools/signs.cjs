@@ -26,6 +26,26 @@ const root=path.join(__dirname,'..'),{chromium}=require(path.join(root,'.work','
         g.translate(w/2,y);g.scale(Math.min((w-34)/Math.max(1,g.measureText(s).width),(w/h)/(ratio||5)),1);
         g.fillText(s,0,0);g.restore()
       }
+      if(kind==='coffee'){
+        g.fillStyle='#302a2a';g.fillRect(0,0,w,h);
+        if(main==='德克士'){
+          g.fillStyle='#78c437';g.beginPath();g.roundRect(18,18,89,92,22);g.fill();
+          g.save();g.translate(51,1);title(main,72,64,'"Microsoft YaHei UI","Microsoft YaHei"','#f2f8f1');g.restore();
+          g.fillStyle='#ffffff';g.font='bold 71px Arial';g.fillText('D',62,69);
+        }else{
+          title(main,53,48,'"Microsoft YaHei UI","Microsoft YaHei"','#e5f2ec');
+          title('0 糖   0 脂   0 卡',24,98,'"Microsoft YaHei"','#c5d6cb');
+        }
+        g.restore();continue;
+      }
+      if(kind==='qinyuan'){
+        // Brushed aluminium over the glazed shared entry, lit from below.
+        const silver=g.createLinearGradient(0,0,0,h);
+        silver.addColorStop(0,'#b4c1bb');silver.addColorStop(.52,'#e6e7d8');silver.addColorStop(1,'#c1cdc0');
+        g.fillStyle=silver;g.fillRect(0,0,w,h);
+        title(main,81,64,'"Microsoft YaHei UI","Microsoft YaHei"','#214665');
+        g.restore();continue;
+      }
       title(main,sub?58:68,sub?56:65,'"Microsoft YaHei UI","Microsoft YaHei"',exit?'#ffcd49':ink);
       if(sub)title(sub,23,99,'Arial,"Microsoft YaHei"',exit?'#fff4ce':metro?'#ffc77f':'#c9dae1');
       g.restore()

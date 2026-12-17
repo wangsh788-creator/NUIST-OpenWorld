@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
- [ValidateSet('Smoke','Full','Access','Posts','Academy','Library','Handbook','Traversal','Commons','Story','Soccer','Weather','Skies','Contacts','Postures','Carry','Circulator','Feng','Mingde','Lessons','Response','Oval','Roam','Architecture','Passages','Activities','Impacts','Breaks','Wayfinding','Journal','Film')][string]$Suite='Smoke',
+ [ValidateSet('Smoke','Full','Access','Posts','Academy','Library','Handbook','Traversal','Commons','Story','Soccer','Weather','Skies','Contacts','Postures','Carry','Circulator','Feng','Mingde','Lessons','Response','Oval','Roam','Architecture','Passages','Activities','Impacts','Breaks','Wayfinding','Journal','Frames','Driving','Film')][string]$Suite='Smoke',
  [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Take=('qa-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff')),
  [string]$Directory='artifacts/Windows',
  [switch]$Inspect
@@ -19,6 +19,15 @@ $shots='title,student,cabin,doors,platform,exit,gate,garage-clean,swimview,photo
 $out=Join-Path $root "Review/Native-$Take"
 $x=1280;$y=720;$limit=240000
 $extra='-NingVerify -NingHold=24'
+if($Suite -eq 'Driving'){
+ $x=1600;$y=900
+ $shots='crossinglaunch-clean,crossingpeak-clean,crossingdown-clean,crossingup-clean,crossingbrush-clean,crossingrider-clean,car,driver,bike,tunnel,shutter,memories'
+}
+if($Suite -eq 'Frames'){
+ $x=1920;$y=1080
+ $views=(1..12 | ForEach-Object {"frame11$_-clean"}) -join ','
+ $shots="frame11roam,frame11menu,$views,frame113map,frame114map,frame116map,frame118map,frame1112map,frame117,shutter,memories"
+}
 if($Suite -eq 'Full'){
  $x=1600;$y=900
  $shots='title,student,profile,intro,cabin,front,s8,doors,platform,stairs,lobby,exit,metromark-clean,metronight-clean,xie,gate,garage-clean,bloom-clean,shangwide-clean,librarywide-clean,oldgate-clean,north-clean,sunset-clean,qixwide-clean,bus,car,bike,rack,bikes,shared,scan,empty,unlock,low,lost,rental,pushside,towmap,maproute,roammap,swim,swimside-clean,swimfront-clean,swimidle,photo,shutter,memories,album,story,help,phone,pause,roam,rain,dusk,night,weather,continue,confirm,driver,swimview,flowers,admin,tunnel,lake,west,library,swimcycle00,swimcycle02,swimcycle04,swimcycle06,swimcycle08,swimcycle10,swimcycle12,swimcycle14,swimview-clean,swimcycle01,swimcycle03,swimcycle05,swimcycle07,swimcycle09,swimcycle11,swimcycle13,swimcycle15'
@@ -173,7 +182,17 @@ if($Suite -eq 'Film'){
  }
  if($captures.Count -ne $names.Length -or !$content.Contains("N219 REVIEW COMPLETE $($names.Length) captures")){throw 'Missing captures.'}
  if($content -notmatch 'N219 VERIFY DONE (\d+) checks 0 errors (\d+) simulation frames'){throw 'No verification summary.'}
- if([int]$Matches[1] -lt 3478 -or [int]$Matches[2] -lt 153063){throw 'Some tests have not run.'}
+ if([int]$Matches[1] -lt 3538 -or [int]$Matches[2] -lt 155074){throw 'Some tests have not run.'}
+ foreach($hz in 30,60,90,144){
+   foreach($boost in 0,1){
+     if($content -notmatch "N219 CHASE hz=$hz boost=$boost [^\r\n]* jumps=0 "){throw "Missing smooth chase at $hz Hz, boost $boost"}
+   }
+ }
+ if($Suite -eq 'Driving'){
+   foreach($phase in 'launch','peak','down','up','brush','rider'){
+     if(!$content.Contains("N219 CROSSING crossing$phase elapsed=")){throw "Missing person contact: $phase"}
+   }
+ }
  foreach($mark in @('S8 manual view 30-240 fps, V, F5, disk, legacy, skip, photo zoom','rail landing 30 fps','rail landing 60 fps','rail landing 120 fps','issue photo legacy and moved file')){
    if(!$content.Contains("N219 VERIFY $mark")){throw "Missing camera regression test $mark"}
  }

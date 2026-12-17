@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "PeopleSweep.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/CameraActor.h"
 #include "Engine/World.h"
@@ -469,7 +470,26 @@ void ANingliuMode::AdvanceGameplay(double delta,nl::Commands cmd){
         else {
             ExitAssist(delta,cmd);Bikes.before(*Sim,cmd);
             const auto beforeTick=Sim->focus();
+            // A restored car can cover a meeting spot even after the player
+            // has stepped out. Resolve occupied home positions on foot too.
+            Roadside.resize(3+City.guards.size());
+            for(int i=0;i<3;++i){
+                const auto place=ContactActor(i,CanMeetFriends());
+                const nl::V p{place.x,place.z};
+                nl::people::stand(*Sim,Roadside[i],{p,place.h,(beforeTick.p-p).yaw()},0x610000u+i,delta);
+            }
+            for(int i=0;i<int(City.guards.size());++i){
+                auto& npc=Roadside[3+i];
+                const auto p=City.guards[i].stand;
+                if(npc.id&&!Displaced(3+i)&&(beforeTick.p-p).size2()>625.)continue;
+                nl::people::stand(*Sim,npc,{p,City.ground(p).h+.026,(beforeTick.p-p).yaw()},0x620000u+i,delta);
+            }
+            if(Sim->driving>=0){
+                cmd.stationary=Roadside;
+                if(Life)cmd.people=Life->actors;
+            }
             Sim->tick(delta,cmd,Weather);
+            cmd.people={};cmd.stationary={};
             Interior.Drive.update(*Sim,beforeTick,cmd);
             if(Sim->driving<0&&Sim->onFloor){
                 BusLook.Resolve(Sim->player);

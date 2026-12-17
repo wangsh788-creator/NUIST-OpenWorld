@@ -4,9 +4,9 @@
 
 [**下载最新游戏**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/latest)　·　[全部版本](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases)　·　[按键说明](docs/Native.txt)　·　[编译游戏](docs/SourceBuild.md)　·　[校园影像集](docs/Aerials.md)
 
-[![宁六路 219 号 · 给明天的风，点击下载 90 秒宣传片](Review/FirstIssue/cover.webp)](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.0.1/Ningliu219-v1.0.1-Trailer.mp4)
+[![宁六路 219 号 · 给明天的风，点击下载 60 秒剧情宣传片](Review/FirstIssue/cover.webp)](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.1.0/Ningliu219-v1.1.0-Trailer.mp4)
 
-[**90 秒宣传片**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.0.1/Ningliu219-v1.0.1-Trailer.mp4)　·　[镜头与配乐](docs/Trailer.md)　·　[十分钟试玩](docs/Walk.md)　·　[补拍清单](docs/Facades.md)　·　[下一版的五个方向](docs/Next.md)
+[**60 秒剧情宣传片**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.1.0/Ningliu219-v1.1.0-Trailer.mp4)　·　[镜头与配乐](Music/FirstDay/README.md)　·　[十分钟试玩](docs/Walk.md)　·　[补拍清单](docs/Facades.md)　·　[下一版的五个方向](docs/Next.md)
 
 16:32，S8 线的列车开向信息工程大学站。三位室友约你 17:30 在气象楼南广场合影。出站后往西走，可以从东苑南门进校。沿六合大道往北走，能看到九柱门。走错路也没关系，室友会等你。
 
@@ -18,6 +18,20 @@
 - **给明天的风**　合影后按 B 读第一封信。选好床铺、和室友吃顿饭，第二天再去听课、查资料、测天气。片尾结束会自动翻开创刊号。按 P 留存整版，看到保存成功后按 Esc 收起，再按 Tab、G 看相册。
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 查看室内导览，K 找电动车。地图从默认比例放大三档后能直接点宿舍楼名，导航到入口。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
+
+## v1.1.0 · 校园取景
+
+[下载 Windows 游戏](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.1.0/Ningliu219-v1.1.0-Win64.zip)　·　[十二处机位](docs/CampusViews.md)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v1.1.0)
+
+**F5 → Q → P** 打开校园取景。按 5 去中苑主看台，按 7 到往昔园看相风鸟，按 8 回沁园看晚自习后的灯光。可以换焦距、拍照，收起相机后接着走。
+
+| 往昔园 · 相风鸟 | 沁园 25、26 栋 · 夜归 |
+| --- | --- |
+| ![圆池里的相风鸟和远处的南气园](Review/CampusViews/fountain.webp) | ![沁园夜间的宿舍窗灯、花坛和过街线](Review/CampusViews/dorm.webp) |
+| **中苑主田径场 · 看台** | **滨江楼 · 南广场** |
+| ![跑道旁分层看台的楼梯和栏杆](Review/CampusViews/stand.webp) | ![滨江楼前的旗台、环路与车位](Review/CampusViews/plaza.webp) |
+
+高速行驶时，第三人称视角跟随车身移动，减少沿途景物反复跳动。车辆和行人的接触按完整的移动路径检测。慢速擦碰时会踉跄，高速正面碰撞时会被撞起，落地后起身。自由漫游按 1 开车，按住 Shift 加速。
 
 ## 校园一日
 

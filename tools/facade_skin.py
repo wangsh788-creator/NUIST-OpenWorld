@@ -10,6 +10,8 @@ from shapely import STRtree, set_precision
 from geometry import rgb, tint, rings
 from street_detail import Face
 import facade_design as style
+import qinyuan_halls as qinyuan
+import qinyuan_avenue
 
 # Only named wall finishes from the original authoring meshes. Never infer a
 # material from a colour shared with letters, railings, glazing or the radome.
@@ -231,51 +233,6 @@ def lit_pane(f,x,width,y,h,mat,slot,seed):
     if w0>.33 and h0>.53:
         _LAMPS.append((f,x0,y0,w0,h0,seed))
 
-# Aerial views 37 and 39 show pale, rounded enclosed windows on the
-# library-facing side of these blocks. Heights, arc depth and spacing are
-# game approximations. Do not extend the protrusion down to pedestrian height.
-ARC_BLOCKS={'1316148867','1316148866','1316148865','862959356','1316148868'}
-def curved_glazing(f,width,n,floor_h,seed):
-    groups=max(2,round(width/7.43))
-    span=width/groups
-    u0,v0,u1,_,_,v1,_,_=style.uv(style.tile(7))
-    batch=f.mesh('dorm')
-    for j in range(groups):
-        x0=j*span-width/2
-        flat=(groups>6 and j in (groups//3,groups*2//3))
-        for k in range(6):
-            def profile(t):
-                return (x0+span*t/6, .0 if flat else .71*(1-((t-3)/3)**2))
-            a,p=profile(k);b,q=profile(k+1)
-            u=u0+(u1-u0)*(k%3)/3
-            uend=u0+(u1-u0)*(1+k%3)/3
-            for level in range(n):
-                y=level*floor_h-.12
-                h=y+floor_h
-                l,r=(p,q) if level else (0.,0.)
-                base=(0xfcfcf8,0xf7f9fc,0xf9f7f3)[(seed+j+level)%3]
-                low=tint(base,.73 if not level else .966)
-                batch.quad(f.p(a,l,y),f.p(b,r,y),f.p(b,r,h),f.p(a,l,h),base,
-                           (u,v0,uend,v0,uend,v1,u,v1),
-                           shade=(low,low,base,base))
-                if level:
-                    f.quad((a,l+.034,y+.019),(b,r+.034,y+.019),
-                           (b,r+.034,y+.127),(a,l+.034,y+.127),0xc5cbc7)
-            if not flat:
-                top=n*floor_h-.12
-                bottom=floor_h-.12
-                # Sloped ends taper to zero. Close their single triangles
-                # explicitly, to avoid a degenerate triangle on each end.
-                for y,down,col in ((bottom,True,0x848d8c),(top,False,0xbec1ba)):
-                    vs=[f.p(a,p,y),f.p(b,q,y)]
-                    if q>1e-4:vs.append(f.p(b,0,y))
-                    if p>1e-4:vs.append(f.p(a,0,y))
-                    if down:vs.reverse()
-                    if len(vs)==4:f.mesh('solid').quad(*vs,col)
-                    else:f.mesh('solid').tri(*vs,col)
-        f.panel(x0+.015,.046,floor_h-.10,.054,(n-1)*floor_h-.15,0xb6b7b2)
-    return groups*2
-
 def roof(pack,g,x,z,i,height,points,rc):
     """Carry the same pitched ridge over the actual footprint.
 
@@ -293,10 +250,11 @@ def roof(pack,g,x,z,i,height,points,rc):
     slope=rise/half
     margin=.105
     lip=height+.64
-    hip=i in ARC_BLOCKS
+    hip=i in qinyuan.NORTH
     # Match the roof family chosen by the original deterministic map seed.
     colour={0x7c4a44:0xe6d1cc,0x85574c:0xffece1,0x754c46:0xdac9c6,0x57565c:0xafdae6}[rc]
     if hip:colour=0xf7e0d8
+    if i in qinyuan.PAIRED:colour=0x7596b6
     ul,vb,ur,_,_,vt,_,_=style.uv(style.tile(11))
     ridge=None
     for edge in range(4):
@@ -356,7 +314,8 @@ def roof(pack,g,x,z,i,height,points,rc):
             if seg.geom_type!='LineString' or seg.length<.28:continue
             a,b=seg.coords[0],seg.coords[-1]
             back.cube((a[0]+b[0])*.5,lip+rise-.009,(a[1]+b[1])*.5,seg.length,.115,.21,
-                      0x774d43,atan2(b[1]-a[1],b[0]-a[0]),True)
+                      0x424958 if i in qinyuan.PAIRED else 0x774d43,
+                      atan2(b[1]-a[1],b[0]-a[0]),True)
 
 def plinth(pack,g,x,z):
     # Preserve the exact existing 11 cm stone skirt and its collision outline.
@@ -382,6 +341,8 @@ def plinth(pack,g,x,z):
                              shade=(0x818687,0xb7b8b1,0xb7b8b1,0x818687))
 
 def elevation(pack,g,x,z,i,name,kind,height,n):
+    import river_facades
+    if river_facades.elevation(pack,g,x,z,i,name,kind,height,n):return
     g=orient(g,sign=1.)
     c=list(g.exterior.coords)
     def span(a,b):return hypot(b[0]-a[0],b[1]-a[1])
@@ -409,10 +370,18 @@ def elevation(pack,g,x,z,i,name,kind,height,n):
                   (mat=='college' and width<6.65 and not front))
             south=(f.c>.55 and width>8)
             phase=key+e*7
-            if i in ARC_BLOCKS and f.c<-.76 and width>12. and not front:
-                count=curved_glazing(f,width,n,floor_h,phase)
+            if i in qinyuan_avenue.ROW:
+                s['bays']+=qinyuan_avenue.elevation(f,i,width,front,n,floor_h,phase,_LAMPS,textured)
+                continue
+            if qinyuan.walls(i,f,width,front):
+                count,units=qinyuan.curved(f,width,n,floor_h,phase,front,split_units,_LAMPS,appliance)
+                if i in qinyuan.PAIRED:qinyuan.dormer(f,width,height,front)
                 s['bays']+=count
                 s['curved']=s.get('curved',0)+count
+                s['ac']+=units
+                continue
+            if i in qinyuan.PAIRED and side:
+                qinyuan.gable(f,width,floor_h,n)
                 continue
             step=(3.61 if mat=='dorm' else 4.49 if mat=='college' else 3.97)
             step*=1+((key%9)-4)*.012

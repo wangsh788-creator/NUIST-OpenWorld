@@ -3,6 +3,9 @@
 // It is reached only by -NingTest -NingFilm. Each cut begins with a review setup,
 // then goes through the normal command integrator, HUD, camera and animation code.
 #include "NingliuMode.h"
+#include "CampusFrames.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "HAL/PlatformMisc.h"
 #include "UnrealClient.h"
@@ -10,6 +13,7 @@
 #include "HAL/FileManager.h"
 #include "BreakFilm.inl"
 #include "TrailerFilm.inl"
+#include "ArchitectureFilm.inl"
 
 namespace {
 struct FFilmSetup { const TCHAR* Scene; double End; bool Clean; };
@@ -59,6 +63,57 @@ constexpr FFilmSetup Cuts[]={
 }
 void ANingliuMode::FilmTest(){
     if(!bTest||!bFilm)return;
+#include "DriveFilm.inl"
+#include "ArrivalFilm.inl"
+    if(FParse::Param(FCommandLine::Get(),TEXT("NingArchitecture"))){ArchitectureFilm();return;}
+    if(FParse::Param(FCommandLine::Get(),TEXT("NingPostcards"))){
+        constexpr int length=3*FilmRate;
+        const int slot=FilmFrame/length;
+        if(slot>=TestShots.Num()){
+            if(++TestFrame==8){
+                UE_LOG(LogTemp,Display,TEXT("N219 POSTCARDS COMPLETE %d frames"),FilmFrame);
+                FPlatformMisc::RequestExit(false);
+            }
+            return;
+        }
+        const int idx=FCString::Atoi(*TestShots[slot])-1;
+        if(!nl::frames::valid(idx)){
+            UE_LOG(LogTemp,Error,TEXT("N219 invalid shot number %d"),idx+1);
+            FPlatformMisc::RequestExit(false);return;
+        }
+        const auto& v=nl::frames::views[idx];
+        if(!TestFrame){
+            SetTestShot(FString::Printf(TEXT("frame11%d"),idx+1));
+            bFilmHide=true;bMusic=false;Scene.Climate.SnapNext=true;
+            UE_LOG(LogTemp,Display,TEXT("N219 POSTCARD %d starts %d"),idx+1,FilmFrame);
+        }
+        const double u=double(FilmFrame%length)/(length-1);
+        const double t=.72*u+.28*nl::ease(u);
+        const auto forward=nl::front(v.yaw());
+        const double span=nl::clamp((v.target-v.from).len()*.19,1.7,10.8);
+        auto eye=v.from+forward*(span*t*.64)+forward.cw()*((t-.48)*span*.27);
+        auto aim=v.target;
+        double above=v.eye,look=v.height;
+        if(idx==1){
+            Scene.Climate.SnapNext=true;
+            Sim->skytime=1076.+55.*t;
+            above+=.9*t;
+        }else if(idx==2){
+            above-=t*2.7;look+=.8*t;
+        }else if(v.onStand){
+            eye=v.from-forward*(t*14.)+forward.cw()*(t*17.);
+            above+=9.2*t;look-=3.5*t;
+        }else if(idx==0){above+=.65*t;look-=5.*t;}
+        bBreakFraming=true;CaptureFov=v.lens-3.8*t;
+        BreakEye=FNLScene::World(eye,above);
+        BreakAim=FNLScene::World(aim,look);
+        DeltaFrame=1./FilmRate;
+        if(++TestFrame<(slot?10:44))return;
+        if(!bFilmProof||FilmFrame%15==0||FilmFrame%length==length-1)
+            FScreenshotRequest::RequestScreenshot(TestDir/FString::Printf(TEXT("frame_%05d.png"),FilmFrame),false,false);
+        if(++FilmFrame%length==0)TestFrame=0;
+        return;
+    }
     if(bBreakFilm){BreakFilm();return;}
     if(bTrailer){TrailerFilm();return;}
     if(TestIndex>=int(UE_ARRAY_COUNT(Cuts))){

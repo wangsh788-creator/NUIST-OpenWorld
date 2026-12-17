@@ -258,6 +258,10 @@ def facades(replace,drive):
         for g in rings(shape(i)):
             if not extent.intersects(g) or g.area<4:continue
             if i not in replace:g=streets.building(i,g)
+            # Keep the original planting mask so the shortened Qinyuan
+            # gables do not reseed all subsequent trees and lampposts.
+            planting=g
+            if i not in replace:g=site_layout.qinyuan_footprint(i,g)
             x,z=centre(g);name=t.get('name','')
             if abs(x+1116)<39 and abs(z-432)<61:continue
             inside=corebuf.contains(g.centroid);dorm=any(w in name for w in ['园','栋','幢']) or t['building']=='dormitory'
@@ -270,7 +274,7 @@ def facades(replace,drive):
                     '1424945039':34.95,'1424945040':22.35,'1316305740':22.35,
                     '478388467':23.35}.get(i,height)
             D['buildings'].append([name,round(height,2),outline(g),i,int(inside)])
-            blocks.append(g)
+            blocks.append(planting)
             if name and inside and not dorm:po(name,x,z,'building')
             if i in replace:continue
             col=rng.choice([0xf2efe4,0xdfe4e3,0xf8f3ed,0xf5ead8,0xd8d4c9,0xd8dce2] if inside else [0xced2d3,0xc7c7c2,0xd9d1c4,0xbdb3a3,0xe7ddd2])

@@ -1,4 +1,5 @@
 #include "CampusLife.h"
+#include "PeopleSweep.h"
 
 namespace nl {
 namespace {
@@ -420,6 +421,11 @@ bool CampusLife::occupied(const Run& run,const LifeActor& actor,const Pose& cand
     if(run.driving<0&&lifeTouch(candidate,body,run.player,lifeBody(LifeKind::Walker),margin+.12))return true;
     for(const Vehicle& car:run.cars){
         if(car.sunk||(candidate.p-car.pose.p).size2()>144.)continue;
+        if(people::target(actor.kind)){
+            const double clearance=actor.reaction.returning?.003:.082;
+            if(people::cast(car,car.pose,car.pose,actor.kind,candidate,candidate,margin+clearance).hit())return true;
+            continue;
+        }
         LifeBody other{};
         other.radius=car.halfWidth();other.extent=car.halfLength()-other.radius;other.height=car.height();
         if(lifeTouch(candidate,body,car.pose,other,margin+.082))return true;
@@ -684,7 +690,99 @@ void CampusLife::pauseActor(uint32_t id,double seconds){
         break;
     }
 }
+// Rejoin the nearest accessible part of this same route. Searching once
+// on landing avoids a snap back to the old sample, or a straight-line
+// shortcut through a corner. Recheck each step since a car can park here.
+void CampusLife::returnToPath(const Run& run,LifeActor& a,RouteState& s,double dt){
+    const auto& path=network_[s.path];
+    auto& hit=a.reaction;
+    const bool rider=a.kind==LifeKind::Rider;
+    auto routeAt=[&](double along,double side,Pose& p){
+        return placeOnRoute(s,along,side,a.pose.h,p)&&!occupied(run,a,p);
+    };
+    if(!hit.hasGoal){
+        s.nextLook-=dt;
+        if(s.nextLook>0.)return;
+        s.nextLook=.37;
+        // Test the shortest walks first. A busy corner can block many
+        // candidates. Bound the clear-line probes per frame and resume
+        // the search on a later frame instead of spiking on landing.
+        struct Option { double d2,along,side; };
+        std::array<Option,195> choices;
+        size_t count=0;
+        const double span=path.heights.empty()?(rider?2.1:1.65):.52;
+        for(int j=-32;j<=32;++j){
+            const double along=path.bound(s.s+j*.625);
+            const V offset=a.pose.p-path.sample(along);
+            const V axis=path.tangent(along).cw()*double(s.direction);
+            const double preferred=clamp(offset.dot(axis),-span,span);
+            for(double side:{preferred,s.side,0.}){
+                if(count&&choices[count-1].along==along&&std::abs(choices[count-1].side-side)<.01)continue;
+                choices[count++]={(offset-axis*side).size2(),along,side};
+            }
+        }
+        std::sort(choices.begin(),choices.begin()+count,[](const Option& left,const Option& right){
+            return left.d2<right.d2;
+        });
+        int budget=110;
+        while(hit.nextChoice<count&&budget>0){
+            const auto& option=choices[hit.nextChoice++];
+            Pose end;
+            budget-=3;
+            if(!routeAt(option.along,option.side,end))continue;
+            const int n=std::max(1,int(std::ceil(std::sqrt(option.d2)/.15)));
+            double h=a.pose.h;
+            bool open=true;
+            for(int i=1;i<=n;++i){
+                Pose probe=people::tween(a.pose,end,double(i)/n);
+                --budget;
+                if(!people::step(run,a,probe,h,0.,nullptr)){open=false;break;}
+                h=probe.h;
+            }
+            if(!open)continue;
+            s.s=option.along;s.side=s.sideGoal=option.side;
+            hit.hasGoal=true;hit.nextChoice=0;break;
+        }
+        if(!hit.hasGoal){
+            if(hit.nextChoice>=count){hit.nextChoice=0;s.blocked+=.37;}
+            else s.nextLook=.065;
+            return;
+        }
+    }
+    Pose goal;
+    if(!routeAt(s.s,s.side,goal)){hit.hasGoal=false;a.speed=0.;return;}
+    const V delta=goal.p-a.pose.p;
+    const double dist=delta.len(),step=std::min(dt*(rider?2.46:1.62),dist);
+    Pose next=a.pose;
+    next.p+=delta.unit()*step;
+    const double face=dist>.26&&!rider?delta.yaw():goal.ang;
+    next.ang=turn(next.ang+clamp(turn(face-next.ang),-3.5*dt,3.5*dt));
+    if(!people::step(run,a,next,a.pose.h,0.,nullptr)||occupied(run,a,next)){
+        hit.hasGoal=false;s.blocked+=dt;a.speed=0.;return;
+    }
+    a.pose=next;a.speed=step/std::max(dt,.000001);a.braking=false;
+    if(rider)a.spin=turn(a.spin+step/.245);
+    else a.gait=turn(a.gait+tau*step/1.594);
+    if(dist<=step+.0001&&std::abs(turn(goal.ang-next.ang))<.001){
+        hit.returning=false;hit.hasGoal=false;s.blocked=s.nextLook=s.speedGoal=0.;a.speed=0.;
+    }
+}
 void CampusLife::advance(const Run& run,LifeActor& a,RouteState& s,double dt){
+    auto& hit=a.reaction;
+    if(hit.active||hit.swept){
+        s.interaction=s.rest=s.yieldTime=s.reverseTime=s.nextLook=s.blocked=0.;
+        if(!hit.swept)people::advance(run,a,dt);
+        return;
+    }
+    if(hit.cooldown>0.){
+        bool clear=true;
+        if(run.driving>=0){
+            const auto& car=run.cars[run.driving];
+            clear=!people::cast(car,car.pose,car.pose,a.kind,a.pose,a.pose,.53).hit();
+        }
+        hit.cooldown=std::max(clear?0.:.12,hit.cooldown-dt);
+    }
+    if(hit.returning){returnToPath(run,a,s,dt);return;}
     if(s.interaction>0.){
         s.interaction=std::max(0.,s.interaction-dt);
         s.nextLook=s.speedGoal=a.speed=0.;return;
@@ -759,7 +857,12 @@ void CampusLife::advance(const Run& run,LifeActor& a,RouteState& s,double dt){
     const double offset=approach(s.side,s.sideGoal,lateralRate*dt);
     Pose dest;
     const auto canMove=[&](double along,double side){
-        return placeOnRoute(s,along,side,a.pose.h,dest)&&!occupied(run,a,dest);
+        if(!placeOnRoute(s,along,side,a.pose.h,dest)||occupied(run,a,dest))return false;
+        if(run.driving>=0&&people::target(a.kind)){
+            const auto& car=run.cars[run.driving];
+            if(!car.sunk&&people::cast(car,car.pose,car.pose,a.kind,a.pose,dest,.015).hit())return false;
+        }
+        return true;
     };
     bool movable=canMove(next,offset);
     double targetSide=offset,newS=next;
@@ -851,11 +954,17 @@ void CampusLife::tick(double dt,const Run& run){
     if(dt>0.){
         const int slices=std::max(1,static_cast<int>(std::ceil(dt*36.)));
         for(int j=0;j<slices;++j){
-            for(size_t i=0;i<actors.size();++i)advance(run,actors[i],state_[i],dt/slices);
+            for(size_t i=0;i<actors.size();++i){
+                auto& a=actors[i];
+                const V previous=a.pose.p;
+                advance(run,a,state_[i],dt/slices);
+                a.motion=a.reaction.active||a.reaction.swept?V{}:(a.pose.p-previous)*(double(slices)/dt);
+            }
         }
     }
     for(size_t i=actors.size();i>0;--i)
         if((actors[i-1].pose.p-eye).size2()>200.*200.)eraseAt(i-1);
+    for(auto& a:actors)a.reaction.swept=false;
     updateDetail(eye);
 }
 } // namespace nl

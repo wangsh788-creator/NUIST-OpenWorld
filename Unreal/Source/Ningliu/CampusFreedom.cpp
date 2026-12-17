@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "CampusFrames.h"
 
 void ANingliuMode::EnableFreedom(){
     if(Sim->traversal.active()||Sim->traversal.armed){
@@ -65,7 +66,7 @@ void ANingliuMode::FreeWarp(nl::Pose Target,int Vehicle,bool Air){
         Sim->metro.observe(City,Sim->player);
         Sim->metro.event=nl::MetroPass::None;
     }
-    Life->reset();bViewSet=false;ViewIdle=0.;ViewYaw=destination.ang;
+    Life->reset();Roadside.clear();bViewSet=false;ViewIdle=0.;ViewYaw=destination.ang;
     if(!wasAir)ViewPitch=Air?-.26:-.16;
     if(Page!=ENLPage::Play)Open(ENLPage::Play);
 }
@@ -102,7 +103,24 @@ void ANingliuMode::ToggleFlight(){
 }
 void ANingliuMode::FreeAction(int Code){
     if(!bSandbox)return;
-    if(Code==400){Open(ENLPage::Roam);ToastTime=0.;return;}
+    if(Code==400){bFramePicker=false;Open(ENLPage::Roam);ToastTime=0.;return;}
+    if(Code==460&&Page==ENLPage::Roam){
+        bFramePicker=!bFramePicker;Hover=-1;Clicks.Reset();return;
+    }
+    if(Page==ENLPage::Roam&&bFramePicker&&nl::frames::valid(Code-nl::frames::first)){
+        const auto& frame=nl::frames::views[Code-nl::frames::first];
+        const double eye=Person.Gender==1?1.535:1.65;
+        const double base=frame.elevated()?frame.eye-eye:City.ground(frame.from,frame.eye-1.65).h;
+        bFramePicker=false;
+        FreeWarp({frame.from,base,frame.yaw()},-1,frame.elevated());
+        ViewYaw=frame.yaw();ViewPitch=frame.pitch();ViewIdle=2.;
+        Sim->skytime=frame.minute;WeatherMode=frame.cloudy?2:1;
+        Weather=TargetWeather=frame.cloudy?.39:0.;
+        Scene.Climate.Movement.last=-1.;
+        bFirst=true;bPausedStory=false;PhotoFov=frame.lens;ToastTime=0.;
+        PhotoProblem.Reset();Open(ENLPage::Photo);BeginPortrait(false);
+        return;
+    }
     if(Code==401){ToggleFlight();return;}
     if(Code==402){bCarry=!bCarry;return;}
     if(Code==403){

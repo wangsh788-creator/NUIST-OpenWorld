@@ -4,6 +4,15 @@
 namespace nl {
 enum class LifeKind : int { Walker=0, Runner=1, Rider=2, Shuttle=3, Car=4 };
 
+// State belongs to a persistent actor, never to a pooled render slot. Route
+// progress pauses during the reaction, then resumes from a reachable point.
+struct LifeReaction {
+    V velocity{};
+    double up=0,base=0,age=0,landed=0,cooldown=0;
+    size_t nextChoice=0;
+    bool active=false,airborne=false,fall=false,returning=false,swept=false,hasGoal=false;
+};
+
 // A transient render snapshot. Match the renderer to each persistent id.
 // Positions in metres. Heading, gait cycle, steering, wheel roll and pitch in radians.
 struct LifeActor {
@@ -13,17 +22,21 @@ struct LifeActor {
     Pose pose;
     double speed=0,gait=0,steer=0,spin=0,pitch=0,roll=0;
     bool braking=false,detailed=false;
+    double stumble=0,tumble=0,lift=0,hitSide=0; // pose.h already includes lift
+    V motion{}; // Actual map velocity of the last accepted route step.
+    LifeReaction reaction{};
 };
 
-// The City owns map data and must outlive the simulation. An ambient population
-// never writes back into Run: the player retains full freedom of movement.
+// The City owns map data and must outlive the simulation. CampusLife follows
+// the player state read-only. Run resolves contacts before the route update.
 class CampusLife {
 public:
     explicit CampusLife(const City& city);
     void tick(double dt,const Run& run);
     void reset();
     void pauseActor(uint32_t id,double seconds);
-    // Read-only for consumers. Sort a copy when preparing render batches.
+    // Only Run's short borrowed span may advance a contact before tick().
+    // Sort a copy when preparing render batches.
     std::vector<LifeActor> actors;
 
 private:
@@ -74,6 +87,7 @@ private:
     bool occupied(const Run& run,const LifeActor& actor,const Pose& candidate,double margin=0)const;
     void plan(const Run& run,const LifeActor& actor,RouteState& state);
     void advance(const Run& run,LifeActor& actor,RouteState& state,double dt);
+    void returnToPath(const Run& run,LifeActor& actor,RouteState& state,double dt);
     void updateDetail(V eye);
 };
 } // namespace nl

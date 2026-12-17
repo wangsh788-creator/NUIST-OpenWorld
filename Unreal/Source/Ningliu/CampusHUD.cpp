@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "CampusFrames.h"
 #include "LibraryPages.h"
 #include "CampusFont.h"
 #include "Engine/Canvas.h"
@@ -264,12 +265,13 @@ void ANingliuHUD::DrawHUD(){
             M->MapCursor=tl+nl::V{M->Cursor.X/s-x,M->Cursor.Y/s-y}*(1./step);
             TArray<FVector2D> used;
             nl::V picked=M->MapCursor;
-            const FString Main=TEXT("|信息工程大学站|图书馆|东苑大门|东苑南门|气象楼|卸甲甸站|逸夫楼|滨江楼|明德楼|东中苑通道|西苑操场|东苑田径场|风云赛场|中苑主田径场|樱花大道|中苑老校门|老校门|体育馆南广场|中国气象谷|文畅隧道|文畅人行通道|尚贤楼|行政楼|行政楼车库|");
+            const FString Main=TEXT("|信息工程大学站|图书馆|东苑大门|东苑南门|气象楼|卸甲甸站|逸夫楼|滨江楼|明德楼|东中苑通道|西苑操场|西苑南门|东苑田径场|风云赛场|中苑主田径场|樱花大道|中苑老校门|老校门|体育馆南广场|中国气象谷|文畅隧道|文畅人行通道|尚贤楼|行政楼|行政楼车库|");
             for(int tier=0;tier<2;tier++)for(const auto& a:M->City.labels){
                 if(a.kind=="commons"&&size>920.)continue;
                 nl::V q=at(a.p);if(!inside(q,23.))continue;
                 FString name=UTF8_TO_TCHAR(a.name.c_str());
-                bool important=Main.Contains(TEXT("|")+name+TEXT("|"));
+                bool important=Main.Contains(TEXT("|")+name+TEXT("|"))||
+                    (size<=920.&&(name==TEXT("南气园")||name==TEXT("往昔园")||name==TEXT("滨江楼南广场")));
                 if((tier==0)!=important||(!important&&size>1670))continue;
                 bool nearCursor=(M->MapCursor-a.p).len()<size*.019;
                 double width=name.Len()*16.+22.;

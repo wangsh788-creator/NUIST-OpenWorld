@@ -89,6 +89,37 @@ class Streets:
         return g
 
 
+def qinyuan_footprint(i,g):
+    """Fit the five west residences to the paved widths, preserving their doors.
+
+    Both ends move in by the same distance along each long edge. This leaves
+    the southern midpoint and its approach normal exactly where the playable
+    interior was anchored. At 35 the north road runs slightly oblique to the
+    wing; retain the full southern facade but also trim the two north corners.
+    """
+    from math import dist
+    trim={'862959356':.92, '862959357':3.02, '862959358':2.17,
+          '862959359':1.92, '862959360':2.30}
+    if i not in trim:return g
+    points=list(g.exterior.coords)[:-1]
+    if len(points)!=4 or g.interiors:raise ValueError('Recheck the Qinyuan outline '+i)
+    order=sorted(range(4),key=lambda j:points[j][1])
+    north=sorted(order[:2],key=lambda j:points[j][0])
+    south=sorted(order[2:],key=lambda j:points[j][0])
+    def along(a,b,length):
+        fraction=length/dist(a,b)
+        return tuple(x+(y-x)*fraction for x,y in zip(a,b))
+    if i=='862959356':
+        for j,k,amount in zip(north,south,(.90,2.82)):
+            points[j]=along(points[j],points[k],amount)
+    for j,k in (north,south):
+        a,b=points[j],points[k]
+        points[j],points[k]=along(a,b,trim[i]),along(b,a,trim[i])
+    result=Polygon(points)
+    assert result.is_valid and result.area>.84*g.area and g.buffer(.001).covers(result)
+    return result
+
+
 def map_edge(ring):
     """Keep the cartography and the two precision fence outlines in sync."""
     import re

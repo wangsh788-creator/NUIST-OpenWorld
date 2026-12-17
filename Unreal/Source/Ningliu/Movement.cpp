@@ -1,4 +1,5 @@
 #include "CampusSim.h"
+#include "PeopleSweep.h"
 #include "TraversalMotion.h"
 namespace nl {
 #include "MetroAccess.inl"
@@ -162,7 +163,7 @@ void Run::tick(double dt,const Commands& input,double rain){
     int count=std::max(1,int(std::ceil(dt*travel*120)));
     double slice=dt/count;
     for(int s=0;s<count;s++){
-        if(driving>=0)drive(slice*travel,cmd,rain);
+        if(driving>=0)drive(slice*travel,cmd,rain,s*slice);
         else walk(slice,cmd);
         cmd.jump=false;
         skytime=std::fmod(skytime+clockRate*slice,1440.);
@@ -254,7 +255,7 @@ void Run::walk(double dt,const Commands& input){
         motion=mix(motion,d/std::max(.000001,dt),1.-std::exp(-15*dt));
     }
 }
-void Run::drive(double dt,const Commands& input,double rain){
+void Run::drive(double dt,const Commands& input,double rain,double elapsed){
     Vehicle& v=cars[driving];const bool bike=v.type==Type::Scooter,bus=v.type==Type::Shuttle;
     Pose before=v.pose;
     const bool wasAir=v.air;const double previousVert=v.vert;
@@ -357,11 +358,21 @@ void Run::drive(double dt,const Commands& input,double rain){
             }
         }
     }
-    if(stairBoundary||guardStop!=-1||(!unrestricted&&hitsCampus)||((v.pose.p-before.p).size2()>.23&&city->fenceBetween(before.p,v.pose.p,before.h))){
+    const bool denied=stairBoundary||guardStop!=-1||(!unrestricted&&hitsCampus)||
+        ((v.pose.p-before.p).size2()>.23&&city->fenceBetween(before.p,v.pose.p,before.h));
+    if(denied){
         v.pose=before;v.air=wasAir;v.vert=previousVert;
         v.vel={};v.speed=v.steerYaw=v.slide=v.roll=0.;v.braking=true;
-        busBoundary|=hitsCampus&&bus;bikeBoundary|=bike&&(hitsCampus||guardStop!=-1);return;
+        busBoundary|=hitsCampus&&bus;bikeBoundary|=bike&&(hitsCampus||guardStop!=-1);
     }
+    // Even a rejected step consumes game time. Resolve a zero-length sweep
+    // so an existing reaction can land while the gate keeps the bike still.
+    if((!input.people.empty()||!input.stationary.empty())&&
+       people::move(*this,v,before,input.people,dt/(input.walkRecovery?1.:travelScale),elapsed,input.stationary)){
+        forward=front(v.pose.ang);
+        floor=city->ground(v.pose.p,before.h,.48);
+    }
+    if(denied)return;
     v.sunk=floor.wet&&v.pose.h<-.79;
     enteredWater|=v.sunk&&!inWater;inWater=v.sunk;
     v.pitch=mix(v.pitch,v.air?clamp(v.vert*.045,-.47,.32):tilt,1.-std::exp(-dt*15.7));
@@ -422,4 +433,3 @@ void S8::tick(double dt,bool rider){
     }
 }
 } // namespace nl
-

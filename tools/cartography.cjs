@@ -112,6 +112,7 @@ async function render(d) {
     }));
   }
   for(const a of d.plaza)paint(poly(a),'#547578','#79a39f',1);
+  if(d.westLawn?.length)paint(poly(d.westLawn),'#366e51','#abbd94',1.15);
   for(const a of d.platform)paint(poly(a),'#779395','#a7bdb2',1.15);
   // Athletics grounds. Lane edges follow the curved pitch polygon, field lines
   // and court grids are laid out in each pitch's own rotated coordinate frame.

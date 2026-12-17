@@ -134,6 +134,9 @@ def make():
             school=campus.covers(p.representative_point()) or ident in custom
             building(p,h,school,ident in custom)
     if d.get("westStand"):building(Polygon(d["westStand"]),7.,True,True)
+    if d.get("wangxiShop"):building(Polygon(d["wangxiShop"]),5.2,True,True)
+    for _,footprint,_,_ in d.get('pairedHalls',[]):
+        building(Polygon(footprint),4.1,True,True)
     for k,pts in d['fields']:
         for p in parts(Polygon(pts).buffer(0)):sport(p,k)
     parks=unary_union([Polygon(g).buffer(0) for g,h in d.get('steps',[])])
@@ -142,6 +145,8 @@ def make():
         (-2387.4,381.2,118,89,-.122),(-2388,321.7,27,54,-.122),
         (-1119.4,125.65,26,56,.226),(-1169,458,21,27,.16),
         (-1364.5,405.8,44,13.8,-.129),(-1318.77,81.24,64,58,-.149)]]
+    plazas.extend(d.get('westPaving',[]))
+    plazas.extend(d.get('gardenPaving',[]))
     water=[]
     for points0 in d['water']:
         for p in parts(Polygon(points0).buffer(0)):
@@ -160,7 +165,8 @@ def make():
     woods=[[x,y,r,int(inside0)] for (x,y,r),inside0 in zip(d['trees'],contains_xy(canopy,[p[0] for p in d['trees']],[p[1] for p in d['trees']]))]
     result=dict(bounds=[X0,Z0,X1,Z1],campus=loops(campus),regions=zones,contours=contours,
         parking=lots,river=river,water=water,rail=rail,road=roads,houses=houses,school=buildings,
-        pitch=pitch,trees=woods,plaza=plazas,platform=loops(parks),tunnels=d['tunnels'],profiles=d.get('profiles',[]),
+        pitch=pitch,trees=woods,plaza=plazas,westLawn=d.get('westLawn',[]),
+        platform=loops(parks),tunnels=d['tunnels'],profiles=d.get('profiles',[]),
         columns=[c[:3] for c in d['circles'] if math.dist(c[:2],(-1119.4,125.65))<34],
         track=track,access=access,stations=stations)
     assert len(stations)==2 and len(roads)>400 and len(buildings)>80

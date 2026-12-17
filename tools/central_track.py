@@ -4,7 +4,8 @@ The southern part of the campus is +z. Local u points toward the dormitories,
 v follows the parallel service streets. Keep the old multi-court site separately.
 Dimensions, colours and the grandstand details are game-scale approximations.
 """
-from math import sin, cos, pi, hypot, atan2
+from math import sin, cos, pi
+import central_stand
 from shapely.geometry import Polygon, LineString
 from shapely.ops import unary_union
 from shapely import contains_xy, prepare
@@ -29,7 +30,7 @@ def oblong(u, v, width, depth):
 def bake():
     axis = LineString([xy(0, -HALF), xy(0, HALF)])
     track = axis.buffer(47, quad_segs=48)
-    deck = oblong(-52.73, 0., 7.86, 140.)
+    deck = oblong(central_stand.FRONT-central_stand.BACK/2, 0., central_stand.BACK, 140.)
     alley = oblong(51., 0., 6.8, 113.)
     entry = oblong(60, 23.5, 20.6, 9.)
     pace = oblong(-46.24, 0., 3.95, 127.6)
@@ -145,50 +146,7 @@ def bake():
         bar((-3.66,end,2.55),(3.66,end,2.55),.067,chalk)
         barrier(0,end+side*1.48,7.32,.27,2.48)
         barrier(0,end,7.4,.12,2.59,2.452)
-    # A walking aisle runs along the back of the long stand. The seat blocks
-    # leave regular 1.55 m wide clear stairs. The service road is farther west.
-    D.setdefault('steps',[])
-    for i in range(7):
-        u=-49.22-i*.911
-        h=.356+i*.303
-        box(u,0.,h*.5,.911,139.72,h,0xb4b8b9 if i%2 else 0xc9c7c1)
-        box(u+.447,0.,h-.031,.035,139.7,.058,0xe1dac9)
-        D['steps'].append([outline(oblong(u,0.,.915,139.71)),round(h+.012,4)])
-        for gap in range(-7,8):
-            box(u+.25,gap*9.8,h+.009,.06,1.48,.011,0xf7d78c)
-        for bank in range(-7,7):
-            centre=(bank+.5)*9.8
-            col=0x327094 if (bank%4 in (0,1)) else 0x508caa
-            if bank in (-1,0):col=0xffad4f
-            # Folded seat shells are a single shallow instep which can be
-            # walked across. Keep the aisle broad enough for easy ascent.
-            for seat in range(14):
-                v=centre+(seat-6.5)*.555
-                tint=0xdce6e2 if (seat//3+i+bank)%12==0 else col
-                box(u-.16,v,h+.075,.398,.493,.141,tint)
-                box(u-.36,v,h+.183,.038,.48,.177,tint)
-    box(-55.87,0.,1.124,1.45,139.72,2.245,0xcfcfcb)
-    D['steps'].append([outline(oblong(-55.87,0.,1.46,139.7)),2.257])
-    barrier(-56.5,0.,.23,139.72,3.35)
-    box(-56.5,0.,1.672,.23,139.72,3.34,0xacc2c9)
-    for s in (-1,1):
-        barrier(-52.69,s*69.83,7.77,.15,3.33)
-        box(-52.69,s*69.83,1.1,7.77,.15,2.19,0x9caab1)
-        bar((-56.4,s*69.83,3.29),(-48.73,s*69.83,1.39),.06,zinc)
-    # Central covered section, braces and an aisle under the roof edge.
-    roof=0x306083
-    for i in range(-3,4):
-        v=i*7.59
-        bar((-56.0,v,2.2),(-56.0,v,6.75),.154,zinc)
-        bar((-56.0,v,4.81),(-50.84,v,6.85),.081,zinc)
-        bar((-56.39,v,6.58),(-48.86,v,6.86),.115,dark)
-        circle(*xy(-56.,v),.155,6.8)
-    for i in range(10):
-        box(-56.29+i*.79,0,6.77+i*.033,.8,46.14,.163,roof if i%2 else 0x417c9f)
-    box(-48.82,0.,6.87,.19,46.2,.5,0xd8e5e1)
-    box(-48.54,0.,6.56,.24,14.42,1.69,0x1a3b52)
-    sign("中苑主田径场",*pos(-48.40,0.,6.56),14.32,1.627,YAW-pi/2,'campus','ZHONGYUAN  /  ATHLETICS')
-    barrier(-52.52,0.,8.,46.2,7.22,5.69)
+    central_stand.Stand(xy, YAW).build()
     # Warm-up and long-jump strip on the east side.
     rubber.floor(oblong(51.6,-.3,5.3,105.4),.085,0x528e83,6.1)
     for u in (50.89,52.32):

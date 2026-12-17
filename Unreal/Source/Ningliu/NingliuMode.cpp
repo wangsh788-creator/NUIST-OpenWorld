@@ -160,7 +160,7 @@ void ANingliuMode::Start(bool bSkip){
     if(!Damage.sites.empty())BreakView.Clear(*this);
     Damage.clear();Damage.allowFence=false;RepairIndex=0;bBreakFraming=false;CaptureFov=66.;Scene.StopBreakSounds();Scene.StopFieldSounds();
     Foot.reset();
-    Sim=MakeUnique<nl::Run>(City);Bikes.init(*Sim);Train=MakeUnique<nl::S8>(City);Life->reset();
+    Sim=MakeUnique<nl::Run>(City);Bikes.init(*Sim);Train=MakeUnique<nl::S8>(City);Life->reset();Roadside.clear();
     Bump.reset();Action.stop();Gesture={};Record={};Response.clear();Track={};Sports={};SportKeys={};Court.stop();bCourtTap=bCourtHeld=false;Flight={};bCarry=true;School={};bElevator=bTightCamera=false;GuidedRoom=-1;
     OnRoute=0;StationPath=-1;PassedGate=0;QuestStep=0;PhotoCount=0;
     IssuePhoto.Reset();PrintPhoto=nullptr;

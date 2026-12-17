@@ -199,6 +199,7 @@ struct Vehicle {
     double radius()const{return type==Type::Scooter?.245:type==Type::Shuttle?.341:.333;}
     bool overlaps(V& p,double h,double r)const;
 };
+struct LifeActor;
 struct Commands {
     double throttle=0,steer=0,view=0;
     bool sprint=false,brake=false,jump=false;
@@ -206,6 +207,7 @@ struct Commands {
     bool walkRecovery=false; // Unpowered return or a one-checkpoint walk-through.
     bool allowTraversal=false,jumpHeld=false;
     const Vehicle* traversalBus=nullptr; // Borrowed for this tick only.
+    std::span<LifeActor> people{},stationary{}; // Borrowed until tick returns, before the next population refresh.
 };
 // An electronic game pass. Validation arms just one lane, while the journey
 // is actually registered at the crossing, never just on a button press.
@@ -313,7 +315,7 @@ struct Run {
     void restoreVehicle();
     bool normalizeShuttles();
     void tick(double dt,const Commands& input,double rain=0);
-    void drive(double dt,const Commands& input,double rain);
+    void drive(double dt,const Commands& input,double rain,double elapsed=0.);
     void walk(double dt,const Commands& input);
 };
 struct S8 {
@@ -334,4 +336,3 @@ struct S8 {
     int pathIndex()const{return target*2+(direction<0?1:0);}
 };
 } // namespace nl
-

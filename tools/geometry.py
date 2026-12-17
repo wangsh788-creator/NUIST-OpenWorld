@@ -116,6 +116,27 @@ class Batch:
                     if w<.02:continue
                     off=(int(a[0]*101.7)%12)/4 if randomize else 0
                     self.quad(pair(a,bottom),pair(a,top),pair(b,top),pair(b,bottom),col,(off,0,off,rows,n+off,rows,n+off,0),shade=shade)
+def _share_vertices(batch):
+    """Keep the first occurrence of each 36-byte vertex and preserve face order."""
+    fields=[np.frombuffer(a,'<u4').reshape(-1,width) for a,width in
+            zip((batch.p,batch.n,batch.u,batch.c),(3,3,2,1))]
+    keys=np.column_stack(fields).view('V36').ravel()
+    _,first,inverse=np.unique(keys,return_index=True,return_inverse=True)
+    if len(first)==len(keys):
+        return batch
+    order=np.argsort(first)
+    ids=np.empty(len(order),dtype='<u4')
+    ids[order]=np.arange(len(order),dtype='<u4')
+    kept=first[order]
+    result=Batch()
+    for dst,src in zip((result.p,result.n,result.u),fields):
+        dst.frombytes(src[kept].tobytes())
+    result.c.extend(fields[3][kept].tobytes())
+    old=np.frombuffer(batch.i,dtype='<u4')
+    result.i.frombytes(ids[inverse.ravel()[old]].tobytes())
+    return result
+
+
 class MapPack:
     def __init__(self):
         self.batches=defaultdict(Batch);self.meta={};self.pivots={};self.instances=defaultdict(list);self.defs=set()
@@ -153,12 +174,17 @@ class MapPack:
             b.p.frombytes(v.tobytes());b.n.frombytes(n.tobytes())
             b.i.frombytes((np.asarray(p['i'],dtype=np.uint32)+np.uint32(k)).tobytes())
             b.c.extend(bytes(rgb(p.get('color','#ffffff')))*len(v));b.u.frombytes(bytes(8*len(v)))
-    def save(self,path):
+    def save(self,path,*,share_static_vertices=False):
         specs=[];payload=[];off=0;count=0
         for (group,mat,tile,paint,lod),b in self.batches.items():
             if not b.i:continue
             n=len(b.p)//3;count+=len(b.i)//3
             assert len(b.c)==4*n and len(b.u)==2*n and len(b.n)==len(b.p) and max(b.i)<n
+            # Dynamic windows address complete quads by vertex ID. Only share
+            # exact matches in static, indexed world batches, never across tiles.
+            if share_static_vertices and group=='world' and mat in ('solid','metal','glow'):
+                b=_share_vertices(b)
+                n=len(b.p)//3
             pos=np.frombuffer(b.p,dtype=np.float32).reshape(-1,3)
             assert np.isfinite(pos).all() and np.isfinite(np.frombuffer(b.n,dtype=np.float32)).all()
             bounds=[round(float(x),2) for x in (*pos.min(axis=0),*pos.max(axis=0))]

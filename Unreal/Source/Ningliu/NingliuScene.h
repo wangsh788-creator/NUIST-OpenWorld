@@ -99,7 +99,7 @@ struct FNLScene {
     UMaterialInstanceDynamic* SkyMat=nullptr;
     UMaterialInstanceDynamic* HazeMat=nullptr;
     UMaterialInstanceDynamic* Glow=nullptr;
-    TArray<APointLight*> NearLights,HallLights;
+    TArray<APointLight*> NearLights,HallLights,DormLights;
     TArray<float> HallFlux;
     TArray<ASpotLight*> Headlamps;
     TArray<FVector> LampPoints;

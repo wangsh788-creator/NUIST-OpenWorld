@@ -366,8 +366,15 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(School.active()&&press(EKeys::R)){LeaveSchool();return;}
             if(confirm&&Hover>=0)Act(Hover);
         }else if(Page==ENLPage::Roam){
-            if(back||confirm)Open(ENLPage::Play);
+            if(press(EKeys::P)||(back&&bFramePicker))FreeAction(460);
+            else if(back||confirm)Open(ENLPage::Play);
             else if(press(EKeys::F5))Sandbox();
+            else if(bFramePicker){
+                const FKey keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,
+                                  EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,
+                                  EKeys::Zero,EKeys::Hyphen,EKeys::Equals};
+                for(int j=0;j<int(UE_ARRAY_COUNT(keys));++j)if(press(keys[j])){FreeAction(461+j);return;}
+            }
             else if(press(EKeys::K))BikeAction(40);
             else if(press(EKeys::M))Open(ENLPage::Map);
             else if(press(EKeys::Z))ToggleFlight();
