@@ -41,28 +41,59 @@
 class SEditableTextBox;
 class SWidget;
 class ANingliuMode;
-struct FNLHotspot { FVector2D Pos,Size;int Value=0; };
-enum class ENLPage : uint8 { Home,Profile,Play,Map,Phone,Pause,Photo,Album,Help,Bikes,Scan,Inspection,TransitCard,Roam,Directory,Journal,Lesson,Bag,Repairs,Postures,Contacts,Observation,Story };
+
+struct FNLHotspot {
+    FVector2D Pos, Size;
+    int Value = 0;
+};
+enum class ENLPage : uint8 {
+    Home,
+    Profile,
+    Play,
+    Map,
+    Phone,
+    Pause,
+    Photo,
+    Album,
+    Help,
+    Bikes,
+    Scan,
+    Inspection,
+    TransitCard,
+    Roam,
+    Directory,
+    Journal,
+    Lesson,
+    Bag,
+    Repairs,
+    Postures,
+    Contacts,
+    Observation,
+    Story
+};
+
 struct FNLStudent {
-    FString Name=TEXT("林小满");
-    int Gender=0,Jacket=0,Hair=0,Pants=0,Bag=0,College=0;
-    bool Glasses=false;
+    FString Name = TEXT("林小满");
+    int Gender = 0, Jacket = 0, Hair = 0, Pants = 0, Bag = 0, College = 0;
+    bool Glasses = false;
 };
+
 struct FNLResident {
-    FNLRig Body,Mount;
-    int32 Stamp=0;
-    bool bVisible=false;
+    FNLRig Body, Mount;
+    int32 Stamp = 0;
+    bool bVisible = false;
 };
+
 struct FNLGoal {
     nl::V Location;
     FString Label;
-    double Height=0;
-    bool IsSet=false;
-    int ParkingPost=-1;
+    double Height = 0;
+    bool IsSet = false;
+    int ParkingPost = -1;
 };
+
 UCLASS()
-class NINGLIU_API ANingliuMode : public AGameModeBase
-{
+class NINGLIU_API ANingliuMode : public AGameModeBase {
     GENERATED_BODY()
 public:
     ANingliuMode();
@@ -70,46 +101,48 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     FNLScene Scene;
-    bool bPortrait=false;
+    bool bPortrait = false;
     nl::CompanionFrame PortraitFriends;
     FString PortraitHint;
-    bool CanFrameFriends()const;
-    bool bQuietPhoto=false;
-    bool CanPhotoStreet()const;
+    bool CanFrameFriends() const;
+    bool bQuietPhoto = false;
+    bool CanPhotoStreet() const;
     void TogglePhotoStreet();
     void SelectCompany(int Pick);
-    double PortraitYaw=0.,PortraitPitch=-.11;
-    bool CanPortrait()const;
-    bool Portrait()const{return Page==ENLPage::Photo&&bPortrait&&CanPortrait();}
+    double PortraitYaw = 0.0, PortraitPitch = -0.11;
+    bool CanPortrait() const;
+
+    bool Portrait() const { return Page == ENLPage::Photo && bPortrait && CanPortrait(); }
+
     void BeginPortrait(bool Enabled);
-    bool ObscuresLens(nl::Pose Walker)const;
+    bool ObscuresLens(nl::Pose Walker) const;
     FNLCarry Carry;
     nl::CampusBag Bag;
     nl::BagSession BagUI;
     nl::PostureMenu PoseMenu;
-    nl::PostureAccess PostureStatus(int Mode)const;
+    nl::PostureAccess PostureStatus(int Mode) const;
     bool LeavePosture();
     void PostureAction(int Code);
     nl::CampusContacts Contacts;
     nl::ContactSession ContactUI;
-    double ContactFarewell[3]={};
-    nl::ContactContext ContactContext()const;
-    nl::ContactSpot ContactHere()const;
-    nl::ContactSpot ContactActor(int Id,bool Group)const;
-    bool SideGuideAllowed()const;
+    double ContactFarewell[3] = {};
+    nl::ContactContext ContactContext() const;
+    nl::ContactSpot ContactHere() const;
+    nl::ContactSpot ContactActor(int Id, bool Group) const;
+    bool SideGuideAllowed() const;
     void ResetContactUI();
     void ContactAction(int Code);
     void ContactMeet();
     void ContactRoute();
     nl::WeatherNotebook FieldBook;
     nl::ObservationSession FieldUI;
-    nl::ObservationContext ObservationContext()const;
+    nl::ObservationContext ObservationContext() const;
     void ObserveAction(int Code);
     void FieldRoute();
     void FieldTrackContact(int Code);
     void ContactSave();
-    void ContactEventNotice(int Who,nl::ContactEvent Event);
-    bool BagVisibleAllowed()const;
+    void ContactEventNotice(int Who, nl::ContactEvent Event);
+    bool BagVisibleAllowed() const;
     nl::CampusBus Line;
     nl::BusRecovery BusRelief;
     nl::busui::State BusUI;
@@ -121,28 +154,31 @@ public:
     nl::City City;
     nl::DamageField Damage;
     FNLBreakView BreakView;
-    int RepairIndex=0;
-    int RepairVehicle()const;
+    int RepairIndex = 0;
+    int RepairVehicle() const;
     void RepairAction(int Code);
-    int RepairType(int Index)const;
-    FString RepairPlace(int Index)const;
+    int RepairType(int Index) const;
+    FString RepairPlace(int Index) const;
     void DamageStep(double dt);
-    bool MayRepair()const;
+    bool MayRepair() const;
     void RepairSite();
-    bool DriveImpact(const FString& Which,int* frames=nullptr);
+    bool DriveImpact(const FString& Which, int* frames = nullptr);
     void BreakShot(const FString& Which);
-    bool bBreakFraming=false;
-    FVector BreakEye{},BreakAim{};
-    double CaptureFov=66.;
+    bool bBreakFraming = false;
+    FVector BreakEye{}, BreakAim{};
+    double CaptureFov = 66.0;
     TUniquePtr<nl::Run> Sim;
     TUniquePtr<nl::S8> Train;
     TUniquePtr<nl::CampusLife> Life;
     std::vector<nl::LifeActor> Roadside;
-    const nl::LifeActor* Displaced(int index)const{
-        if(index<0||index>=int(Roadside.size()))return nullptr;
-        const auto& a=Roadside[index];
-        return a.reaction.active||a.reaction.returning?&a:nullptr;
+
+    const nl::LifeActor* Displaced(int index) const {
+        if (index < 0 || index >= int(Roadside.size()))
+            return nullptr;
+        const auto& a = Roadside[index];
+        return a.reaction.active || a.reaction.returning ? &a : nullptr;
     }
+
     TUniquePtr<nl::Pathfinder> Navigator;
     nl::BikeFleet Bikes;
     nl::FreeTravel Flight;
@@ -156,75 +192,78 @@ public:
     void AdvanceResponse(double Dt);
     FNLMeetingScene Meeting;
     nl::CourtPlay Court;
-    UProceduralMeshComponent* CourtBall=nullptr;
-    UProceduralMeshComponent* CourtDisplay=nullptr;
+    UProceduralMeshComponent* CourtBall = nullptr;
+    UProceduralMeshComponent* CourtDisplay = nullptr;
     nl::score::State DisplayedScore;
-    bool bCourtHeld=false,bCourtTap=false;
+    bool bCourtHeld = false, bCourtTap = false;
     void ToggleCourt();
-    void CourtTick(double Dt,nl::Commands& cmd);
+    void CourtTick(double Dt, nl::Commands& cmd);
     void DrawCourt();
     bool CourtCamera(double Dt);
     FNLRig Partner;
-    void Practice(bool Restart=false);
-    void MeetInput(bool Advance,double Dt);
+    void Practice(bool Restart = false);
+    void MeetInput(bool Advance, double Dt);
     void AfterContact(double Dt);
-    bool ActionsAllowed()const;
-    void SampleContact(FNLRig& Rig,nl::Role Kind,uint32 Id,nl::Pose At);
-    void ActionPose(FNLRig& Rig,nl::Pose At,bool bOpponent=false);
+    bool ActionsAllowed() const;
+    void SampleContact(FNLRig& Rig, nl::Role Kind, uint32 Id, nl::Pose At);
+    void ActionPose(FNLRig& Rig, nl::Pose At, bool bOpponent = false);
     void CastPartner();
-    FString RoleName(nl::Role Kind)const;
+    FString RoleName(nl::Role Kind) const;
     FNLSchoolScene Lessons;
-    bool bElevator=false,bTightCamera=false;
-    int GuidedRoom=-1;
-    double SchoolSeatTime=0.;
-    int SchoolDoor()const;
+    bool bElevator = false, bTightCamera = false;
+    int GuidedRoom = -1;
+    double SchoolSeatTime = 0.0;
+    int SchoolDoor() const;
     void EnterSchool(int Site);
-    void LeaveSchool(bool ToStreet=true);
+    void LeaveSchool(bool ToStreet = true);
     void SchoolAction(int Code);
     void SchoolCamera(double Dt);
-    void SchoolUpdate(double Dt,nl::Commands Cmd);
-    FString SchoolName(int Id=-1)const;
-    FString RoomLabel(int Id,bool Short=false)const;
-    FString SchoolHint()const;
-    bool bCarry=true,bFramePicker=false;
-    int32 FramePage=0;
+    void SchoolUpdate(double Dt, nl::Commands Cmd);
+    FString SchoolName(int Id = -1) const;
+    FString RoomLabel(int Id, bool Short = false) const;
+    FString SchoolHint() const;
+    bool bCarry = true, bFramePicker = false;
+    int32 FramePage = 0;
     void EnableFreedom();
-    void FreeWarp(nl::Pose Target,int Vehicle,bool Air=false);
+    void FreeWarp(nl::Pose Target, int Vehicle, bool Air = false);
     void ToggleFlight();
     void ResetChallenge();
     void FreeAction(int Code);
     std::vector<nl::V> Route;
-    nl::V RouteStart{},RouteGoal{};
-    double RouteLength=0,RouteTime=-100,RouteHeight=0,RouteStartH=0;
-    double ScanEnd=0,PhotoRequestTime=0,AutoProgress=0,AutoLastD=1.e9;
-    int RouteMode=-1,BikeSelect=0,ScanId=-1,TrackedBike=-1,AutoLastIndex=-1;
-    bool bAutoExit=false;
-    FNLRig People[2],Roommates[3],Preview[2];
-    TArray<FNLRig> Cars,TrainCars;
-    TMap<FString,TArray<FNLResident>> Pools;
-    ENLPage Page=ENLPage::Home,Previous=ENLPage::Play;
+    nl::V RouteStart{}, RouteGoal{};
+    double RouteLength = 0, RouteTime = -100, RouteHeight = 0, RouteStartH = 0;
+    double ScanEnd = 0, PhotoRequestTime = 0, AutoProgress = 0, AutoLastD = 1.0e9;
+    int RouteMode = -1, BikeSelect = 0, ScanId = -1, TrackedBike = -1, AutoLastIndex = -1;
+    bool bAutoExit = false;
+    FNLRig People[2], Roommates[3], Preview[2];
+    TArray<FNLRig> Cars, TrainCars;
+    TMap<FString, TArray<FNLResident>> Pools;
+    ENLPage Page = ENLPage::Home, Previous = ENLPage::Play;
     FNLStudent Person;
-    FString Status,Toast,QuestLine,PhotoFile,Scenario,TestDir;
-    FNLGoal Goal,Pin,AfterParking;
+    FString Status, Toast, QuestLine, PhotoFile, Scenario, TestDir;
+    FNLGoal Goal, Pin, AfterParking;
     nl::ParkRide Transfer;
     nl::story::Issue Edition;
-    int Tray=-1,StoryPanel=0,StoryCursor=0,HistoryPage=0;
-    bool bStoryMistake=false;
-    bool StoryLive()const{return bGameStarted&&!bSandbox&&QuestStep>=3;}
-    bool InFinale()const{return Page==ENLPage::Story&&StoryPanel==3;}
-    int StorySite()const;
-    FNLGoal StoryGoal()const;
-    FString StoryTask()const;
-    FString StoryLabel()const;
-    FString StoryChoice(int Index)const;
-    int StoryOptions()const;
+    int Tray = -1, StoryPanel = 0, StoryCursor = 0, HistoryPage = 0;
+    bool bStoryMistake = false;
+
+    bool StoryLive() const { return bGameStarted && !bSandbox && QuestStep >= 3; }
+
+    bool InFinale() const { return Page == ENLPage::Story && StoryPanel == 3; }
+
+    int StorySite() const;
+    FNLGoal StoryGoal() const;
+    FString StoryTask() const;
+    FString StoryLabel() const;
+    FString StoryChoice(int Index) const;
+    int StoryOptions() const;
     void StoryAction(int Code);
-    void StoryDone(bool announce=true);
+    void StoryDone(bool announce = true);
     bool StoryGather();
     void StoryTick();
-    void StoryPrompt(int Choice=0);
+    void StoryPrompt(int Choice = 0);
     void PlayFinale(bool replay);
-    FString SocialHint()const;
+    FString SocialHint() const;
     void SocialAction(int Code);
     nl::CampusJournal Journal;
     nl::TrackTrial Track;
@@ -236,96 +275,112 @@ public:
     void FieldAfter(double Dt);
     nl::CampusLessons WeatherLessons;
     nl::LessonSession WeatherClass;
-    int32 ChartPoint=3;
-    int32 BeamAngle=30; // Transient. Experimenting never changes a submitted answer.
+    int32 ChartPoint = 3;
+    int32 BeamAngle = 30; // Transient. Experimenting never changes a submitted answer.
     void LessonAction(int Code);
-    int JournalIndex=0,JournalAlert=-1,LookPercent=100;
-    double JournalUntil=0.;
-    bool JournalLive()const{return bGameStarted&&!bSandbox;}
+    int JournalIndex = 0, JournalAlert = -1, LookPercent = 100;
+    double JournalUntil = 0.0;
+
+    bool JournalLive() const { return bGameStarted && !bSandbox; }
+
     void RecordVisit(nl::Footprint Entry);
     void JournalStep();
-    int JournalImage()const;
-    bool bJournalAlbum=false,bJournalPhone=false;
+    int JournalImage() const;
+    bool bJournalAlbum = false, bJournalPhone = false;
     void JournalAction(int Code);
     void ReadLookSetting();
     void AdjustLook(int Delta);
-    void TurnView(double Dx,double Dy,double Dt);
+    void TurnView(double Dx, double Dy, double Dt);
     bool RailFlyby() const;
     double CabinPan() const;
     void NextRailCamera();
-    bool bFoundBike=false,bReturnLater=false;
-    bool TrackingRecovery()const{return Bikes.onQuest()&&!bReturnLater;}
-    bool CanPauseRecovery()const{
-        return !bSandbox&&Sim&&Bikes.onQuest()&&Sim->driving!=nl::BikeFleet::own&&
-            Sim->escort<0&&!Bikes.toss.active()&&!Record.inside();
+    bool bFoundBike = false, bReturnLater = false;
+
+    bool TrackingRecovery() const { return Bikes.onQuest() && !bReturnLater; }
+
+    bool CanPauseRecovery() const {
+        return !bSandbox && Sim && Bikes.onQuest() && Sim->driving != nl::BikeFleet::own && Sim->escort < 0 &&
+               !Bikes.toss.active() && !Record.inside();
     }
-    int SharedChoice()const{return Bikes.nearest(*Sim,-1,TrackedBike);}
+
+    int SharedChoice() const { return Bikes.nearest(*Sim, -1, TrackedBike); }
+
     void ClearPin();
     void ResumeWalk();
     void TrackRecovery(bool Active);
-    bool AtStop()const;
-    bool HasTransfer()const{return Transfer.post>=0&&Goal.IsSet&&Goal.ParkingPost==Transfer.post;}
-    double Seconds=0,PhaseSeconds=0,ToastTime=0,LastSave=0,WorldTime=0;
-    double ViewYaw=0,ViewPitch=-.173,Zoom=1,ViewIdle=0,PhotoFov=62,KeyDelay=0;
-    double Weather=0,TargetWeather=0,AnnouncementTime=0,MapSize=1775;
+    bool AtStop() const;
+
+    bool HasTransfer() const { return Transfer.post >= 0 && Goal.IsSet && Goal.ParkingPost == Transfer.post; }
+
+    double Seconds = 0, PhaseSeconds = 0, ToastTime = 0, LastSave = 0, WorldTime = 0;
+    double ViewYaw = 0, ViewPitch = -0.173, Zoom = 1, ViewIdle = 0, PhotoFov = 62, KeyDelay = 0;
+    double Weather = 0, TargetWeather = 0, AnnouncementTime = 0, MapSize = 1775;
     nl::StepClock Foot;
-    bool bAudioCheck=false;
+    bool bAudioCheck = false;
     void AudioProbe();
-    double DeltaFrame=.016,Passed=0,SoundVolume=.73,HintTime=0,RailStartWorld=0;
-    double RailPan=0,RailPitch=.04,CameraPulse=0,Probe=0;
-    bool bRailManual=false;
-    nl::V MapCenter{-1920,414},MapCursor{},CameraAt{};
-    int Quality=2,PageChoice=0,Section=0,OnRoute=0,StationPath=-1,QuestStep=0,PassedGate=0;
-    int AlbumIndex=0,WeatherMode=0,CameraStyle=0,PhotoCount=0,LastHour=16;
-    int32 SampleCount=0,TestIndex=0,TestFrame=0,GoalPart=0,RenderStamp=0;
-    bool bRide=true,bSandbox=false,bFirst=false,bReady=false,bTest=false,bHasSave=false,bInputName=false,bLights=false;
-    bool bHUD=true,bFast=false,bViewSet=false,bManualLook=false,bLastLeft=false,bGameStarted=false,bPausedStory=false;
-    bool bPreview=false,bIntroAnnounced=false,bPhotoDelay=false,bEntering=false,bMusic=true,bGuide=true;
-    FVector SmoothEye=FVector::ZeroVector,FocusVisual=FVector::ZeroVector;
-    int32 ChaseVehicle=-1;
+    double DeltaFrame = 0.016, Passed = 0, SoundVolume = 0.73, HintTime = 0, RailStartWorld = 0;
+    double RailPan = 0, RailPitch = 0.04, CameraPulse = 0, Probe = 0;
+    bool bRailManual = false;
+    nl::V MapCenter{-1920, 414}, MapCursor{}, CameraAt{};
+    int Quality = 2, PageChoice = 0, Section = 0, OnRoute = 0, StationPath = -1, QuestStep = 0, PassedGate = 0;
+    int AlbumIndex = 0, WeatherMode = 0, CameraStyle = 0, PhotoCount = 0, LastHour = 16;
+    int32 SampleCount = 0, TestIndex = 0, TestFrame = 0, GoalPart = 0, RenderStamp = 0;
+    bool bRide = true, bSandbox = false, bFirst = false, bReady = false, bTest = false, bHasSave = false,
+         bInputName = false, bLights = false;
+    bool bHUD = true, bFast = false, bViewSet = false, bManualLook = false, bLastLeft = false,
+         bGameStarted = false, bPausedStory = false;
+    bool bPreview = false, bIntroAnnounced = false, bPhotoDelay = false, bEntering = false, bMusic = true,
+         bGuide = true;
+    FVector SmoothEye = FVector::ZeroVector, FocusVisual = FVector::ZeroVector;
+    int32 ChaseVehicle = -1;
     nl::V ChaseFocus{};
-    FVector2D Cursor{-1,-1},LastCursor{-1,-1};
+    FVector2D Cursor{-1, -1}, LastCursor{-1, -1};
     TArray<FNLHotspot> Clicks;
-    TArray<FString> TestShots,AlbumFiles;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> PersonalPhoto;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> AerialPhoto;
-    static constexpr int AerialCount=49;
-    int AlbumTotal()const{return AlbumFiles.Num()+AerialCount;}
-    FString PhotoDirectory()const;
+    TArray<FString> TestShots, AlbumFiles;
+    UPROPERTY(Transient)
+    TObjectPtr<class UTexture2D> PersonalPhoto;
+    UPROPERTY(Transient)
+    TObjectPtr<class UTexture2D> AerialPhoto;
+    static constexpr int AerialCount = 49;
+
+    int AlbumTotal() const { return AlbumFiles.Num() + AerialCount; }
+
+    FString PhotoDirectory() const;
     void SelectPhoto(int Which);
     void RefreshAlbum();
     FString IssuePhoto;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> PrintPhoto;
+    UPROPERTY(Transient)
+    TObjectPtr<class UTexture2D> PrintPhoto;
     void PrepareIssuePhoto();
-    int32 Hover=-1;
+    int32 Hover = -1;
     TSharedPtr<SEditableTextBox> TextEntry;
     TSharedPtr<SWidget> NameOverlay;
-    FString StoryBackup,VerificationSlots,ConfirmMessage;
-    bool bConfirmJourney=false;
-    FString SaveDirectory()const;
-    bool HasSavedJourney()const;
+    FString StoryBackup, VerificationSlots, ConfirmMessage;
+    bool bConfirmJourney = false;
+    FString SaveDirectory() const;
+    bool HasSavedJourney() const;
     void BeginJourney(bool bReplace);
     FString SaveText() const;
-    bool LoadText(const FString& Text,bool bValidateOnly=false);
-    bool Save(bool bFeedback=false);
+    bool LoadText(const FString& Text, bool bValidateOnly = false);
+    bool Save(bool bFeedback = false);
     bool Resume();
     void Sandbox();
-    void Profile(int row,int delta=1);
+    void Profile(int row, int delta = 1);
     void ApplyLook();
     void Start(bool bSkip);
     void Open(ENLPage NewPage);
     nl::handbook::Bookmark<ENLPage> Handbook;
-    nl::handbook::Focus ManualFocus()const;
+    nl::handbook::Focus ManualFocus() const;
     void ManualAction(int Code);
     void MenuPointer();
-    void Note(FString Text,double Duration=3.);
+    void Note(FString Text, double Duration = 3.0);
     void Interact();
     bool TapFare();
     bool NeedsExit();
     void UpdateAccess();
     void ResetOnFoot();
-    int GuardHere()const;
-    bool CanMarkBay(int Post)const;
+    int GuardHere() const;
+    bool CanMarkBay(int Post) const;
     void ParkByGate();
     void Inspect(bool Confirm);
     void RushGate();
@@ -333,31 +388,41 @@ public:
     void FenceRoute();
     void LiftBike(bool Release);
     void GateChallenge();
-    FString GateName(int Index)const;
-    FString TripStation(int Id)const;
-    void Board(int Target,int Dir);
-    void SendTo(nl::V P,double Heading,double H=.065);
+    FString GateName(int Index) const;
+    FString TripStation(int Id) const;
+    void Board(int Target, int Dir);
+    void SendTo(nl::V P, double Heading, double H = 0.065);
     void Teleport(int Id);
     void NewCar(int Type);
-    enum class EPhotoFinish : uint8 { Poll,Cancel,SkipImage };
-    FString PhotoProblem,PhotoPending;
-    bool ViewingIssue()const{return Page==ENLPage::Story&&StoryPanel==2&&Edition.done()&&StoryLive();}
-    bool CanSkipPhoto()const{
-        return Page==ENLPage::Photo&&!bPhotoDelay&&!PhotoProblem.IsEmpty()&&bPausedStory&&QuestStep<3&&CanMeetFriends();
+    enum class EPhotoFinish : uint8 {
+        Poll,
+        Cancel,
+        SkipImage
+    };
+    FString PhotoProblem, PhotoPending;
+
+    bool ViewingIssue() const {
+        return Page == ENLPage::Story && StoryPanel == 2 && Edition.done() && StoryLive();
     }
+
+    bool CanSkipPhoto() const {
+        return Page == ENLPage::Photo && !bPhotoDelay && !PhotoProblem.IsEmpty() && bPausedStory &&
+               QuestStep < 3 && CanMeetFriends();
+    }
+
     void Capture();
-    void FinishPhoto(EPhotoFinish How=EPhotoFinish::Poll);
+    void FinishPhoto(EPhotoFinish How = EPhotoFinish::Poll);
     void BikeAction(int Id);
     void BikeResult(const char* Result);
     void BikeNotice();
     void ParkDriving();
     void RouteUpdate();
-    void ExitAssist(double Dt,nl::Commands& Commands);
+    void ExitAssist(double Dt, nl::Commands& Commands);
     void MarkBike(int Id);
-    void AdvanceGameplay(double Dt,nl::Commands Cmd);
+    void AdvanceGameplay(double Dt, nl::Commands Cmd);
     void ValidateGameplay();
-    void Act(int Code,bool FineLook=false);
-    void ReadInput(double Dt,nl::Commands& Commands);
+    void Act(int Code, bool FineLook = false);
+    void ReadInput(double Dt, nl::Commands& Commands);
     void UpdateMission();
     void UpdateVisuals(double Dt);
     void Ambient(double Dt);
@@ -365,45 +430,52 @@ public:
     void UpdateCamera(double Dt);
     void EditName(bool Begin);
     // Fixed-step, offscreen captures. Only enabled inside an isolated -NingTest run.
-    bool bFilm=false,bFilmProof=false,bFilmHide=false;
-    int32 FilmFrame=0;
-    static constexpr int FilmRate=30;
+    bool bFilm = false, bFilmProof = false, bFilmHide = false;
+    int32 FilmFrame = 0;
+    static constexpr int FilmRate = 30;
     void FilmTest();
-    bool bBreakFilm=false,bTrailer=false;
+    bool bBreakFilm = false, bTrailer = false;
     void TrailerFilm();
     void ArchitectureFilm();
-    nl::V FilmSurface{},FilmNormal{};
+    nl::V FilmSurface{}, FilmNormal{};
     nl::WeatherReading FilmReading{};
     void BreakFilm();
     void AutomatedTest();
     void LocationShot(const FString& Shot);
-    void SetTestShot(const FString& Shot,bool bStageOverlay=false);
-    bool BeginImpact(int Vehicle,nl::ImpactKind Kind,int Sample=0,double Lead=1.8,double Sweep=0.);
+    void SetTestShot(const FString& Shot, bool bStageOverlay = false);
+    bool BeginImpact(int Vehicle, nl::ImpactKind Kind, int Sample = 0, double Lead = 1.8, double Sweep = 0.0);
     void ImpactShot(const FString& Shot);
     void ToggleScreen();
-    FString AreaName()const;
-    FString Clock()const;
-    FString Hint()const;
-    FString CollegeName()const;
-    FString RouteHint()const;
-    bool IsAtStation()const;
-    bool OnMainMap()const{return Page==ENLPage::Map;}
-    bool NearStory()const;
-    bool CanMeetFriends()const{
-        return Sim&&!bSandbox&&!bRide&&!Line.state.aboard&&Sim->driving<0&&!School.active()&&!Bikes.toss.active()&&NearStory();
+    FString AreaName() const;
+    FString Clock() const;
+    FString Hint() const;
+    FString CollegeName() const;
+    FString RouteHint() const;
+    bool IsAtStation() const;
+
+    bool OnMainMap() const { return Page == ENLPage::Map; }
+
+    bool NearStory() const;
+
+    bool CanMeetFriends() const {
+        return Sim && !bSandbox && !bRide && !Line.state.aboard && Sim->driving < 0 && !School.active() &&
+               !Bikes.toss.active() && NearStory();
     }
-    double CurrentTime()const{return Sim?Sim->skytime:992;}
+
+    double CurrentTime() const { return Sim ? Sim->skytime : 992; }
+
     // The story starts at 16:32. Only the sandbox can change the clock.
     // Do not re-open the appointment window when local time wraps at midnight.
-    bool LateForPhoto()const{return !bSandbox&&(CurrentTime()>1050.||WorldTime>580.);}
-    APlayerController* PC()const;
+    bool LateForPhoto() const { return !bSandbox && (CurrentTime() > 1050.0 || WorldTime > 580.0); }
+
+    APlayerController* PC() const;
 };
+
 UCLASS()
-class NINGLIU_API ANingliuHUD : public AHUD
-{
+class NINGLIU_API ANingliuHUD : public AHUD {
     GENERATED_BODY()
 public:
     virtual void DrawHUD() override;
-    UPROPERTY(Transient) TObjectPtr<class UFont> RuntimeFont;
+    UPROPERTY(Transient)
+    TObjectPtr<class UFont> RuntimeFont;
 };
-

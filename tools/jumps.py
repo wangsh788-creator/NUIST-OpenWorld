@@ -19,6 +19,7 @@ returned to its intended path. Rapid turns, broad flashes and menu transitions
 can produce false positives. Small changes, chroma-only jumps, a gap or a
 shot with no stable neighborhood can hide a real discontinuity.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -95,8 +96,8 @@ def decode(path):
 
 @dataclass(frozen=True)
 class Edge:
-    index: int      # The transition is from index-1 to index.
-    mad: float      # Spatial mean of absolute pixel differences, not mean Y shift.
+    index: int  # The transition is from index-1 to index.
+    mad: float  # Spatial mean of absolute pixel differences, not mean Y shift.
     coverage: float
     shift: float
 
@@ -113,43 +114,54 @@ def detect(edges, shot, max_span=30):
     for i, e in enumerate(edges):
         # Require a broad change, then adapt to the local rate of motion.
         # The event itself never contributes to its own baseline.
-        if e.mad < 14 or e.coverage < .13:
+        if e.mad < 14 or e.coverage < 0.13:
             continue
-        neighbors = [x.mad for x in edges[max(0, i-10):i] + edges[i+1:i+11]]
+        neighbors = [x.mad for x in edges[max(0, i - 10) : i] + edges[i + 1 : i + 11]]
         if len(neighbors) < 3:
             # Without a reliable local baseline, surface only extreme changes.
-            baseline, bound = None, 38.
+            baseline, bound = None, 38.0
         else:
             baseline = median(neighbors)
             spread = median(abs(x - baseline) for x in neighbors)
-            bound = max(14., baseline*1.75, baseline + max(9., 6.*spread))
+            bound = max(14.0, baseline * 1.75, baseline + max(9.0, 6.0 * spread))
         if e.mad < bound:
             continue
-        spikes.append((i, dict(frame=e.index, delta=round(e.mad, 2),
-                               changed_pct=round(e.coverage*100, 1),
-                               mean_shift=round(e.shift, 2),
-                               baseline=round(baseline, 2) if baseline is not None else None,
-                               threshold=round(bound, 2))))
+        spikes.append(
+            (
+                i,
+                dict(
+                    frame=e.index,
+                    delta=round(e.mad, 2),
+                    changed_pct=round(e.coverage * 100, 1),
+                    mean_shift=round(e.shift, 2),
+                    baseline=round(baseline, 2) if baseline is not None else None,
+                    threshold=round(bound, 2),
+                ),
+            )
+        )
 
     events = []
     k = 0
     while k < len(spikes):
         i, first = spikes[k]
         event = dict(shot=shot, kind="edge", start=first["frame"], edges=[first])
-        if k+1 < len(spikes):
-            j, second = spikes[k+1]
+        if k + 1 < len(spikes):
+            j, second = spikes[k + 1]
             # A jump in and out has two unusually strong borders separated by
             # ordinary motion. The shot itself can be panning throughout.
-            inside = [x.mad for x in edges[i+1:j]]
-            level = median(inside) if inside else 0.
-            if j-i <= max_span and level <= .65*min(edges[i].mad, edges[j].mad):
-                event.update(kind="paired" if j-i > 1 else "single-frame",
-                             end=second["frame"]-1, frames=j-i, seconds=round((j-i)/FPS, 3),
-                             inside=round(level, 2) if inside else None)
+            inside = [x.mad for x in edges[i + 1 : j]]
+            level = median(inside) if inside else 0.0
+            if j - i <= max_span and level <= 0.65 * min(edges[i].mad, edges[j].mad):
+                event.update(
+                    kind="paired" if j - i > 1 else "single-frame",
+                    end=second["frame"] - 1,
+                    frames=j - i,
+                    seconds=round((j - i) / FPS, 3),
+                    inside=round(level, 2) if inside else None,
+                )
                 event["edges"].append(second)
                 k += 1
-        event["exposure_like"] = all(abs(x["mean_shift"]) >= x["delta"]*.85
-                                     for x in event["edges"])
+        event["exposure_like"] = all(abs(x["mean_shift"]) >= x["delta"] * 0.85 for x in event["edges"])
         events.append(event)
         k += 1
     return events
@@ -158,7 +170,7 @@ def detect(edges, shot, max_span=30):
 def ranges(ids):
     spans = []
     for i in sorted(ids):
-        if spans and i == spans[-1][1]+1:
+        if spans and i == spans[-1][1] + 1:
             spans[-1][1] = i
         else:
             spans.append([i, i])
@@ -179,13 +191,23 @@ def audit(args):
     if not paths:
         raise ValueError("No matching frame_NNNNN.png in range")
 
-    out = dict(source=source, requested=[lo, hi], snapshot=[min(paths), max(paths)],
-               observed=len(paths), decoded=0, comparisons=0, events=[], skipped=[],
-               shot_peaks=[], errors=[], fps=FPS)
+    out = dict(
+        source=source,
+        requested=[lo, hi],
+        snapshot=[min(paths), max(paths)],
+        observed=len(paths),
+        decoded=0,
+        comparisons=0,
+        events=[],
+        skipped=[],
+        shot_peaks=[],
+        errors=[],
+        fps=FPS,
+    )
     valid = set()
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         for start, end, name in shots:
-            indices = [i for i in range(max(lo, start), min(hi+1, end)) if i in paths]
+            indices = [i for i in range(max(lo, start), min(hi + 1, end)) if i in paths]
             if not indices:
                 continue
             previous, prev_id = None, None
@@ -209,15 +231,22 @@ def audit(args):
             out["comparisons"] += len(all_edges)
             if all_edges:
                 peak = max(all_edges, key=lambda x: x.mad)
-                out["shot_peaks"].append(dict(shot=name, to=peak.index, delta=round(peak.mad, 2),
-                                                comparisons=len(all_edges)))
+                out["shot_peaks"].append(
+                    dict(shot=name, to=peak.index, delta=round(peak.mad, 2), comparisons=len(all_edges))
+                )
                 if args.edges:
                     out.setdefault("adjacent", []).extend(
-                        dict(shot=name, frame=e.index, delta=round(e.mad, 3),
-                             changed_pct=round(e.coverage*100, 1), mean_shift=round(e.shift, 3))
-                        for e in all_edges)
+                        dict(
+                            shot=name,
+                            frame=e.index,
+                            delta=round(e.mad, 3),
+                            changed_pct=round(e.coverage * 100, 1),
+                            mean_shift=round(e.shift, 3),
+                        )
+                        for e in all_edges
+                    )
     out["decoded"] = len(valid)
-    out["unchecked"] = ranges(set(range(lo, hi+1)) - valid)
+    out["unchecked"] = ranges(set(range(lo, hi + 1)) - valid)
     if args.full and out["unchecked"]:
         out["errors"].append("Incomplete requested sequence")
     if not out["comparisons"]:
@@ -235,19 +264,25 @@ def audit(args):
 
 def report(out, verbose):
     print(f"timeline={out['source']}")
-    print(f"decoded={out['decoded']}/{out['observed']} snapshot={out['snapshot']} "
-          f"same-shot adjacent pairs={out['comparisons']}")
+    print(
+        f"decoded={out['decoded']}/{out['observed']} snapshot={out['snapshot']} "
+        f"same-shot adjacent pairs={out['comparisons']}"
+    )
     if out["unchecked"]:
         print("NOT CHECKED (missing or unfinished):", out["unchecked"])
     for reason in out["errors"]:
         print("ERROR", reason)
     if verbose:
         for s in out["shot_peaks"]:
-            print(f"PEAK {s['shot']:<10} {s['to']-1:05}->{s['to']:05}  "
-                  f"dY={s['delta']:5.2f}  pairs={s['comparisons']}")
+            print(
+                f"PEAK {s['shot']:<10} {s['to'] - 1:05}->{s['to']:05}  "
+                f"dY={s['delta']:5.2f}  pairs={s['comparisons']}"
+            )
     for e in out.get("adjacent", []):
-        print(f"EDGE {e['shot']} {e['frame']-1:05}->{e['frame']:05}  "
-              f"dY={e['delta']:.3f}  changed={e['changed_pct']:.1f}%  mean Y shift={e['mean_shift']:+.2f}")
+        print(
+            f"EDGE {e['shot']} {e['frame'] - 1:05}->{e['frame']:05}  "
+            f"dY={e['delta']:.3f}  changed={e['changed_pct']:.1f}%  mean Y shift={e['mean_shift']:+.2f}"
+        )
     for event in out["events"]:
         text = f"REVIEW {event['shot']} {event['kind']} {event['start']:05}"
         if "end" in event:
@@ -256,9 +291,11 @@ def report(out, verbose):
             text += "  [exposure-like]"
         print(text)
         for e in event["edges"]:
-            print(f"  {e['frame']-1:05}->{e['frame']:05} dY={e['delta']:.2f}  "
-                  f"baseline={e['baseline']} threshold={e['threshold']}  "
-                  f"changed={e['changed_pct']:.1f}%  mean Y shift={e['mean_shift']:+.2f}")
+            print(
+                f"  {e['frame'] - 1:05}->{e['frame']:05} dY={e['delta']:.2f}  "
+                f"baseline={e['baseline']} threshold={e['threshold']}  "
+                f"changed={e['changed_pct']:.1f}%  mean Y shift={e['mean_shift']:+.2f}"
+            )
     print(f"{out['status']}  candidates={len(out['events'])}")
     if not out["comparisons"]:
         print("No adjacent frames within a shot. Proof samples cannot establish continuity.")

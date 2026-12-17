@@ -1,214 +1,345 @@
 // Disposable UE test world. Use the live action handlers and round-trip
 // genuine save strings. Earlier suites cover the train and first photograph.
 {
-    using Beat=nl::story::Beat;
-    const auto resumeChapter=[&](Beat expected){
-        const auto before=Edition.save();
-        const FString data=SaveText();
-        expectResult(StoryLive()&&Edition.beat==expected&&Edition.valid()&&LoadText(data,true)&&
-            LoadText(data)&&Edition.save()==before&&Page==ENLPage::Play,TEXT("issue checkpoint resumes at the same decision"));
+    using Beat = nl::story::Beat;
+    const auto resumeChapter = [&](Beat expected) {
+        const auto before = Edition.save();
+        const FString data = SaveText();
+        expectResult(StoryLive() && Edition.beat == expected && Edition.valid() && LoadText(data, true) &&
+                         LoadText(data) && Edition.save() == before && Page == ENLPage::Play,
+                     TEXT("issue checkpoint resumes at the same decision"));
     };
-    const auto walkInside=[&](nl::V where){
-        School.pos=where;School.smoothHeight=School.ground(where);School.sync(*Sim);
-        expectResult(School.canStand(where),TEXT("accessible interior action mark"));
+    const auto walkInside = [&](nl::V where) {
+        School.pos = where;
+        School.smoothHeight = School.ground(where);
+        School.sync(*Sim);
+        expectResult(School.canStand(where), TEXT("accessible interior action mark"));
     };
-    const auto streetEntry=[&](int siteId){
-        const auto siteDoor=nl::teachingSite(siteId).outside();
-        SendTo(siteDoor.p,siteDoor.ang,siteDoor.h);Open(ENLPage::Play);
-        if(!expectResult(SchoolDoor()==siteId,TEXT("entrance corresponds to its emitted portal")))return false;
-        Interact();return expectResult(School.site==siteId&&School.seat<0,TEXT("enter on foot via interact"));
+    const auto streetEntry = [&](int siteId) {
+        const auto siteDoor = nl::teachingSite(siteId).outside();
+        SendTo(siteDoor.p, siteDoor.ang, siteDoor.h);
+        Open(ENLPage::Play);
+        if (!expectResult(SchoolDoor() == siteId, TEXT("entrance corresponds to its emitted portal")))
+            return false;
+        Interact();
+        return expectResult(School.site == siteId && School.seat < 0, TEXT("enter on foot via interact"));
     };
-    const auto fieldNote=[&](int siteId){
-        const auto& instrument=nl::WeatherNotebook::site(siteId);
-        const auto spot=instrument.spot;
-        SendTo(spot.p,spot.ang,spot.h);
-        Sim->skytime=500.+siteId*21.;Weather=TargetWeather=siteId==4?.88:.37;
-        UpdateMission();Act(850);Act(859);
-        if(!expectResult(FieldUI.id()==siteId&&Page==ENLPage::Observation&&FieldUI.answer()>=0,
-                         TEXT("story instrument opens at handoff")))return;
-        if(instrument.instrument==nl::Instrument::Wind)Act(865+FieldUI.answer());
-        else{
-            if(instrument.instrument==nl::Instrument::Rain)Act(instrument.duration==5?873:874);
-            for(int n=0;n<65&&FieldUI.answer()!=FieldUI.dial();++n)Act(FieldUI.answer()>FieldUI.dial()?861:860);
+    const auto fieldNote = [&](int siteId) {
+        const auto& instrument = nl::WeatherNotebook::site(siteId);
+        const auto spot = instrument.spot;
+        SendTo(spot.p, spot.ang, spot.h);
+        Sim->skytime = 500.0 + siteId * 21.0;
+        Weather = TargetWeather = siteId == 4 ? 0.88 : 0.37;
+        UpdateMission();
+        Act(850);
+        Act(859);
+        if (!expectResult(FieldUI.id() == siteId && Page == ENLPage::Observation && FieldUI.answer() >= 0,
+                          TEXT("story instrument opens at handoff")))
+            return;
+        if (instrument.instrument == nl::Instrument::Wind)
+            Act(865 + FieldUI.answer());
+        else {
+            if (instrument.instrument == nl::Instrument::Rain)
+                Act(instrument.duration == 5 ? 873 : 874);
+            for (int n = 0; n < 65 && FieldUI.answer() != FieldUI.dial(); ++n)
+                Act(FieldUI.answer() > FieldUI.dial() ? 861 : 860);
         }
-        Act(864);StoryTick();Open(ENLPage::Play);
-        expectResult(FieldBook.entry(siteId).seen(),TEXT("observation recorded by production survey controls"));
+        Act(864);
+        StoryTick();
+        Open(ENLPage::Play);
+        expectResult(FieldBook.entry(siteId).seen(),
+                     TEXT("observation recorded by production survey controls"));
     };
-    int covered=0;
+    int covered = 0;
     Start(true);
-    for(int siteId=nl::interiorCount;siteId<nl::commonsEnd;++siteId){
-        const auto portal=nl::teachingSite(siteId).outside();
-        const auto oldSize=MapSize;
-        for(const double size:{225.,700.,1775.,2800.,4050.}){
-            MapSize=size;MapCursor=portal.p;Act(31);
-            expectResult(Pin.IsSet&&Pin.Label==SchoolName(siteId)&&(Pin.Location-portal.p).len()<.001,TEXT("map hits exact street entrance at every zoom"));
+    for (int siteId = nl::interiorCount; siteId < nl::commonsEnd; ++siteId) {
+        const auto portal = nl::teachingSite(siteId).outside();
+        const auto oldSize = MapSize;
+        for (const double size : {225.0, 700.0, 1775.0, 2800.0, 4050.0}) {
+            MapSize = size;
+            MapCursor = portal.p;
+            Act(31);
+            expectResult(Pin.IsSet && Pin.Label == SchoolName(siteId) &&
+                             (Pin.Location - portal.p).len() < 0.001,
+                         TEXT("map hits exact street entrance at every zoom"));
         }
-        MapSize=660.;
-        for(const auto& mark:City.labels)if(FString(UTF8_TO_TCHAR(mark.name.c_str()))==SchoolName(siteId)){
-            MapCursor=mark.p;Act(31);
-            expectResult(Pin.IsSet&&Pin.Label==SchoolName(siteId)&&(Pin.Location-portal.p).len()<.001,TEXT("map building label resolves to door"));
-        }
-        MapSize=oldSize;ClearPin();
-        if(!streetEntry(siteId))continue;
-        Act(514);Act(510);
-        expectResult(School.social()&&Page==ENLPage::Directory&&School.commonRoom.dim,
-             TEXT("lights and indoor map available"));
-        Act(4);
-        if(nl::commons::kitchen(siteId)){
-            walkInside(nl::commons::buy(2));Interact();
-            expectResult(Tray==2,TEXT("order off mission at dining hall"));
-        }
-        if(!nl::commons::dorm(siteId)){
-            for(int n=0;n<int(School.chairs.size());++n){
-                nl::V loc{};
-                if(School.chairs[n].person>=0||!School.aisleFor(n,loc))continue;
-                walkInside(loc);Interact();if(School.seat>=0)break;
+        MapSize = 660.0;
+        for (const auto& mark : City.labels)
+            if (FString(UTF8_TO_TCHAR(mark.name.c_str())) == SchoolName(siteId)) {
+                MapCursor = mark.p;
+                Act(31);
+                expectResult(Pin.IsSet && Pin.Label == SchoolName(siteId) &&
+                                 (Pin.Location - portal.p).len() < 0.001,
+                             TEXT("map building label resolves to door"));
             }
-            expectResult(School.seat>=0,TEXT("social chair nearby enter"));
+        MapSize = oldSize;
+        ClearPin();
+        if (!streetEntry(siteId))
+            continue;
+        Act(514);
+        Act(510);
+        expectResult(School.social() && Page == ENLPage::Directory && School.commonRoom.dim,
+                     TEXT("lights and indoor map available"));
+        Act(4);
+        if (nl::commons::kitchen(siteId)) {
+            walkInside(nl::commons::buy(2));
+            Interact();
+            expectResult(Tray == 2, TEXT("order off mission at dining hall"));
         }
-        const int chair=School.seat,meal=Tray;
-        if(!expectResult(LoadText(SaveText())&&School.site==siteId&&School.seat==chair&&Tray==meal&&
-                     School.commonRoom.dim,TEXT("indoor chair, meal and lights survive resume"))){
-            UE_LOG(LogTemp,Warning,TEXT("Issue door=%d chair=%d"),siteId,chair);
+        if (!nl::commons::dorm(siteId)) {
+            for (int n = 0; n < int(School.chairs.size()); ++n) {
+                nl::V loc{};
+                if (School.chairs[n].person >= 0 || !School.aisleFor(n, loc))
+                    continue;
+                walkInside(loc);
+                Interact();
+                if (School.seat >= 0)
+                    break;
+            }
+            expectResult(School.seat >= 0, TEXT("social chair nearby enter"));
         }
-        if(School.seat>=0){
-            const double beginMinute=CurrentTime();Act(513);
-            expectResult(CurrentTime()!=beginMinute&&Tray<0,TEXT("finish a meal or a study period"));
+        const int chair = School.seat, meal = Tray;
+        if (!expectResult(LoadText(SaveText()) && School.site == siteId && School.seat == chair &&
+                              Tray == meal && School.commonRoom.dim,
+                          TEXT("indoor chair, meal and lights survive resume"))) {
+            UE_LOG(LogTemp, Warning, TEXT("Issue door=%d chair=%d"), siteId, chair);
+        }
+        if (School.seat >= 0) {
+            const double beginMinute = CurrentTime();
+            Act(513);
+            expectResult(CurrentTime() != beginMinute && Tray < 0, TEXT("finish a meal or a study period"));
             Act(512);
         }
         Act(511);
-        expectResult(!School.active()&&SchoolDoor()==siteId&&Sim->player.h<3.,TEXT("return to same campus doorway"));
+        expectResult(!School.active() && SchoolDoor() == siteId && Sim->player.h < 3.0,
+                     TEXT("return to same campus doorway"));
         ++covered;
     }
     {
         // A pre-railing on-foot checkpoint, with no need for a player's files.
         SetTestShot(TEXT("gate"));
         TSharedPtr<FJsonObject> data;
-        int checkedBanks=0;
-        if(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(SaveText()),data)&&data.IsValid()){
-            data->RemoveField(TEXT("waterfrontRevision"));data->SetNumberField(TEXT("grounded"),1.);
-            for(const auto& shape:City.blocks){
-                if(shape.outline.pts.size()!=4||std::abs(shape.top-1.14)>.002||std::abs(shape.bottom+.49)>.002)continue;
-                const auto mark=(shape.outline.pts[0]+shape.outline.pts[2])*.5;
-                const auto floor=City.ground(mark);
-                if(floor.wet||std::abs(floor.h-.055)>.09)continue;
-                auto position=MakeShared<FJsonObject>();
-                position->SetNumberField(TEXT("x"),mark.x);position->SetNumberField(TEXT("z"),mark.z);
-                position->SetNumberField(TEXT("height"),floor.h);position->SetNumberField(TEXT("bearing"),.33);
-                data->SetObjectField(TEXT("player"),position);
+        int checkedBanks = 0;
+        if (FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(SaveText()), data) && data.IsValid()) {
+            data->RemoveField(TEXT("waterfrontRevision"));
+            data->SetNumberField(TEXT("grounded"), 1.0);
+            for (const auto& shape : City.blocks) {
+                if (shape.outline.pts.size() != 4 || std::abs(shape.top - 1.14) > 0.002 ||
+                    std::abs(shape.bottom + 0.49) > 0.002)
+                    continue;
+                const auto mark = (shape.outline.pts[0] + shape.outline.pts[2]) * 0.5;
+                const auto floor = City.ground(mark);
+                if (floor.wet || std::abs(floor.h - 0.055) > 0.09)
+                    continue;
+                auto position = MakeShared<FJsonObject>();
+                position->SetNumberField(TEXT("x"), mark.x);
+                position->SetNumberField(TEXT("z"), mark.z);
+                position->SetNumberField(TEXT("height"), floor.h);
+                position->SetNumberField(TEXT("bearing"), 0.33);
+                data->SetObjectField(TEXT("player"), position);
                 FString archive;
-                const bool restored=FJsonSerializer::Serialize(data,TJsonWriterFactory<>::Create(&archive))&&LoadText(archive);
-                const auto foot=Sim->player;
-                expectResult(restored&&!Sim->inWater&&!City.blocked(foot.p,foot.h,.286,1.73)&&
-                    (foot.p-mark).len()<2.7&&std::abs(foot.ang-.33)<.001,TEXT("pre-rail save reaches a dry shoulder"));
-                const auto migrated=SaveText();
-                expectResult(LoadText(migrated)&&(Sim->player.p-foot.p).len()<.001,TEXT("migrated point is stable"));
-                if(++checkedBanks==5)break;
+                const bool restored =
+                    FJsonSerializer::Serialize(data, TJsonWriterFactory<>::Create(&archive)) &&
+                    LoadText(archive);
+                const auto foot = Sim->player;
+                expectResult(restored && !Sim->inWater && !City.blocked(foot.p, foot.h, 0.286, 1.73) &&
+                                 (foot.p - mark).len() < 2.7 && std::abs(foot.ang - 0.33) < 0.001,
+                             TEXT("pre-rail save reaches a dry shoulder"));
+                const auto migrated = SaveText();
+                expectResult(LoadText(migrated) && (Sim->player.p - foot.p).len() < 0.001,
+                             TEXT("migrated point is stable"));
+                if (++checkedBanks == 5)
+                    break;
             }
         }
-        expectResult(checkedBanks==5,TEXT("checked five v0.9 bridge points"));
+        expectResult(checkedBanks == 5, TEXT("checked five v0.9 bridge points"));
     }
     {
         // A v1.2.0 player standing on the future shop floor. Simulate the
         // old schema in memory without loading or writing the real journey.
         SetTestShot(TEXT("gate"));
         TSharedPtr<FJsonObject> data;
-        if(expectResult(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(SaveText()),data)&&
-                        data.IsValid()&&data->HasField(TEXT("mingdeShopRevision")),TEXT("shop revision in checkpoint"))){
+        if (expectResult(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(SaveText()), data) &&
+                             data.IsValid() && data->HasField(TEXT("mingdeShopRevision")),
+                         TEXT("shop revision in checkpoint"))) {
             data->RemoveField(TEXT("mingdeShopRevision"));
-            data->SetNumberField(TEXT("grounded"),1.);
-            auto position=data->GetObjectField(TEXT("player"));
-            const nl::V site{-1869.65,202.25};
-            position->SetNumberField(TEXT("x"),site.x);position->SetNumberField(TEXT("z"),site.z);
-            position->SetNumberField(TEXT("height"),.055);position->SetNumberField(TEXT("bearing"),-.125);
+            data->SetNumberField(TEXT("grounded"), 1.0);
+            auto position = data->GetObjectField(TEXT("player"));
+            const nl::V site{-1869.65, 202.25};
+            position->SetNumberField(TEXT("x"), site.x);
+            position->SetNumberField(TEXT("z"), site.z);
+            position->SetNumberField(TEXT("height"), 0.055);
+            position->SetNumberField(TEXT("bearing"), -0.125);
             FString archive;
-            const bool restored=FJsonSerializer::Serialize(data,TJsonWriterFactory<>::Create(&archive))&&LoadText(archive);
-            const auto foot=Sim->player;
-            expectResult(restored&&Sim->onFloor&&!Sim->inWater&&!City.blocked(foot.p,foot.h,.286,1.73)&&
-                         (foot.p-site).len()<8.&&std::abs(foot.ang+.125)<.001,TEXT("shop clears old checkpoint"));
-            expectResult(LoadText(SaveText())&&(Sim->player.p-foot.p).len()<.001,TEXT("shop checkpoint stable"));
+            const bool restored =
+                FJsonSerializer::Serialize(data, TJsonWriterFactory<>::Create(&archive)) && LoadText(archive);
+            const auto foot = Sim->player;
+            expectResult(restored && Sim->onFloor && !Sim->inWater &&
+                             !City.blocked(foot.p, foot.h, 0.286, 1.73) && (foot.p - site).len() < 8.0 &&
+                             std::abs(foot.ang + 0.125) < 0.001,
+                         TEXT("shop clears old checkpoint"));
+            expectResult(LoadText(SaveText()) && (Sim->player.p - foot.p).len() < 0.001,
+                         TEXT("shop checkpoint stable"));
         }
     }
-    for(int branch:{0,1}){
+    for (int branch : {0, 1}) {
         SetTestShot(TEXT("issueletter"));
         Act(1705);
-        if(!expectResult(Page==ENLPage::Play&&Goal.IsSet&&StorySite()==nl::commons::home,
-                        TEXT("a letter starts the dorm route")))continue;
+        if (!expectResult(Page == ENLPage::Play && Goal.IsSet && StorySite() == nl::commons::home,
+                          TEXT("a letter starts the dorm route")))
+            continue;
         resumeChapter(Beat::Keys);
-        if(!streetEntry(nl::commons::home))continue;
-        walkInside(nl::commons::stop(2+branch));Interact();
-        expectResult(StoryOptions()==1&&Edition.bed==-1,TEXT("placement requires player's confirmation"));
-        Act(1701);Interact();Act(1705);
-        if(!expectResult(Edition.bed==2+branch&&Edition.beat==Beat::Frame,TEXT("remember the chosen bunk")))continue;
+        if (!streetEntry(nl::commons::home))
+            continue;
+        walkInside(nl::commons::stop(2 + branch));
+        Interact();
+        expectResult(StoryOptions() == 1 && Edition.bed == -1,
+                     TEXT("placement requires player's confirmation"));
+        Act(1701);
+        Interact();
+        Act(1705);
+        if (!expectResult(Edition.bed == 2 + branch && Edition.beat == Beat::Frame,
+                          TEXT("remember the chosen bunk")))
+            continue;
         resumeChapter(Beat::Frame);
-        Interact();Act(1710+branch);
-        expectResult(Edition.caption==branch&&StorySite()==nl::commons::dining,TEXT("caption links the dorm to dinner"));
-        Act(511);if(!streetEntry(nl::commons::dining))continue;
-        walkInside(nl::commons::buy(1+branch));Interact();Act(1710);
-        expectResult(Tray==1+branch&&Edition.meal==Tray,TEXT("buy at the selected serving window"));
+        Interact();
+        Act(1710 + branch);
+        expectResult(Edition.caption == branch && StorySite() == nl::commons::dining,
+                     TEXT("caption links the dorm to dinner"));
+        Act(511);
+        if (!streetEntry(nl::commons::dining))
+            continue;
+        walkInside(nl::commons::buy(1 + branch));
+        Interact();
+        Act(1710);
+        expectResult(Tray == 1 + branch && Edition.meal == Tray, TEXT("buy at the selected serving window"));
         resumeChapter(Beat::Table);
-        Act(511);if(!streetEntry(nl::commons::dining))continue;
-        walkInside(nl::commons::eat());Interact();
-        expectResult(StoryOptions()==2&&School.seat==nl::commons::reserved,TEXT("find the roommates' dinner table"));
-        Act(1701);Act(513);Act(1710+branch);
-        if(!expectResult(Edition.route==branch&&Tray==-1,TEXT("share supper before sleep")))continue;
-        Act(511);if(!streetEntry(nl::commons::home))continue;
-        walkInside(nl::commons::stop(0));Interact();
-        expectResult(Page==ENLPage::Play&&Edition.beat==Beat::Lights,TEXT("a different bunk cannot advance the morning"));
-        walkInside(nl::commons::stop(2+branch));Interact();Act(1705);
-        expectResult(CurrentTime()==462.&&Edition.beat==Beat::Lesson,TEXT("next morning, 07:42"));
-        Act(511);if(!streetEntry(nl::mingde::index))continue;
-        for(int n=0;n<int(School.chairs.size());++n){
-            if(School.chairs[n].person>=0||School.chairs[n].room!=0)continue;
-            if(School.aisleFor(n,School.pos)&&School.sit(n))break;
+        Act(511);
+        if (!streetEntry(nl::commons::dining))
+            continue;
+        walkInside(nl::commons::eat());
+        Interact();
+        expectResult(StoryOptions() == 2 && School.seat == nl::commons::reserved,
+                     TEXT("find the roommates' dinner table"));
+        Act(1701);
+        Act(513);
+        Act(1710 + branch);
+        if (!expectResult(Edition.route == branch && Tray == -1, TEXT("share supper before sleep")))
+            continue;
+        Act(511);
+        if (!streetEntry(nl::commons::home))
+            continue;
+        walkInside(nl::commons::stop(0));
+        Interact();
+        expectResult(Page == ENLPage::Play && Edition.beat == Beat::Lights,
+                     TEXT("a different bunk cannot advance the morning"));
+        walkInside(nl::commons::stop(2 + branch));
+        Interact();
+        Act(1705);
+        expectResult(CurrentTime() == 462.0 && Edition.beat == Beat::Lesson, TEXT("next morning, 07:42"));
+        Act(511);
+        if (!streetEntry(nl::mingde::index))
+            continue;
+        for (int n = 0; n < int(School.chairs.size()); ++n) {
+            if (School.chairs[n].person >= 0 || School.chairs[n].room != 0)
+                continue;
+            if (School.aisleFor(n, School.pos) && School.sit(n))
+                break;
         }
-        School.sync(*Sim);Act(700);
-        if(!expectResult(Page==ENLPage::Lesson,TEXT("start the assigned weather class")))continue;
-        for(int n=0;n<3;++n){Act(701+WeatherClass.question().correct);Act(704);}
-        StoryTick();Act(709);Act(511);
-        expectResult(Edition.beat==Beat::Air,TEXT("finish three questions to unlock the screen"));
+        School.sync(*Sim);
+        Act(700);
+        if (!expectResult(Page == ENLPage::Lesson, TEXT("start the assigned weather class")))
+            continue;
+        for (int n = 0; n < 3; ++n) {
+            Act(701 + WeatherClass.question().correct);
+            Act(704);
+        }
+        StoryTick();
+        Act(709);
+        Act(511);
+        expectResult(Edition.beat == Beat::Air, TEXT("finish three questions to unlock the screen"));
         fieldNote(3);
-        if(!expectResult(Edition.heat.valid()&&Edition.beat==Beat::Shelf,TEXT("fix the original temperature")))continue;
-        if(!streetEntry(nl::librarySite))continue;
-        Act(513);Act(570+branch);Act(586);StoryTick();Act(587);Act(511);
-        expectResult(Edition.book==branch&&Edition.beat==Beat::Report,TEXT("record second page and chosen author"));
+        if (!expectResult(Edition.heat.valid() && Edition.beat == Beat::Shelf,
+                          TEXT("fix the original temperature")))
+            continue;
+        if (!streetEntry(nl::librarySite))
+            continue;
+        Act(513);
+        Act(570 + branch);
+        Act(586);
+        StoryTick();
+        Act(587);
+        Act(511);
+        expectResult(Edition.book == branch && Edition.beat == Beat::Report,
+                     TEXT("record second page and chosen author"));
         FieldBook.track(Edition.station());
-        Act(1700);Act(1703);Act(1707);
-        expectResult(Edition.route==branch&&FieldBook.tracked()==Edition.station(),TEXT("reading old letters cannot switch reporting site"));
-        Act(1704);Act(1707);expectResult(Edition.route==1-branch&&FieldBook.tracked()<0,TEXT("change field assignment"));
+        Act(1700);
+        Act(1703);
+        Act(1707);
+        expectResult(Edition.route == branch && FieldBook.tracked() == Edition.station(),
+                     TEXT("reading old letters cannot switch reporting site"));
+        Act(1704);
+        Act(1707);
+        expectResult(Edition.route == 1 - branch && FieldBook.tracked() < 0, TEXT("change field assignment"));
         resumeChapter(Beat::Report);
-        expectResult(FieldBook.tracked()<0&&!Pin.IsSet&&Edition.route==1-branch,TEXT("new field assignment retains no old tracking on reload"));
-        Act(1700);Act(1707);
-        fieldNote(branch?4:5);
-        if(!expectResult(Edition.field.valid()&&Edition.beat==Beat::Copy,TEXT("second sample ready to print")))continue;
+        expectResult(FieldBook.tracked() < 0 && !Pin.IsSet && Edition.route == 1 - branch,
+                     TEXT("new field assignment retains no old tracking on reload"));
+        Act(1700);
+        Act(1707);
+        fieldNote(branch ? 4 : 5);
+        if (!expectResult(Edition.field.valid() && Edition.beat == Beat::Copy,
+                          TEXT("second sample ready to print")))
+            continue;
         resumeChapter(Beat::Copy);
-        Act(1700);Act(1710+(Edition.correct()+1)%3);
-        expectResult(bStoryMistake&&Edition.fixes==1&&Edition.beat==Beat::Copy,TEXT("one typo, no advance"));
-        Act(1710+Edition.correct());Act(1710+Edition.correct());Act(1712-branch);
+        Act(1700);
+        Act(1710 + (Edition.correct() + 1) % 3);
+        expectResult(bStoryMistake && Edition.fixes == 1 && Edition.beat == Beat::Copy,
+                     TEXT("one typo, no advance"));
+        Act(1710 + Edition.correct());
+        Act(1710 + Edition.correct());
+        Act(1712 - branch);
         resumeChapter(Beat::Reunion);
-        const auto printed=Edition.save();
-        Sandbox();StoryAction(1700);StoryTick();
-        expectResult(!StoryLive()&&bSandbox&&Page!=ENLPage::Story,TEXT("free travel does not advance the main story"));
+        const auto printed = Edition.save();
         Sandbox();
-        expectResult(StoryLive()&&Edition.save()==printed,TEXT("free travel restores the same proof"));
-        SendTo({-1527.34,253.46},-.14,.055);Interact();Act(1705);
-        if(!expectResult(InFinale()&&Edition.done()&&Edition.valid(),TEXT("reunion starts the ending")))continue;
-        for(int n=0;n<151;++n){frame(.1);StoryTick();UpdateCamera(.1);}
-        expectResult(StoryPanel==2&&Page==ENLPage::Story&&!SmoothEye.ContainsNaN(),TEXT("credits finish on the personalized newspaper"));
-        Act(1706);expectResult(InFinale(),TEXT("replay final shot"));Act(1701);Act(1701);
+        StoryAction(1700);
+        StoryTick();
+        expectResult(!StoryLive() && bSandbox && Page != ENLPage::Story,
+                     TEXT("free travel does not advance the main story"));
+        Sandbox();
+        expectResult(StoryLive() && Edition.save() == printed, TEXT("free travel restores the same proof"));
+        SendTo({-1527.34, 253.46}, -0.14, 0.055);
+        Interact();
+        Act(1705);
+        if (!expectResult(InFinale() && Edition.done() && Edition.valid(), TEXT("reunion starts the ending")))
+            continue;
+        for (int n = 0; n < 151; ++n) {
+            frame(0.1);
+            StoryTick();
+            UpdateCamera(0.1);
+        }
+        expectResult(StoryPanel == 2 && Page == ENLPage::Story && !SmoothEye.ContainsNaN(),
+                     TEXT("credits finish on the personalized newspaper"));
+        Act(1706);
+        expectResult(InFinale(), TEXT("replay final shot"));
+        Act(1701);
+        Act(1701);
         resumeChapter(Beat::Published);
         TSharedPtr<FJsonObject> journalData;
-        if(FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(SaveText()),journalData)&&journalData.IsValid()){
-            for(int bad:{0,1}){
-                if(!bad)journalData->RemoveField(TEXT("firstIssue"));
-                else journalData->SetArrayField(TEXT("firstIssue"),{MakeShared<FJsonValueNumber>(9)});
+        if (FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(SaveText()), journalData) &&
+            journalData.IsValid()) {
+            for (int bad : {0, 1}) {
+                if (!bad)
+                    journalData->RemoveField(TEXT("firstIssue"));
+                else
+                    journalData->SetArrayField(TEXT("firstIssue"), {MakeShared<FJsonValueNumber>(9)});
                 FString json;
-                expectResult(FJsonSerializer::Serialize(journalData,TJsonWriterFactory<>::Create(&json))&&
-                    LoadText(json)&&StoryLive()&&Edition.beat==Beat::Keys&&School.card.finished&&WeatherLessons.entry(nl::mingde::index).completed(),
-                    TEXT("legacy and invalid issues retain early achievements"));
+                expectResult(FJsonSerializer::Serialize(journalData, TJsonWriterFactory<>::Create(&json)) &&
+                                 LoadText(json) && StoryLive() && Edition.beat == Beat::Keys &&
+                                 School.card.finished && WeatherLessons.entry(nl::mingde::index).completed(),
+                             TEXT("legacy and invalid issues retain early achievements"));
             }
         }
     }
-    UE_LOG(LogTemp,Display,TEXT("N219 VERIFY issue paths=2 commons=%d"),covered);
+    UE_LOG(LogTemp, Display, TEXT("N219 VERIFY issue paths=2 commons=%d"), covered);
     Start(true);
 }

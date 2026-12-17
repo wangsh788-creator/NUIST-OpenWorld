@@ -35,9 +35,7 @@ def grade(size=(1200, 470), strength=158, fade=True):
     x = np.linspace(0.0, 1, w)[None, :]
     y = np.linspace(0.0, 1, h)[:, None]
     alpha = (
-        strength
-        * np.clip(1.15 - 1.35 * x, 0, 1) ** 0.9
-        * (np.sin(np.pi * y / 2) ** 1.3 if fade else 1)
+        strength * np.clip(1.15 - 1.35 * x, 0, 1) ** 0.9 * (np.sin(np.pi * y / 2) ** 1.3 if fade else 1)
     )
     rgba = Image.new("RGBA", size, sea)
     rgba.putalpha(Image.fromarray(np.broadcast_to(alpha, (h, w)).astype(np.uint8)))
@@ -123,9 +121,7 @@ def compositor(im, i):
             apply(im, shade, 0, H - shade.height, opacity)
             apply(im, card(k), 112, 673 + round(24 * (1 - ease)), opacity)
     if 1189 <= i < 1199:
-        im = Image.blend(
-            im, Image.new("RGB", im.size, "#fff7e4"), 0.46 * (1 - (i - 1189) / 10) ** 3
-        )
+        im = Image.blend(im, Image.new("RGB", im.size, "#fff7e4"), 0.46 * (1 - (i - 1189) / 10) ** 3)
     return im
 
 

@@ -36,9 +36,7 @@ def timing(track, reference, shots):
             "delay_ms": round(delay, 4),
             "similarity": round(score, 4),
         }
-        require(
-            abs(delay) <= native.LIMIT and score >= native.MIN_R, f"Inspect {name}: {result[name]}"
-        )
+        require(abs(delay) <= native.LIMIT and score >= native.MIN_R, f"Inspect {name}: {result[name]}")
 
     for source, name, clip in native.references(native.sounds(), False):
         for shot in shots:
@@ -104,9 +102,7 @@ def verify(dest, ff, movie, shots):
         )
         x, y = index % 5 * 320, index // 5 * 200
         proof.paste(Image.fromarray(frames[start + n // 2]), (x, y))
-        draw.text(
-            (x + 6, y + 181), f"{start / 30:05.2f} s   {shot.src}{shot.first:05d}", fill="white"
-        )
+        draw.text((x + 6, y + 181), f"{start / 30:05.2f} s   {shot.src}{shot.first:05d}", fill="white")
     proof.save(dest / "proof.jpg", quality=93)
     pcm = sp.run(
         [*cmd, "-vn", "-f", "f32le", "-ar", "48000", "-ac", "2", "pipe:1"],

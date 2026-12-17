@@ -1,0 +1,7 @@
+target-version = "py310"
+line-length = 104
+extend-exclude = [".work", "artifacts", "Play", "Unreal/Intermediate", "Unreal/Saved"]
+
+[format]
+quote-style = "double"
+line-ending = "lf"
