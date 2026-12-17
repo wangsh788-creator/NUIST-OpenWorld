@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "CampusReadings.h"
 #include "JourneyLearning.inl"
 #include "JourneyContacts.inl"
 #include "JourneyField.inl"
@@ -415,6 +416,8 @@ void ANingliuMode::ValidateGameplay(){
            (vehicle!=1||Bikes.legal(*Sim)),TEXT("marked bay dismount and release"));
     }
 #include "SchoolValidation.inl"
+#include "OufangValidation.inl"
+#include "ChangwangValidation.inl"
 #include "MingdeValidation.inl"
 #include "LibraryValidation.inl"
     nl::study_save::Verify(expectResult);

@@ -1,5 +1,7 @@
 // Standalone with MSVC /std:c++20 /utf-8 /W4 /WX /I. No Unreal, files or UI.
 #include "CampusLessons.h"
+#include "OpticsBench.h"
+#include "ChartBench.h"
 #include <cstdio>
 #include <limits>
 #include <string_view>
@@ -27,7 +29,7 @@ Bank roundTrip(const Bank& source){
     return copy;
 }
 void content(){
-    static_assert(Bank::count==6&&Bank::rounds==3&&Bank::options==3);
+    static_assert(Bank::count==8&&Bank::optics==6&&Bank::chart==7&&Bank::rounds==3&&Bank::options==3);
     int answerBins[3]={};
     for(int site=0;site<Bank::count;++site){
         const auto& l=Bank::lesson(site);
@@ -57,7 +59,7 @@ void content(){
             }
         }
     }
-    expect(answerBins[0]==6&&answerBins[1]==6&&answerBins[2]==6,"balanced answer positions");
+    expect(answerBins[0]==Bank::count&&answerBins[1]==Bank::count&&answerBins[2]==Bank::count,"balanced answer positions");
     const auto& clouds=Bank::lesson(5).questions[1];
     expect((clouds.cards[0].mark&clouds.cards[1].mark)==clouds.cards[2].mark&&
         (clouds.cards[0].mark|clouds.cards[1].mark)==63&&clouds.correct==0,"two transparent layers overlap in two cells");
@@ -70,6 +72,38 @@ void content(){
     expect(chart.cards[chart.correct].level==25,"shortest equal pressure interval");
     const auto& radar=Bank::lesson(4).questions[1];
     expect(radar.cards[radar.correct].level==84,"strongest return highlighted");
+}
+void bench(){
+    constexpr int hourly[]={8,10,14,17,14,13,11};
+    constexpr int differences[]={2,4,3,-3,-1,-2};
+    constexpr int sums[]={32,41,45,44,38};
+    for(int j=0;j<7;++j){
+        expect(nl::chart::value(j)==hourly[j],"hour matches teaching plot");
+        if(j>0)expect(nl::chart::delta(j)==differences[j-1],"signed one-hour change");
+        if(j>0&&j<6)expect(nl::chart::mean(j)==sums[j-1]/3.,"centred mean on interior point");
+    }
+    for(int task=0;task<3;++task){
+        const int left=task?1:0,right=task==2?5:6;
+        expect(nl::chart::select(task,-10)==left&&nl::chart::select(task,25)==right,"bound chart cursor");
+        for(int j=left;j<=right;++j){
+            int points=0;
+            for(int k=0;k<7;++k)if(nl::chart::covers(task,j,k))++points;
+            expect(points==task+1&&nl::chart::covers(task,j,j),"number of active samples");
+        }
+        expect(Bank::lesson(Bank::chart).questions[task].cards[0].icon==Icon::Chart,"diagram kind");
+    }
+    using namespace nl::optics;
+    expect(std::abs(trace(1,30).theta-19.4712206)<.00001,"air/glass classroom example");
+    expect(trace(2,42).total&&!trace(2,41).total,"critical angle lies between 41 and 42");
+    for(int a=0;a<=85;++a){
+        const auto m=trace(0,a),g=trace(1,a),b=trace(2,a);
+        expect(m.reflected&&!m.total&&m.theta==a,"mirror symmetry");
+        expect(g.theta>=0.&&g.theta<=a&&!g.total&&std::abs(std::sin(g.theta*rad)*glass-std::sin(a*rad))<1.e-10,
+               "Snell air to glass");
+        expect(b.total==(a>41)&&b.total==b.reflected&&
+            (b.total?b.theta==a:std::abs(std::sin(b.theta*rad)-glass*std::sin(a*rad))<1.e-10),"glass to air");
+    }
+    expect(change(85,1)==85&&change(0,-1)==0&&initial(2)==52,"experiment controls");
 }
 void allPaths(){
     constexpr int scores[4]={0,33,67,100};
@@ -98,7 +132,7 @@ void allPaths(){
             }
         }
         expect(ui.view()==View::Summary&&ui.score()==scores[right]&&b.entry(site).best==scores[right]&&
-               b.entry(site).last==digits&&b.completed()==1,"closing on final feedback cannot lose the score");
+               b.entry(site).last==digits&&b.completed()==(site>=Bank::optics?0:1),"closing on final feedback cannot lose the score");
         const auto immutable=b.entry(site);
         expect(ui.review(0)&&!ui.review(-1)&&!ui.review(3),"review bounds");
         for(int i=0;i<3;++i){
@@ -119,7 +153,7 @@ void allPaths(){
 }
 void isolation(){
     Session ui;Bank book;
-    expect(!ui.open(book,0,false,true)&&!ui.open(book,-1,true,true)&&!ui.open(book,6,true,true)&&
+    expect(!ui.open(book,0,false,true)&&!ui.open(book,-1,true,true)&&!ui.open(book,Bank::count,true,true)&&
         !ui.active()&&!ui.choose(book,0)&&!ui.advance(),"must be seated in a known building");
     for(int site=0;site<6;++site){
         ui.open(book,site,true,true);
@@ -127,6 +161,14 @@ void isolation(){
     }
     book=roundTrip(book);
     expect(book.completed()==6&&book.entry(0).best==100&&book.entry(5).runs==1,"all six survive a round trip");
+    expect(ui.open(book,Bank::optics,true,true),"elective can be taken after all weather courses");
+    for(int n=0;n<3;++n)expect(ui.choose(book,ui.question().correct)&&ui.advance(),"optics after all six");
+    book=roundTrip(book);
+    expect(book.completed()==6&&book.entry(Bank::optics).best==100,"independent elective survives round trip");
+    expect(ui.open(book,Bank::chart,true,true),"second elective");
+    for(int n=0;n<3;++n)expect(ui.choose(book,ui.question().correct)&&ui.advance(),"plot after optics");
+    book=roundTrip(book);
+    expect(book.completed()==6&&book.entry(Bank::chart).best==100&&book.entry(Bank::optics).runs==1,"distinct elective credits");
     ui.open(book,1,true,true);ui.retry();ui.choose(book,0);
     const auto before=book.entry(1);
     ui.open(book,1,true,false);
@@ -160,7 +202,7 @@ void corruptRows(){
 }
 }
 int main(){
-    content();allPaths();isolation();corruptRows();
-    std::printf("Weather lessons: 6 buildings, 18 scenes, 162 answer paths, %d checks, %d failures\n",checked,failed);
+    content();bench();allPaths();isolation();corruptRows();
+    std::printf("Classes: 6 weather courses, optics and charts, 24 scenes, 216 answer paths, %d checks, %d failures\n",checked,failed);
     return failed?1:0;
 }

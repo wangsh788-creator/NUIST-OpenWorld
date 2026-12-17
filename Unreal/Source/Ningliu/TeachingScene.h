@@ -7,6 +7,7 @@ struct FNLSchoolScene {
     UProceduralMeshComponent* Interior=nullptr;
     UProceduralMeshComponent* Equipment=nullptr;
     UProceduralMeshComponent* Movement=nullptr;
+    UProceduralMeshComponent* Pendulum=nullptr;
     TArray<UMaterialInstanceDynamic*> Paints;
     TArray<APointLight*> Lamps;
     TArray<UProceduralMeshComponent*> Portals;

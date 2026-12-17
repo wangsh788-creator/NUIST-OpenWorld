@@ -22,7 +22,7 @@ struct FNLClimate {
     nl::weather::Puddles Water;
     nl::V RequestedPoint{};
     double RequestedClock=-1.,RequestedTime=-1.,RequestedRain=-1.,Transition=0.,Duration=.5;
-    double PreviousWet=-1.,PreviousNight=-1.,PreviousBlend=-1.;
+    double PreviousWet=-1.,PreviousNight=-1.,PreviousBlend=-1.,PreviousRoof=-1.;
     int Target=0;
     bool Fast=false;
     // Offscreen cinematic cuts request a fresh sky on this exact frame.

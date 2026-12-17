@@ -15,8 +15,16 @@ FString ANingliuMode::RoomLabel(int id,bool compact)const{
         if(nl::mingde::inLink(School.pos))return TEXT("西连廊");
         return nl::mingde::inNorth(School.pos)?TEXT("北楼门厅"):TEXT("南楼走廊");
     }
+    if(School.changwang()&&id<0&&School.pos.z>2.1)return School.level==1?TEXT("二楼信息大厅"):TEXT("信息大厅");
+    if(School.oufang()&&id<0&&School.pos.z>nl::oufang::join)return TEXT("二楼西门厅");
     if(!School.active()||id<0||id>=int(School.rooms.size()))return TEXT("公共走廊");
     const auto& r=School.rooms[id];
+    if(School.elective()){
+        const char* name=School.changwang()?nl::changwang::name(School.level,r.id,compact):nl::oufang::name(School.level,r.id,compact);
+        const FString title(UTF8_TO_TCHAR(name));
+        return compact||r.kind==nl::RoomUse::Lounge?title:
+            FString::Printf(TEXT("%d%02d  ·  %s"),School.shownLevel(),r.id,*title);
+    }
     const TCHAR* full[]={TEXT("多媒体教室"),TEXT("计算机房"),TEXT("气象实验室"),TEXT("研讨教室"),TEXT("自习阅览室"),TEXT("阶梯教室"),TEXT("休息区")};
     const TCHAR* brief[]={TEXT("教室"),TEXT("机房"),TEXT("气象"),TEXT("研讨"),TEXT("自习"),TEXT("阶梯"),TEXT("休息")};
     if(compact)return brief[int(r.kind)];
@@ -56,6 +64,8 @@ void ANingliuMode::EnterSchool(int id){
             Tray=Edition.meal;
         Note(SchoolName()+TEXT("   ·   ")+RoomLabel(0)+TEXT("     Y 室内导览    R 出楼"),2.86);
     }else if(School.library())Note(TEXT("图书馆  ·  G 阅读    Y 楼层导览    V 视角    R 离馆"),3.3);
+    else if(School.changwang())Note(TEXT("长望楼   /   信息中心     穿过大厅，去 202 机房画一条气温曲线"),4.1);
+    else if(School.oufang())Note(TEXT("藕舫楼   /   二楼西门厅     往里走到教学区，按 Y 找 201 光学实验室"),4.1);
     else if(School.mingde())Note(courtDoor?TEXT("明德楼北楼  ·  从西连廊可到南楼，Y 查看导览"):TEXT("明德楼南楼  ·  从西连廊可到北楼，Y 查看导览"),3.2);
     else Note(School.building().auditorium()?TEXT("南阶教室  ·  走近空座按 F 坐下，按 G 打开投影"):SchoolName()+TEXT("  ·  Y 楼层导览    V 切换视角    R 出楼"),3.3);
     if(!bSandbox)Save(false);
@@ -101,6 +111,18 @@ FString ANingliuMode::SchoolHint()const{
         return nl::mingde::inNorth(School.pos)?TEXT("沿西连廊回南楼乘电梯     Y 导览     R 出楼"):
             TEXT("01 室西侧连廊通往北楼     Y 导览     R 出楼");
     }
+    if(School.changwang()){
+        if(School.seat>=0)return School.rooms[room].hasScreen()?
+            TEXT("O 数据绘图课    F 起身    G 投影    L 灯光    V 视角"):TEXT("O 数据绘图课    F 起身    L 灯光    V 视角");
+        if(School.byDoor())return TEXT("F 走向二楼平台     Y 楼层导览     V 视角");
+        if(room<0&&School.level==1&&School.pos.z>2.1)return TEXT("穿过大厅往左到 202 机房     Y 楼层导览     R 出楼");
+    }
+    if(School.oufang()){
+        if(School.seat>=0)return School.rooms[room].hasScreen()?
+            TEXT("O 光学课    F 起身    G 投影    L 灯光    V 视角"):TEXT("O 光学课     F 起身     L 灯光     V 视角");
+        if(School.byDoor())return TEXT("F 走出西门     Y 楼层导览     V 视角");
+        if(School.pos.z>nl::oufang::join)return TEXT("穿过展厅到教学区     Y 楼层导览     R 出楼");
+    }
     if(School.seat>=0)return School.rooms[room].hasScreen()?TEXT("O 天气课    F 起身    G 投影    L 灯光    V 视角"):TEXT("O 天气课     F 起身     L 灯光     V 视角");
     if(School.byDoor())return TEXT("F   离开教学楼        Y   楼层导览        V   视角");
     if(School.byLift())return TEXT("F   呼叫电梯        Y   楼层导览        R   出楼");
@@ -115,13 +137,13 @@ FString ANingliuMode::SchoolHint()const{
     return TEXT("Y   楼层导览        V   视角        R   出楼");
 }
 void ANingliuMode::SchoolAction(int code){
-    if(code>=500&&code<500+nl::interiorCount){EnterSchool(code-500);return;}
+    if(code>=500&&code<500+nl::directory::count){EnterSchool(nl::directory::site(code-500));return;}
     if(code==510){
         if(School.library())School.card.panel=nl::library::Panel::Plan;
         bElevator=false;Open(ENLPage::Directory);ToastTime=0.;return;
     }
-    if(code>=560&&code<560+nl::interiorCount){
-        const int id=code-560;const auto at=nl::teachingSite(id).outside();
+    if(code>=560&&code<560+nl::directory::count){
+        const int id=nl::directory::site(code-560);const auto at=nl::teachingSite(id).outside();
         if(TrackingRecovery()&&CanPauseRecovery())TrackRecovery(false);
         ClearPin();
         Pin={at.p,SchoolName(id),at.h,true};Open(ENLPage::Play);
@@ -163,8 +185,10 @@ void ANingliuMode::SchoolAction(int code){
         if(code==513){
             if(!School.rooms[room].hasScreen()){Note(TEXT("这里没有投影仪。"),1.6);return;}
             const TCHAR* topics[]={TEXT("气压场的判读"),TEXT("二叉树与查找"),TEXT("谐波与波形"),TEXT("雷达回波图")};
+            const TCHAR* series[]={TEXT("逐时气温曲线"),TEXT("逐小时温差"),TEXT("三点滑动平均"),TEXT("比较两条曲线")};
+            const TCHAR* optics[]={TEXT("光的反射"),TEXT("光的折射"),TEXT("临界角与全反射"),TEXT("用数据拟合折射率")};
             s.slide=s.slide>=3?-1:s.slide+1;
-            Note(s.slide<0?TEXT("投影幕已收起"):FString::Printf(TEXT("第 %d / 4 页    %s"),s.slide+1,topics[s.slide]),1.69);
+            Note(s.slide<0?TEXT("投影幕已收起"):FString::Printf(TEXT("第 %d / 4 页    %s"),s.slide+1,School.changwang()?series[s.slide]:School.oufang()?optics[s.slide]:topics[s.slide]),1.69);
         }else{
             s.dim=!s.dim;Note(s.dim?TEXT("教室已关灯"):TEXT("教室已开灯"),1.3);
         }
@@ -172,7 +196,7 @@ void ANingliuMode::SchoolAction(int code){
     }
     if(code>=520&&code<528){
         const int floor=code-520;
-        if(floor>=b.levels||(!bSandbox&&!School.byLift())){Note(TEXT("请到走廊西端的电梯前选层。"));return;}
+        if(floor>=b.levels||(!bSandbox&&!School.byLift())){Note(School.changwang()?TEXT("请到走廊尽头的电梯前选层。"):School.oufang()?TEXT("请到走廊北端的电梯前选层。"):TEXT("请到走廊西端的电梯前选层。"));return;}
         Sim->posture.reset();
         School.changeLevel(floor);School.sync(*Sim);GuidedRoom=-1;Lessons.Dirty=true;
         ViewYaw=School.facing;ViewPitch=-.098;bViewSet=false;Open(ENLPage::Play);
@@ -259,21 +283,35 @@ void ANingliuMode::SchoolCamera(double dt){
 void ANingliuMode::LessonAction(int Code){
     if(Code==700){
         if(Page==ENLPage::Play&&School.active()&&!Record.pending()&&
-            WeatherClass.open(WeatherLessons,School.site,School.seat>=0,!bSandbox)){
+            WeatherClass.open(WeatherLessons,nl::directory::course(School.site),School.seat>=0,!bSandbox)){
+            BeamAngle=nl::optics::initial(WeatherClass.index());
+            ChartPoint=nl::chart::initial(WeatherClass.index());
             Open(ENLPage::Lesson);ToastTime=0.;
         }
         return;
     }
     if(Page!=ENLPage::Lesson)return;
-    if(Code==709||!WeatherClass.active()||School.seat<0||WeatherClass.site()!=School.site){
+    if(Code==709||!WeatherClass.active()||School.seat<0||WeatherClass.site()!=nl::directory::course(School.site)){
         Open(ENLPage::Play);KeyDelay=.106;return;
+    }
+    if(Code>=711&&Code<=713){
+        const auto page=WeatherClass.view();
+        if(page!=nl::LessonView::Feedback&&page!=nl::LessonView::Review)return;
+        if(School.changwang()){
+            const int task=WeatherClass.index();
+            ChartPoint=Code==713?nl::chart::initial(task):nl::chart::select(task,ChartPoint+(Code==711?-1:1));
+        }else if(School.oufang()){
+            BeamAngle=Code==713?nl::optics::initial(WeatherClass.index()):
+                nl::optics::change(BeamAngle,Code==711?-1:1);
+        }
+        return;
     }
     bool change=false;
     if(Code>=701&&Code<=703){
         change=WeatherClass.choose(WeatherLessons,Code-701);
         if(change){
             Scene.Sound(WeatherClass.correct()?TEXT("stamp"):TEXT("step_alt"),.33*SoundVolume);
-            const auto event=WeatherClass.index()==2?Contacts.study(WeatherClass.site(),ContactContext()):nl::ContactEvent::None;
+            const auto event=!School.elective()&&WeatherClass.index()==2?Contacts.study(WeatherClass.site(),ContactContext()):nl::ContactEvent::None;
             if(nl::CampusContacts::changed(event)){ContactEventNotice(2,event);ContactSave();}
             else if(!bSandbox)Save(false);
         }
@@ -282,6 +320,8 @@ void ANingliuMode::LessonAction(int Code){
     else if(Code==708)change=WeatherClass.retry();
     else if(Code==710)change=WeatherClass.review();
     if(change){
+        BeamAngle=nl::optics::initial(WeatherClass.index());
+        ChartPoint=nl::chart::initial(WeatherClass.index());
         if(Code>703)Scene.Sound(TEXT("step_alt"),.21*SoundVolume,1.5);
         Hover=-1;Clicks.Reset();PhaseSeconds=0.;
     }

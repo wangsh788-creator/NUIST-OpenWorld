@@ -40,5 +40,7 @@ Review/.gallery-*/
 /docs/BuildHashes.sha256
 Review/*.mp4
 /Unreal/Content/Campus/
+# Reconstructed by tools/prepare-source.ps1 from terrain.bin.gz.
+/Play/assets/terrain.bin
 Unreal/Build/Windows/FileOpenOrder/*.log
 Models/Vehicles/*.log

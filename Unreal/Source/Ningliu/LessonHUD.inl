@@ -45,9 +45,9 @@ if(page==ENLPage::Lesson){
     }
     ring(57,43,10.,10.,Sun,3.);
     slab(40,43,34,13,sheet);slab(39,43,36,2.5,Ice);slab(45,50,24,2.,Ice);
-    label(TEXT("校园天气观察课"),88,39,22,Ivory,true);
+    label(M->School.changwang()?TEXT("数据绘图课"):M->School.oufang()?TEXT("光学演示课"):TEXT("校园天气观察课"),88,39,22,Ivory,true);
     stroke(268,27,268,51,Pale,1.,.35);
-    if(lessonUI.active())label(M->SchoolName(lessonUI.site()),290,39,20,Ice,true,0.,180.);
+    if(lessonUI.active())label(M->SchoolName(),290,39,20,Ice,true,0.,180.);
     label(lessonUI.practice()?TEXT("漫游练习    ·    不计入旅程"):TEXT("课堂示意    ·    旅程记录"),
           1021,39,17,lessonUI.practice()?Amber:Pale,false,1.,370.);
     control(709,1044,17,176,44,TEXT("返回座位"),TEXT("Esc"));
@@ -127,6 +127,8 @@ if(page==ENLPage::Lesson){
 
     // A plot can cross the three observation columns. Other diagrams are
     // drawn locally, with a plain-language label and the original units.
+    const bool dataChart=question.cards[0].icon==Symbol::Chart;
+    const bool optics=question.cards[0].icon==Symbol::Ray;
     const bool plot=question.cards[0].icon==Symbol::Trace&&questionId!=2;
     const bool gap=question.cards[1].icon==Symbol::Missing;
     if(plot){
@@ -153,7 +155,11 @@ if(page==ENLPage::Lesson){
         }
         for(int k=0;k<6;++k)stroke(x+11.,y-28.+k*9.5,x+(k%2?18.:24.),y-28.+k*9.5,Pale,1.5,.74);
     };
-    for(int i=0;i<3;++i){
+    if(dataChart){
+#include "ChartHUD.inl"
+    }else if(optics){
+#include "OpticsHUD.inl"
+    }else for(int i=0;i<3;++i){
         const auto& observation=question.cards[i];
         const double x=40.+i*400.,mx=x+190.,my=276.;
         const int level=observation.level;
@@ -334,13 +340,15 @@ if(page==ENLPage::Lesson){
     if(asking){
         // The first prompt sets the scene. Subsequent prompts suggest a way
         // to look at the diagram without revealing the correct choice.
-        static constexpr const TCHAR* hints[6][2]={
+        static constexpr const TCHAR* hints[nl::CampusLessons::count][2]={
             {TEXT("先从南门指向宿舍，再挑一支和手指同向的箭头。"),TEXT("暂时盖住风速，只看三个测点的周围有什么。")},
             {TEXT("先对齐时刻，再从三张卡里选出摆法相同的两张。"),TEXT("甲在左，乙在右。把每轮里较高的读数和日照位置连起来。")},
             {TEXT("把每把尺切成同样长的小格，再分配两条线之间的压差。"),TEXT("每幅图都有自己的图例。试着让三段距离都缩到 10 公里。")},
             {TEXT("想想空白和数字零有什么区别。直线中点是怎么得到的？"),TEXT("先找每组记录的时间间隔，再看哪一个时刻被跳过了。")},
             {TEXT("看清色块下方的数值。图中三团回波占了同样大的格子。"),TEXT("把记录按观测地点分开，再看看每个数字后面的单位。")},
-            {TEXT("按相同格号上下对齐。先数只盖住一层的，再数重叠的。"),TEXT("带斜线的格子在这扇窗外。把三扇窗能看到的格子依次拼起来。")}
+            {TEXT("按相同格号上下对齐。先数只盖住一层的，再数重叠的。"),TEXT("带斜线的格子在这扇窗外。把三扇窗能看到的格子依次拼起来。")},
+            {TEXT("入射角的正弦乘空气折射率，等于折射角的正弦乘玻璃折射率。"),TEXT("先确定光从哪种材料出发，再把入射角和临界角比较。")},
+            {TEXT("从左向右看。每走一格横轴，向上爬得最多的是哪一段？"),TEXT("找到 11 时，再看它前后紧挨着的两点。把这三个数相加再除以三。")}
         };
         slab(40,556,1180,99,Deep,.72);slab(40,556,3,99,Ice);
         label(questionId?TEXT("观察提示"):TEXT("课堂开场"),64,583,17,Ice,true);
@@ -358,7 +366,9 @@ if(page==ENLPage::Lesson){
         label(TEXT("演示"),63,632,18,Ice,true);
         label(textOf(question.demo),146,632,20,Pale,false,0.,1051.);
         if(!notice){
-            if(review)label(TEXT("按 1 / 2 / 3 切换回看题目。回看不改变得分。"),40,719,18,Pale,false,0.,865.);
+            if(optics)label(TEXT("左右键或滚轮调整入射角    ·    空格还原    ·    试验不改变得分"),40,719,18,Pale,false,0.,860.);
+            else if(dataChart)label(TEXT("左右键或滚轮移动时刻    ·    空格还原    ·    试验不改变得分"),40,719,18,Pale,false,0.,860.);
+            else if(review)label(TEXT("按 1 / 2 / 3 切换回看题目。回看不改变得分。"),40,719,18,Pale,false,0.,865.);
             else label(FString::Printf(TEXT("本轮已答 %d 题    ·    答对 %d 题"),questionId+1,lessonUI.hits()),40,719,19,Pale);
         }
         control(704,972,694,248,50,questionId==2?(review?TEXT("返回小结"):TEXT("查看小结")):

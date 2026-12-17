@@ -261,7 +261,7 @@ void FNLBreakView::Bind(ANingliuMode& game){
             for(int32 k=0;k<part.Component->GetNumSections();++k){
                 auto& r=Cache->Sources.AddDefaulted_GetRef();
                 r.Mesh=part.Component;r.Section=k;
-                r.bWindow=part.Surface==TEXT("window")||part.Surface==TEXT("glass");
+                r.bWindow=part.Surface==TEXT("window")||part.Surface==TEXT("glass")||part.Surface==TEXT("skylight");
             }
         }
     }

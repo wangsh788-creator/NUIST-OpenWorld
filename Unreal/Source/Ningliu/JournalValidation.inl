@@ -47,7 +47,7 @@
                     return Scene.Camera&&std::abs(Scene.Camera->GetCameraComponent()->FieldOfView-degrees)<.01;
                 };
                 Act(10);
-                for(const double zoom:{24.,89.}){
+                for(const double zoom:{20.,24.,89.,95.}){
                     PhotoFov=zoom;
                     expectResult(Page==ENLPage::Photo&&matchesRailFov(zoom),TEXT("all S8 cameras apply the photo zoom"));
                 }

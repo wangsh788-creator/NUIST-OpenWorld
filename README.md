@@ -6,7 +6,7 @@
 
 [![宁六路 219 号 · 给明天的风，点击下载 60 秒剧情宣传片](Review/FirstIssue/cover.webp)](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.1.0/Ningliu219-v1.1.0-Trailer.mp4)
 
-[**60 秒剧情宣传片**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.1.0/Ningliu219-v1.1.0-Trailer.mp4)　·　[镜头与配乐](Music/FirstDay/README.md)　·　[十分钟试玩](docs/Walk.md)　·　[补拍清单](docs/Facades.md)　·　[下一版的五个方向](docs/Next.md)
+[**v1.1.0 剧情宣传片 · 60 秒**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.1.0/Ningliu219-v1.1.0-Trailer.mp4)　·　[镜头与配乐](Music/FirstDay/README.md)　·　[十分钟试玩](docs/Walk.md)　·　[补拍清单](docs/Facades.md)　·　[下一版的五个方向](docs/Next.md)
 
 16:32，S8 线的列车开向信息工程大学站。三位室友约你 17:30 在气象楼南广场合影。出站后往西走，可以从东苑南门进校。沿六合大道往北走，能看到九柱门。走错路也没关系，室友会等你。
 
@@ -18,6 +18,18 @@
 - **给明天的风**　合影后按 B 读第一封信。选好床铺、和室友吃顿饭，第二天再去听课、查资料、测天气。片尾结束会自动翻开创刊号。按 P 留存整版，看到保存成功后按 Esc 收起，再按 Tab、G 看相册。
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 查看室内导览，K 找电动车。地图从默认比例放大三档后能直接点宿舍楼名，导航到入口。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
+
+## v1.2.0 · 从文达桥到藕舫园
+
+[**下载 Windows 版**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.2.0/Ningliu219-v1.2.0-Win64.zip)　·　[看实机图，沿路找门](docs/EastCampus.md)　·　[课堂玩法](docs/Lessons.md)　·　[发布说明](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/tag/v1.2.0)
+
+**从长望楼开始走一趟。** 按 **F5 → Q → P**，用 Tab 翻到「中苑与西苑」，按 **6** 看正门。按 Esc 放下相机，穿过门廊，在《师说》石碑前按 F。沿任一侧楼梯上二楼，从信息中心进门，向左找 202。选空位按 F 坐下，按 O 把七个时刻的气温连成曲线。
+
+![长望楼的金字、拱顶与通向信息中心的双梯](Review/EastCampus/entrance.webp)
+
+- **池边的两座桥**　从「中苑与西苑」的 1 号机位沿池岸走。折桥尽头是水亭，绕到北面的直桥才能过池去藕舫楼。沿途还可以看长望塔、北辰楼、范仲淹像和校名花坛。
+- **文达桥到东苑**　在「东苑与文达桥」按 1，从文德楼往明德楼一路上坡，桥北有小路。按 7 去厚善园，按 9 看东苑美食街，按 0 看晖园宿舍。三页共 36 个取景点。拍风景时按 C 可暂时隐藏路上的人车。
+- **带着问题进教室**　自由漫游按 **Y → 8** 直达藕舫楼，在 201 调入射角，观察什么时候看不到折射光。**Y → 9** 直达长望楼。主线中同样的按键会标出入口。八座教学楼共 332 间房，新增两门选修课，原有六门课进度保留。
 
 ## v1.1.0 · 校园取景
 

@@ -7,7 +7,7 @@ from shapely import prepare, contains_xy, intersects_xy, segmentize, get_coordin
 from shapely.ops import substring
 from shapely.affinity import translate, scale
 import re, time, sys
-import site_layout,wenchang
+import site_layout,wenchang,wenda
 import facade_skin
 assets=ROOT/'Play/assets'
 core=unary_union([shape('93553391'),shape('589632384')])
@@ -57,9 +57,9 @@ def roadwidth(i,t,inside):
     return dict(secondary=10.6,tertiary=8.4,residential=6.3,unclassified=7.2,service=7.5 if inside else 5.8,footway=2.7 if inside else 2.2,steps=3,path=2.5,cycleway=3.5,pedestrian=4.8).get(rt,6)
 tunholes=[];tunTop=[];tundrives=[]
 def bake_tunnels():
-    # At grade for the boulevard, under it for the campus connector. Carriageway
-    # and sidewalk have the same continuous profile as the simulation.
-    for i,L,w,h in [('1498513299',33,12.5,4.46),('1498513298',19,3.28,4.25)]:
+    wenda.bake(sys.modules[__name__])
+    # Keep the small northern passage separate from the Wenda crossing.
+    for i,L,w,h in [('1498513298',13.2,3.28,4.25)]:
         a,b=points(i);x=(a[0]+b[0])*.5;z=(a[1]+b[1])*.5
         yaw=atan2(b[1]-a[1],b[0]-a[0]);half=math.dist(a,b)/2
         if i=='1498513298':half=10.85;L=13.2
@@ -87,14 +87,6 @@ def bake_tunnels():
                     vs=[p(u,k,t+.02+dy),p(u,j,t+.02+dy),p(v,j,q+.02+dy),p(v,k,q+.02+dy)]
                     if s==1:vs.reverse()
                     trim.quad(*vs,c)
-                if i=='1498513299':
-                    # Broad pedestrian and bike shoulders flank the two car lanes.
-                    shoulder=s*6.45
-                    vs=[p(u,shoulder,t+.037),p(u,shoulder+.142*s,t+.037),p(v,shoulder+.142*s,q+.037),p(v,shoulder,q+.037)]
-                    if s<0:vs.reverse()
-                    trim.quad(*vs,0xf0efe3)
-                if i=='1498513299' and s==1:
-                    trim.quad(p(u,-.065,t+.02),p(u,.065,t+.02),p(v,.065,q+.02),p(v,-.065,q+.02),0xffcb4d)
         trim.cube(x,-.28,z,2*half,.62,2*w+.12,0x969897,yaw,True)
         for s in (-1,1):
             for a in (-1,1):
@@ -108,10 +100,6 @@ def bake_tunnels():
             for i2 in range(-4,5):
                 k=xz(x,z,yaw,i2*4.5,w*.68*s)
                 light.cube(k[0],-.65,k[1],2.4,.1,.34,0xffebc5,yaw,True)
-        if i=='1498513299':
-            for s in (-1,1):
-                k=xz(x,z,yaw,s*half,0)
-                sign('东苑' if s<0 else '中苑',k[0]+s*.49,-.44,k[1],3.5,.62,yaw-s*pi/2,'road','EAST' if s<0 else 'CENTRAL')
     wenchang.bake(sys.modules[__name__])
 roads=[]
 def collect_roads():
@@ -173,8 +161,8 @@ def bake_roads(drive,walk,fields):
     pavement=unary_union([drive.buffer(2.18,quad_segs=3),walk,apron]).difference(drive.buffer(-.16)).difference(slot)
     pavement=pavement.simplify(.045)
     drive=drive.difference(slot).simplify(.028)
-    m.batch('paving').floor(pavement,.023,0xe7e4dd,4.9)
-    m.batch('asphalt').floor(drive,.046,0xf0f0f0,7.8)
+    m.batch('paving').floor(pavement.difference(wenda.EXCAVATION),.023,0xe7e4dd,4.9)
+    m.batch('asphalt').floor(drive.difference(wenda.EXCAVATION),.046,0xf0f0f0,7.8)
     # Tiled central library court + concentric compass bands below the radar.
     for x,z,w,d,angle in [(-2378,446.9,39,65,-.122),(-1532.12,251.6,58,34,-.139)]:
         b=m.at(x,z,'slabs');b.floor(rectangle(x,z,w,d,angle).difference(drive),.048,0xdcdedb,6.5)
@@ -197,7 +185,7 @@ def bake_roads(drive,walk,fields):
     white=m.batch('paint')
     for pg in rings(shoulder):
         for ring in [pg.exterior,*pg.interiors]:
-            white.stroke(list(ring.coords),.066,.11,0xe9e7d8)
+            wenda.strike(white,list(ring.coords),.066,.11,0xe9e7d8)
     count=0
     for i,line,w,paved,inside,typ in roads:
         if not paved or w<7.25:continue
@@ -212,19 +200,19 @@ def bake_roads(drive,walk,fields):
                     for off in ([-1.83,1.83] if w>10 else [0.]):
                         l=substring(piece,v,min(v+3.7,piece.length))
                         c=list(l.coords);a=c[0];e=c[-1];ang=atan2(e[1]-a[1],e[0]-a[0])
-                        b.stroke([xz(x,z,ang,0,off) for x,z in c],.07,.13,0xeaeae2)
+                        wenda.strike(b,[xz(x,z,ang,0,off) for x,z in c],.07,.13,0xeaeae2)
             elif w>8.5:
-                b.stroke(list(piece.coords),.07,.125,0xe8b35d)
+                wenda.strike(b,list(piece.coords),.07,.125,0xe8b35d)
             elif inside:
                 for v in np.arange(3,piece.length-2,8):
-                    b.stroke(list(substring(piece,v,min(v+3.4,piece.length)).coords),.07,.12,0xefca72)
+                    wenda.strike(b,list(substring(piece,v,min(v+3.4,piece.length)).coords),.07,.12,0xefca72)
             if inside and piece.length>71 and w>7.2:
                 for v in [9.7,piece.length-10]:
                     a=piece.interpolate(v-1).coords[0];e=piece.interpolate(v+1).coords[0]
                     if Point(a).distance(holes)<10:continue
                     ang=atan2(e[1]-a[1],e[0]-a[0])
                     for o in np.arange(-w/2+.85,w/2-.48,.84):
-                        b.stroke([xz(*a,ang,-.5,o),xz(*e,ang,.5,o)],.078,.405,0xf3f1e5)
+                        wenda.strike(b,[xz(*a,ang,-.5,o),xz(*e,ang,.5,o)],.078,.405,0xf3f1e5)
                     count+=1
     return unary_union([drive,pavement,apron,holes]).simplify(.1),drive
 def waters():
@@ -240,10 +228,15 @@ def waters():
                 b=m.batch('cement');b.floor(p.buffer(.55).difference(p),.017,0xd8d6c8,3.5)
     water=unary_union(ps)
     trench=unary_union(tunholes)
-    terrain=box(-6200,-3800,2600,4800).difference(water).difference(trench)
+    terrain=box(-6200,-3800,2600,4800).difference(water).difference(trench).difference(wenda.EXCAVATION)
     m.batch('grass').floor(terrain,0,0xbfffa1,12.5)
     return water
 def facades(replace,drive):
+    import east_hall, oufang_facade, beichen, changwang, qinyuan_lane
+    east_homes={'862952674','862952675','862952676','862952677','862952686','862959377','1114843839'}
+    handcrafted={'862952691':east_hall.HEIGHT,'1114839562':oufang_facade.HEIGHT,
+                 beichen.SITE:beichen.HEIGHT,changwang.SITE:changwang.HEIGHT,**qinyuan_lane.SITE}
+    slots={}
     streets=site_layout.Streets(drive)
     blocks=[]
     # Physical trim stays separate from placement masks. Changing a handle
@@ -268,17 +261,31 @@ def facades(replace,drive):
             n=int(float(t.get('building:levels',0) or 0)) if re.match(r'^[.0-9]+$',t.get('building:levels','')) else 0
             if not n:n=(6 if dorm else 3 if '食堂' in name else 5 if g.area>600 else 2) if inside else (rng.choice([6,7,9,12,15,17]) if 390<g.area<2800 else 3 if g.area>100 else 1)
             if '体育馆' in name:n=5
+            if i=='1316175152':n=2
             height=n*(3.26 if dorm else 3.92 if inside else 3.15)
             if i in replace:height={'气象楼':52,'滨江楼':29,'信息科技大楼':76,'图书馆':33,'逸夫楼':30,'行政楼':28}.get(name,height)
             height={'1424945038':21.40,'1424945036':34.95,'1424945037':34.95,
                     '1424945039':34.95,'1424945040':22.35,'1316305740':22.35,
                     '478388467':23.35}.get(i,height)
+            height=handcrafted.get(i,height)
             D['buildings'].append([name,round(height,2),outline(g),i,int(inside)])
             blocks.append(planting)
             if name and inside and not dorm:po(name,x,z,'building')
             if i in replace:continue
             col=rng.choice([0xf2efe4,0xdfe4e3,0xf8f3ed,0xf5ead8,0xd8d4c9,0xd8dce2] if inside else [0xced2d3,0xc7c7c2,0xd9d1c4,0xbdb3a3,0xe7ddd2])
             roof=rng.choice([0x898f91,0x929393,0x857e73,0x977a71])
+            if i in handcrafted:
+                # Keep the ordering of saved collisions, street signs and all
+                # following trees. The unnamed wing has no plaque above its door.
+                size=9 if name else 8
+                slots[i]=list(range(len(trim),len(trim)+size))
+                trim.extend([None]*size)
+                if i in qinyuan_lane.SITE and name:qinyuan_lane.register(i,g,name,sign)
+                if i=='862952691':east_hall.register(sign)
+                if g.area>210:
+                    for _ in range(min(7,max(2,int(g.area/400)))):rng.uniform(-2.8,2.8)
+                    if dorm and n<=8:rng.choice([0x7c4a44,0x85574c,0x754c46,0x57565c])
+                continue
             if inside:
                 facade_skin.elevation(m,g,x,z,i,name,t['building'],height,n)
             else:
@@ -311,7 +318,7 @@ def facades(replace,drive):
                     p1,p2,p3,p4=r;top1=plus(mul(plus(p1,p4),.5),(0,1.92,0));top2=plus(mul(plus(p2,p3),.5),(0,1.92,0))
                     rc=rng.choice([0x7c4a44,0x85574c,0x754c46,0x57565c])
                     if t.get('building')=='dormitory':
-                        facade_skin.roof(m,g,x,z,i,height,r,rc)
+                        if i not in east_homes:facade_skin.roof(m,g,x,z,i,height,r,rc)
                     else:
                         for f in [[p1,p2,top2,top1],[p3,p4,top1,top2]]:
                             if cross(sub(f[1],f[0]),sub(f[2],f[0]))[1]<0:f.reverse()
@@ -324,7 +331,9 @@ def facades(replace,drive):
             yaw=atan2(b[1]-a[1],b[0]-a[0]);mx=(a[0]+b[0])*.5;mz=(a[1]+b[1])*.5
             def pos(u,v):return xz(mx,mz,yaw,u,-v)
             def box1(u,v,y,w,h,d,c):
-                p=pos(u,v);mb.cube(p[0],y,p[1],w,h,d,c,yaw,True)
+                p=pos(u,v)
+                if i!='1316175152' and i not in east_homes:
+                    mb.cube(p[0],y,p[1],w,h,d,c,yaw,True)
                 # Doors and jambs reach ground. Raised fittings get their
                 # true underside so walkers can still pass below the awning.
                 low=y-.5*h
@@ -341,4 +350,4 @@ def facades(replace,drive):
                 box1(0,.5,4.72,ww+.5,1.25,.3,0x203f53)
                 u,v=pos(0,.67);sign(name,u,4.71,v,ww,1.03,yaw+pi,'campus')
     print('Adjusted',len(streets.revised),'footprints for measured street clearance.')
-    return unary_union(blocks)
+    return unary_union(blocks),slots

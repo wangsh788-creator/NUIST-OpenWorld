@@ -10,12 +10,19 @@
 
 namespace {
 namespace teaching {
-enum Finish:int {Matte,Steel,Window,Letter,Panel,Luminous,Flooring,Shade,LibraryArt,MingdeArt,CommonsArt,StudyArt,FinishCount};
+enum Finish:int {Matte,Steel,Window,Letter,Panel,Luminous,Flooring,Shade,LibraryArt,MingdeArt,CommonsArt,
+                 StudyArt,OufangArt,OufangScreen,ChangwangArt,ChangwangScreen,FinishCount};
 constexpr uint32 White=0xffffff,Charcoal=0x354149,Aluminium=0xaab4b3,Wood=0xb3804b,SteelBlue=0x456175;
 struct Theme {
     uint32 wall,trim,base,accent,accent2,desk,chair,door,floor,tile;
 };
 const Theme& palette(int index){
+    static constexpr Theme oufang={0xf5f2e9,0xd2dce1,0x65717c,0x155378,0xc8904f,
+                                    0xd6ad76,0x246475,0x986644,0xe3e3db,0xabaea9};
+    if(index==nl::oufangSite)return oufang;
+    static constexpr Theme changwang={0xeff3f2,0xcad9d9,0x425867,0x12636f,0xe6b665,
+                                       0xc89262,0x1c525e,0x946147,0xe1e7e6,0xb1bdbf};
+    if(index==nl::changwangSite)return changwang;
     static constexpr Theme hues[]={
         {0xf6ecd8,0xe4c6a2,0x84634f,0x286260,0xd3944c,0xd6ae77,0x326463,0x925d3c,0xe7ded1,0xb3a390},
         {0xe7edf1,0xc0d4e1,0x687482,0x23496e,0xd69b47,0xbac7ce,0x2a5a78,0x79533a,0xe0e4e6,0xa5b7be},
@@ -154,12 +161,15 @@ void FNLSchoolScene::Init(FNLScene& scene){
         pixels[u+v*k]={255,255,255,uint8(255.*nl::ease(std::max(.0,1.-x*x-y*y)))};
     }
     bytes.Unlock();shade->UpdateResource();
-    const float glow[]={.162f,.092f,.038f,.316f,.825f,2.06f,.146f,0.f,.481f,.452f,.56f,.34f};
+    const float glow[]={.162f,.092f,.038f,.316f,.825f,2.06f,.146f,0.f,.481f,.452f,.56f,.34f,.36f,.88f,.34f,.87f};
+    static_assert(sizeof(glow)/sizeof(glow[0])==FinishCount);
     for(int i=0;i<FinishCount;++i){
         auto* m=scene.Material(i==Window?TEXT("glass"):i==Shade?TEXT("soft"):i==Steel?TEXT("metal"):TEXT("solid"),true);
         if(i==Letter||i==Panel||i==Shade)m->SetTextureParameterValue(TEXT("Pattern"),i==Shade?shade:atlas);
         if(i==CommonsArt)m->SetTextureParameterValue(TEXT("Pattern"),scene.Texture(TEXT("commons.png")));
         if(i==StudyArt)m->SetTextureParameterValue(TEXT("Pattern"),scene.Texture(TEXT("study_print.png")));
+        if(i==OufangArt||i==OufangScreen)m->SetTextureParameterValue(TEXT("Pattern"),scene.Texture(TEXT("oufang.png")));
+        if(i==ChangwangArt||i==ChangwangScreen)m->SetTextureParameterValue(TEXT("Pattern"),scene.Texture(TEXT("changwang_rooms.png")));
         if(i==MingdeArt)m->SetTextureParameterValue(TEXT("Pattern"),scene.Texture(TEXT("mingde_link.png")));
         if(i==LibraryArt)m->SetTextureParameterValue(TEXT("Pattern"),scene.Texture(TEXT("library_print.png")));
         if(i==Shade||i==Window)m->SetScalarParameterValue(TEXT("Alpha"),i==Shade?.353f:.105f);
@@ -167,6 +177,8 @@ void FNLSchoolScene::Init(FNLScene& scene){
         m->SetScalarParameterValue(TEXT("Emit"),glow[i]);
         Paints.Add(m);
     }
+    // Oufang already has a detailed outdoor vestibule in terrain.bin. Only
+    // the original six schools and the library need separate facade panels.
     for(int i=0;i<nl::interiorCount;++i){
         auto* portal=mesh(scene,false);
         nl::TeachingPlan p;p.site=i;
@@ -177,6 +189,11 @@ void FNLSchoolScene::Init(FNLScene& scene){
         portal->SetCullDistance(18000.f);
         Portals.Add(portal);
     }
+    Pendulum=mesh(scene);
+    Geometry assembly(nl::oufangSite);
+    oufangMesh::bob(assembly);
+    assembly.finish(Pendulum,Paints,nl::oufang::building(),0.);
+    Pendulum->SetVisibility(false);
     for(int j=0;j<9;j++){
         auto* actor=scene.Host->GetWorld()->SpawnActor<APointLight>();
         auto* bulb=CastChecked<UPointLightComponent>(actor->GetLightComponent());
@@ -211,6 +228,16 @@ void FNLSchoolScene::Draw(ANingliuMode& game,bool active){
     const auto& p=game.School;auto& scene=game.Scene;
     const int site=active&&p.active()?p.site:-1;
     if(site<0&&VisibleSite<0)return;
+    const bool exhibit=site==nl::oufangSite&&p.level==p.entranceLevel();
+    if(Pendulum->IsVisible()!=exhibit)Pendulum->SetVisibility(exhibit);
+    if(exhibit){
+        const auto& b=p.building();
+        constexpr double a=oufangMesh::amplitude;
+        const double omega=std::sqrt(9.81/oufangMesh::length)/(1.+a*a/16.);
+        const double roll=a*std::sin(game.Seconds*omega);
+        const auto pivot=FNLScene::World(b.world(nl::oufang::pendulum),p.base()+b.rise-.357);
+        Pendulum->SetRelativeLocationAndRotation(pivot,FRotator(0.,FMath::RadiansToDegrees(b.yaw),FMath::RadiansToDegrees(roll)));
+    }
     if(site!=VisibleSite){
         if(Portals.IsValidIndex(VisibleSite))Portals[VisibleSite]->SetVisibility(true);
         if(Portals.IsValidIndex(site))Portals[site]->SetVisibility(false);
@@ -255,6 +282,8 @@ void FNLSchoolScene::Draw(ANingliuMode& game,bool active){
         Paints[Steel]->SetScalarParameterValue(TEXT("Emit"),off?.023f:.092f);
         Paints[Letter]->SetScalarParameterValue(TEXT("Emit"),off?.105f:.316f);
         Paints[StudyArt]->SetScalarParameterValue(TEXT("Emit"),off?.089f:.34f);
+        Paints[ChangwangArt]->SetScalarParameterValue(TEXT("Emit"),off?.091f:.34f);
+        Paints[OufangArt]->SetScalarParameterValue(TEXT("Emit"),off?.093f:.36f);
         Paints[Flooring]->SetScalarParameterValue(TEXT("Emit"),off?.026f:.146f);
     }
     if(change||Dirty||room!=ActiveRoom||(LastLight-p.pos).size2()>2.22||std::abs(p.smoothHeight-LastLightH)>.77){

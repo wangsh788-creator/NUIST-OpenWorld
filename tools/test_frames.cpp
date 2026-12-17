@@ -17,6 +17,12 @@ int main(int argc,char** argv){
         ++checks;
         if(!ok&&++failures<16)std::cerr<<"FAIL "<<what<<'\n';
     };
+    check(!frames::valid(-1)&&!frames::valid(int(frames::views.size())),"invalid frame");
+    for(int page=0;page<frames::pages;++page)for(int k=0;k<frames::perPage;++k){
+        const int n=frames::slot(page,k);
+        check(frames::valid(n)&&n/frames::perPage==page&&n%frames::perPage==k,"page index");
+        check(frames::first+n<500&&frames::tab+page<460,"camera command range");
+    }
     for(const auto& view:frames::views){
         check(view.minute>=0&&view.minute<1440&&std::abs(view.pitch())<1.28&&view.lens>=20.&&view.lens<=95.,view.name);
         if(view.elevated()){
@@ -32,6 +38,25 @@ int main(int argc,char** argv){
     for(double side:{-1.,1.}){
         const V post={-1840.+side*1.84*std::cos(.125),194.-side*1.84*std::sin(.125)};
         check(city.blocked(post,.055,.281,1.8),"arch pier");
+    }
+    const double angle=std::atan2(25.88,14.7);
+    auto entrance=[&](double u,double depth){
+        return V{-1771.87,14.06}+V{std::cos(angle),-std::sin(angle)}*u+V{std::sin(angle),std::cos(angle)}*depth;
+    };
+    auto treeBed=entrance(14.92,7.29);
+    check(city.blocked(entrance(14.,7.29),.055,.28,1.8),"planter blocks feet");
+    check(city.blocked(treeBed,.462,.28,1.8),"tree trunk on planter");
+    check(city.blocked(entrance(0.,5.306),.43,.28,1.8),"doorpost");
+    for(double u:{-4.23,-2.05,-1.02,1.02,2.05,4.23}){
+        double height=.055;
+        for(int j=0;j<=126;++j){
+            const auto p=entrance(u,10.88-.04*j);
+            const auto next=city.ground(p,height);
+            check(!next.wet&&next.h>=height-.01&&next.h-height<.16,"canteen risers");
+            check(!city.blocked(p,next.h,.305,1.815),"canteen doorway");
+            height=next.h;
+        }
+        check(std::abs(height-.43)<.005,"can stand under canopy");
     }
     const V center{-1840.,194.},out{std::sin(.125),std::cos(.125)};
     for(int i=-31;i<=40;++i){

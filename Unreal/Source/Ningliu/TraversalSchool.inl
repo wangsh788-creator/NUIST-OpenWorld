@@ -27,7 +27,9 @@ struct TraversalRoom {
         if(!traversal::finite(p))return Fail::Blocked;
         const auto& b=school.building();
         const V q=b.local(p.p);
-        if(school.mingde()){
+        if(school.oufang()){
+            if(!oufang::within(q,school.level,radius))return Fail::Blocked;
+        }else if(school.mingde()){
             if(!mingde::within(q,radius))return Fail::Blocked;
         }else if(std::abs(q.x)>school.innerW()-radius||std::abs(q.z)>school.innerD()-radius)return Fail::Blocked;
         if(school.library()&&q.x<school.stairEnd()&&(q.z< -school.hall||q.z>7.19))return Fail::Blocked;

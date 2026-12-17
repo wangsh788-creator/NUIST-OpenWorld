@@ -1,11 +1,10 @@
 // Optional integration test. Uses production route geometry, court simulation,
 // library reader and weather classes. No game startup and no save directory.
 #include "CampusContacts.h"
-#include "CampusLessons.h"
+#include "CampusDirectory.h"
 #include "CourtPlay.h"
 #include "LibraryPages.h"
 #include "Pathfinder.h"
-#include "TeachingPlan.h"
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -47,7 +46,13 @@ void graph(const nl::Pathfinder& nav,Spot a,Spot b){
     REQUIRE(gap<=1.5);
 }
 void spots(const nl::City& city,const nl::Pathfinder& nav){
-    static_assert(nl::library::books==Bank::books&&nl::teachingCount==nl::CampusLessons::count);
+    static_assert(nl::library::books==Bank::books&&nl::teachingCount==nl::CampusLessons::optics);
+    static_assert(nl::CampusLessons::count==nl::teachingCount+2);
+    static_assert(nl::directory::site(8)==nl::changwangSite&&nl::directory::site(9)==-1);
+    static_assert(nl::directory::course(nl::changwangSite)==nl::CampusLessons::chart);
+    static_assert(nl::directory::site(6)==nl::librarySite&&nl::directory::site(7)==nl::oufangSite);
+    static_assert(nl::directory::course(nl::librarySite)==-1&&nl::directory::course(nl::commons::dining)==-1);
+    static_assert(nl::directory::course(nl::oufangSite)==nl::CampusLessons::optics);
     REQUIRE(distance(Bank::meeting(0),spot(nl::library::outside()))<.001);
     REQUIRE(std::abs(Bank::meeting(0).h-nl::library::outside().h)<.001);
     REQUIRE(std::abs(Bank::meeting(0).yaw-nl::library::outside().ang)<.001);
@@ -72,10 +77,16 @@ void spots(const nl::City& city,const nl::Pathfinder& nav){
     graph(nav,plaza,library);graph(nav,library,field);graph(nav,field,library);
     graph(nav,plaza,Bank::objective(2,0));graph(nav,Bank::objective(2,0),plaza);
     graph(nav,plaza,Bank::objective(2,1));graph(nav,Bank::objective(2,1),plaza);
-    for(int id=0;id<nl::teachingCount;++id){
+    for(int row=0;row<nl::directory::count;++row){
+        const int id=nl::directory::site(row);
         const auto p=nl::teachingSite(id).outside();
         REQUIRE(nl::schoolEntrance(p)==id);
+        if(row<nl::teachingCount)REQUIRE(id==row&&nl::directory::course(id)==row);
     }
+    const auto porch=spot(nl::teachingSite(nl::oufangSite).outside());
+    graph(nav,plaza,porch);graph(nav,porch,plaza);
+    const auto landing=spot(nl::teachingSite(nl::changwangSite).outside());
+    graph(nav,plaza,landing);graph(nav,landing,plaza);
     Bank b;
     Ctx c;
     const auto west=Bank::meeting(1),east=Bank::objective(1,1),shot=Bank::objective(1,0);
@@ -184,10 +195,29 @@ void indoors(){
     }
     REQUIRE(p.card.finished==nl::library::all);
     nl::CampusLessons lessons;
+    // The eighth directory row opens an elective in a teaching room. Its
+    // course ID must never be treated as a library visit or weather credit.
+    Bank extra;
+    REQUIRE(extra.invite(2,1,c)==Event::Accepted&&extra.interact(2,Bank::meeting(2),c)==Event::Started);
+    p.enter(nl::directory::site(7));
+    REQUIRE(p.oufang()&&p.shownLevel()==2);
+    for(int i=0;i<int(p.chairs.size());++i){
+        if(p.chairs[i].room==0&&p.chairs[i].person<0&&p.aisleFor(i,p.pos)&&p.sit(i))break;
+    }
+    nl::LessonSession elective;
+    REQUIRE(elective.open(lessons,nl::directory::course(p.site),p.seat>=0,true));
+    for(int i=0;i<3;++i){
+        REQUIRE(elective.choose(lessons,elective.question().correct));
+        REQUIRE(elective.advance());
+    }
+    REQUIRE(lessons.entry(nl::CampusLessons::optics).completed()&&lessons.completed()==0);
+    REQUIRE(extra.study(elective.site(),c)==Event::None&&extra.entry(2).stage==nl::ContactStage::Doing);
+    REQUIRE(p.card.finished==nl::library::all);
+    p.leave();
     for(int pass=0;pass<3;++pass)for(int site=0;site<nl::teachingCount;++site){
         REQUIRE(b.invite(2,1,c)==Event::Accepted&&b.interact(2,Bank::meeting(2),c)==Event::Started);
         nl::LessonSession ui;
-        REQUIRE(ui.open(lessons,site,true,pass!=2));
+        REQUIRE(ui.open(lessons,nl::directory::course(site),true,pass!=2));
         if(pass==1)REQUIRE(ui.retry());
         for(int i=0;i<3;++i){
             const int option=(ui.question().correct+(pass==1?0:1))%3;
@@ -200,6 +230,7 @@ void indoors(){
         REQUIRE(b.entry(2).pending.detail==site);
         REQUIRE(b.interact(2,Bank::meeting(2),c)==(pass==0&&site==0?Event::Delivered:Event::Repeated));
     }
+    REQUIRE(lessons.completed()==nl::teachingCount);
 }
 }
 int main(int argc,char** argv){

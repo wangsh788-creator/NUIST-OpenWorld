@@ -12,6 +12,7 @@ docs/THREE-LICENSE.txt text eol=lf
 *.uasset binary
 *.dat binary
 *.bin binary
+*.gz binary
 *.wav binary
 *.jpg binary
 *.png binary

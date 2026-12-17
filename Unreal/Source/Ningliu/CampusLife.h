@@ -46,6 +46,7 @@ private:
         std::vector<double> distance,heights,stops;
         Bounds bounds;
         double pace=0,preference=1;
+        double spawnRadius=0; // Zero uses the normal street radius. Existing walkers can continue farther.
         bool loop=false;
         double length()const{return distance.back();}
         double bound(double s)const;
@@ -77,8 +78,9 @@ private:
     double randomUnit();
     void buildNetwork(const Run& initial);
     void route(LifeKind kind,const std::vector<V>& center,double offset,double pace,
-               double preference=1,bool circuit=false,const std::vector<double>& heights={});
-    void shuttleLine(const Run& initial);
+               double preference=1,bool circuit=false,const std::vector<double>& heights={},
+               double spawnRadius=0.);
+    void shuttleLine(const Run& initial,const std::vector<Road>& roads);
     void fitShuttle(size_t routeIndex,const Run& initial);
     void populate(const Run& run,bool initial);
     bool spawn(const Spawn& place,const Run& run);

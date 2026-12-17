@@ -17,6 +17,8 @@ void planter(Geometry& g,double x,double y,double h,double k=1.){
         g.rod(start,mid,.005*k,0x546c2e,Matte,4);
     }
 }
+#include "ChangwangScene.inl"
+#include "OufangDisplays.inl"
 #include "SchoolFurniture.inl"
 void desk(Geometry& g,const nl::TeachingPlan& plan,const nl::StudyDesk& b,int i){
     const auto& room=plan.rooms[b.room];const auto& t=g.theme;
@@ -29,6 +31,8 @@ void desk(Geometry& g,const nl::TeachingPlan& plan,const nl::StudyDesk& b,int i)
     g.box(x,y,z+.679,.583,w-.032,.025,t.base);
     g.box(x-.238,y,z+.42,.035,w-.101,.254,pc?0x495e69:lecture?t.door:t.trim);
     if(reading)studyLamp(g,x,y,z,w,i);
+    const bool optics=plan.oufang()&&nl::oufang::optical(plan.level,room.id);
+    if(optics)oufangMesh::experiment(g,b,plan.level,room.id);
     if(!pc){
         g.box(x,y,z+.513,.469,w-.108,.028,tone(top,.76));
         if(i%6==2)g.box(x+.012,y-.162,z+.541,.221,.326,.035,0x34628b);
@@ -57,12 +61,15 @@ void desk(Geometry& g,const nl::TeachingPlan& plan,const nl::StudyDesk& b,int i)
             g.box(sx-.166,p+k,z+.026,.031,.03,.401,0x707576,Steel);
             g.box(sx,p+k,z+.015,.372,.043,.037,Charcoal,Steel);
         }
+        if(optics)continue;
+        if(pc&&plan.changwang()){changwangMesh::station(g,b,j,index);continue;}
         if(pc){
             g.box(x-.135,p,z+.765,.166,.24,.028,Charcoal);
             g.box(x-.173,p,z+.788,.043,.068,.221,Charcoal,Steel);
             g.box(x-.152,p,z+.909,.057,.544,.332,0x1f252b);
             if(index%13!=4){
-                g.art(room.kind==nl::RoomUse::Computer?9:8,x-.1215,p,z+1.083,.51,.28,1,Panel);
+                if(plan.oufang())g.art(oufangMesh::uv(9),x-.1215,p,z+1.083,.51,.28,1,OufangScreen);
+                else g.art(room.kind==nl::RoomUse::Computer?9:8,x-.1215,p,z+1.083,.51,.28,1,Panel);
                 g.box(x-.121,p-.211,z+.922,.006,.015,.009,0x61efcf,Luminous);
             }
             g.box(x+.145,p+.032,z+.762,.147,.359,.021,Charcoal);
@@ -101,7 +108,8 @@ void board(Geometry& g,const nl::TeachingPlan& plan,const nl::StudyRoom& r){
         g.box(x,y,0.,r.width()*.68,.76,.446,t.accent);
         g.box(x,y+r.side()*.32,.435,r.width()*.68,.141,.525,t.accent);
         for(double sign:{-1.,1.})g.box(x+sign*r.width()*.31,y,.412,.139,.74,.21,t.desk);
-        g.art(30+plan.site,x,(plan.innerD()-.19)*r.side(),1.71,2.44,1.22,r.side()>0?2:0);
+        if(plan.oufang())g.art(oufangMesh::uv(19),x,plan.innerD()-.19,1.71,1.57,.785,2,OufangArt);
+        else g.art(30+plan.site,x,(plan.innerD()-.19)*r.side(),1.71,2.44,1.22,r.side()>0?2:0);
         return;
     }
     if(r.kind==nl::RoomUse::Reading){
@@ -122,7 +130,7 @@ void board(Geometry& g,const nl::TeachingPlan& plan,const nl::StudyRoom& r){
     }
     if(r.laboratory()){
         labBench(g,plan,r);
-        studyMesh::instruments(g,r);
+        if(!plan.elective())studyMesh::instruments(g,r);
     }
     const double width=lecture?8.77:std::min(5.17,r.depth()-.84);
     if(lecture){
@@ -165,7 +173,9 @@ void board(Geometry& g,const nl::TeachingPlan& plan,const nl::StudyRoom& r){
     g.box(p+.072,q,b+1.027,.225,.47,.045,0x31393b);
     g.paper(261,p+.072,q,b+1.074,.453,.219,White,nl::halfTurn);
     g.box(p+.216,q,b+1.071,.052,.445,.231,Charcoal);
-    g.art(8,p+.186,q,b+1.19,.41,.21,3,Panel);
+    if(plan.changwang())g.art(changwangMesh::uv(10),p+.186,q,b+1.19,.41,.21,3,ChangwangScreen);
+    else if(plan.oufang())g.art(oufangMesh::uv(nl::oufang::maths(plan.level,r.id)?9:8),p+.186,q,b+1.19,.41,.21,3,OufangScreen);
+    else g.art(8,p+.186,q,b+1.19,.41,.21,3,Panel);
     g.rod({p+.15,q+.411,b+1.03},{p+.07,q+.396,b+1.39},.011,Charcoal);
     g.rod({p+.07,q+.396,b+1.39},{p-.044,q+.396,b+1.48},.022,0x232833);
     g.paper(262,p-.083,q-.387,b+1.032,.226,.298);

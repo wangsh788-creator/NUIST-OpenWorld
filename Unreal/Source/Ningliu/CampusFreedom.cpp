@@ -107,7 +107,11 @@ void ANingliuMode::FreeAction(int Code){
     if(Code==460&&Page==ENLPage::Roam){
         bFramePicker=!bFramePicker;Hover=-1;Clicks.Reset();return;
     }
+    if(Page==ENLPage::Roam&&bFramePicker&&Code>=nl::frames::tab&&Code<nl::frames::tab+nl::frames::pages){
+        FramePage=Code-nl::frames::tab;Hover=-1;Clicks.Reset();return;
+    }
     if(Page==ENLPage::Roam&&bFramePicker&&nl::frames::valid(Code-nl::frames::first)){
+        FramePage=(Code-nl::frames::first)/nl::frames::perPage;
         const auto& frame=nl::frames::views[Code-nl::frames::first];
         const double eye=Person.Gender==1?1.535:1.65;
         const double base=frame.elevated()?frame.eye-eye:City.ground(frame.from,frame.eye-1.65).h;

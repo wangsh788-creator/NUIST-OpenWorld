@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "CampusReadings.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "GameFramework/GameUserSettings.h"
@@ -62,7 +63,7 @@ void ANingliuMode::BeginPlay(){
     }
     if(!bTest||bAudioCheck||bBreakFilm||bTrailer)Scene.PreloadCues();
     // Dorms without a dedicated map pin use their accessible street entrance.
-    for(int i=nl::interiorCount;i<nl::planSites;++i){
+    for(int i=nl::interiorCount;i<nl::commonsEnd;++i){
         const auto& site=nl::teachingSite(i);
         const bool exists=std::any_of(City.labels.begin(),City.labels.end(),[&](const auto& p){return p.name==site.name;});
         if(!exists)City.labels.push_back({site.name,site.outside().p,0.,"commons"});
@@ -121,6 +122,10 @@ void ANingliuMode::Open(ENLPage NewPage){
     if(NewPage!=ENLPage::Lesson)WeatherClass.close();
     if(NewPage!=ENLPage::Photo){bPortrait=false;PortraitFriends.clear();PortraitHint.Reset();}
     Previous=Page;Page=NewPage;PhaseSeconds=0;
+    if(Page!=ENLPage::Photo)bQuietPhoto=false;
+    // A preset warps and opens the camera in the same update. Populate
+    // once at the destination, without advancing the simulation clock.
+    if(CanPhotoStreet()&&Life->actors.empty())Life->tick(0.,*Sim);
     if(Page!=ENLPage::Album||Previous!=ENLPage::Journal)bJournalAlbum=false;
     bConfirmJourney=false;ConfirmMessage.Reset();
     Hover=-1;Clicks.Reset();PageChoice=0;bViewSet=false;
@@ -284,6 +289,11 @@ void ANingliuMode::Interact(){
     const int old=Sim->driving,nearId=was?-1:Bikes.interactionTarget(*Sim,TrackedBike);
     if(!was&&CanMeetFriends()&&(QuestStep<3||nearId<0)){Act(10);return;}
     if(!was&&Bikes.valid(nearId)){BikeResult(Bikes.interact(*Sim,nearId));return;}
+    if(!was&&nearId<0&&!Sim->inWater&&!IsAtStation()){
+        if(const auto* stop=nl::readings::nearPoint(Sim->player)){
+            Note(FString(UTF8_TO_TCHAR(stop->text)),5.2);return;
+        }
+    }
     if(IsAtStation()&&!was&&nearId<0){
         double d0=(City.stations[0].p-Sim->player.p).len();int site=d0<60?0:1;
         const nl::Halt& s=City.stations[site];
@@ -335,7 +345,9 @@ void ANingliuMode::Teleport(int Id){
         {nl::feng::world(-38.34,-60.),nl::feng::deck,-nl::feng::siteAngle}
     };
     int i=FMath::Clamp(Id,0,int(UE_ARRAY_COUNT(Anchors))-1);
-    const auto& D=Anchors[i];
+    auto D=Anchors[i];
+    // The surveyed Wenda junction is below the old flat eastern approach.
+    if(i==6)D.h=City.ground(D.p,D.h).h;
     if(bSandbox)FreeWarp(D,bCarry?Sim->driving:-1);
     else SendTo(D.p,D.ang,D.h);
     if(i==10)ViewPitch=.086;

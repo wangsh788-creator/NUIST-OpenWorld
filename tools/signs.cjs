@@ -26,6 +26,21 @@ const root=path.join(__dirname,'..'),{chromium}=require(path.join(root,'.work','
         g.translate(w/2,y);g.scale(Math.min((w-34)/Math.max(1,g.measureText(s).width),(w/h)/(ratio||5)),1);
         g.fillText(s,0,0);g.restore()
       }
+      if(kind==='wenda'){
+        // Use the 512 px edge for the long vertical lines. stage.signs()
+        // applies the matching quarter turn to just these four boards.
+        g.fillStyle='#193251';g.fillRect(0,0,w,h);
+        g.translate(w,0);g.rotate(Math.PI/2);
+        const columns=main.split('|'),space=columns.length===3?32:38;
+        g.fillStyle='#eef3ee';g.font='bold 44px "Microsoft YaHei UI","Microsoft YaHei"';
+        for(let j=0;j<columns.length;j++){
+          g.save();g.translate(h/2+space*((columns.length-1)/2-j),0);
+          g.scale(h/w*1.42/.724,1); // square glyphs on the 0.724 × 1.42 m panel
+          Array.from(columns[j]).forEach((ch,k)=>g.fillText(ch,0,36+k*48));
+          g.restore();
+        }
+        g.restore();continue;
+      }
       if(kind==='coffee'){
         g.fillStyle='#302a2a';g.fillRect(0,0,w,h);
         if(main==='德克士'){

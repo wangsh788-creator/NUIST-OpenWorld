@@ -21,6 +21,8 @@ void seminarTable(Geometry& g,const nl::TeachingPlan& plan,const nl::StudyDesk& 
         g.box(x+w*dx,y,.044,.201,.704,.658,0x75543f);
         g.box(x+w*dx,y,.006,.284,.87,.05,Charcoal,Steel);
     }
+    if(plan.oufang()&&nl::oufang::topic(plan.level,plan.rooms[d.room].id)==nl::oufang::modelling)
+        oufangMesh::surface(g,x,y,.791,.146);
     for(const auto& seat:plan.chairs){
         if(seat.desk!=id)continue;
         const int k=std::abs(seat.slot)-1;
@@ -46,7 +48,9 @@ void seminarTable(Geometry& g,const nl::TeachingPlan& plan,const nl::StudyDesk& 
             g.box(u,lap,.777,.415,.294,.021,0x67717a,Steel);
             g.paper(261,u,lap+.033*s,.799,.318,.175,White,s>0?nl::tau*.25:-nl::tau*.25);
             g.box(u,lap-s*.14,.792,.415,.015,.259,0x263439,Steel);
-            g.art((k%2==0?8:9),u,lap-s*.126,.927,.382,.219,s>0?0:2,Panel);
+            if(plan.changwang())g.art(changwangMesh::uv(11),u,lap-s*.126,.927,.382,.219,s>0?0:2,ChangwangScreen);
+            else if(plan.oufang())g.art(oufangMesh::uv(9),u,lap-s*.126,.927,.382,.219,s>0?0:2,OufangScreen);
+            else g.art((k%2==0?8:9),u,lap-s*.126,.927,.382,.219,s>0?0:2,Panel);
             g.box(u,lap-s*.151,.901,.057,.005,.047,0xbdc8cb,Steel);
         }else{
             g.paper(k%2?263:262,u,lap+.126*s,.779,.251,.31,White,s*nl::tau*.25+.091*std::cos(k));
@@ -106,6 +110,11 @@ void labBench(Geometry& g,const nl::TeachingPlan& p,const nl::StudyRoom& r){
         const double u=y+w*((j+.5)/count-.5);
         g.box(x-.243,u,.152,.027,w/count-.019,.694,t.trim);
         g.box(x-.275,u,.712,.044,.159,.027,Charcoal,Steel);
+    }
+    if(p.changwang()){changwangMesh::racks(g,r);return;}
+    if(p.oufang()){
+        oufangMesh::lab(g,x,y,w,nl::oufang::optical(p.level,r.id));
+        return;
     }
     if(r.kind==nl::RoomUse::Computer){
         // Patch cabinets, switch stack and status lights.

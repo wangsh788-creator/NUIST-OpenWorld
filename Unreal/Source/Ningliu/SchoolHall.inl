@@ -112,7 +112,9 @@ void passage(Geometry& g,const nl::TeachingPlan& p,const nl::StudyRoom& r,double
     g.box(c,y+.162*sign,2.223,2.03,.121,.054,t.base);
     g.art(68+(rear?143:142),c,y+.218*sign,2.027,.59,.152,sign<0?2:0);
     g.box(c,y-.102*sign,1.472,.915,.067,.286,t.base);
-    g.art(68+int(r.kind)+128,c,y-.139*sign,1.615,.872,.239,direction);
+    if(p.changwang())changwangMesh::label(g,p,r,c,y-.145*sign,1.615,direction);
+    else if(p.oufang())oufangMesh::chart(g,nl::oufang::topic(p.level,r.id),c,y-.145*sign,1.615,.856,direction);
+    else g.art(68+int(r.kind)+128,c,y-.139*sign,1.615,.872,.239,direction);
     for(double h:{.98,1.133}){
         g.box(c,y-.085*sign,h,.109,.033,.092,0xf5f3e8);
         g.box(c,y-.106*sign,h+.009,.061,.021,.053,Aluminium);
@@ -131,18 +133,23 @@ void panels(Geometry& g,const nl::TeachingPlan& p,const nl::StudyRoom& r){
     const int s=r.side(),dir=s>0?2:0;
     passage(g,p,r,r.door,1.608,false);
     if(r.width()>13.55)passage(g,p,r,r.b-1.418,1.464,true);
+    if(p.changwang()){changwangMesh::room(g,p,r);return;}
     const double y=r.gallery()-s*.117;
     if(r.width()>=9.){
         const double mid=r.a+r.width()*.565;
         const int index=(r.id+p.site+p.level)%3;
-        if(!index)notice(g,mid,y,dir,24+p.site,2.17);
+        if(p.oufang()){
+            const bool maths=nl::oufang::maths(p.level,r.id);
+            oufangMesh::chart(g,maths?11:10,mid,y,1.569,2.19,dir);
+            oufangMesh::chart(g,maths?27:r.laboratory()?23:24,mid,r.gallery()+s*.136,1.582,1.817,s>0?0:2);
+        }else if(!index)notice(g,mid,y,dir,24+p.site,2.17);
         else if(index==1)studyMesh::wall(g,(studyMesh::lesson(p,r)+4)%8,mid,r.gallery(),-s,2.42);
         else for(int j=-1;j<=1;++j){
             double x=mid+j*.855;
             g.box(x,y,.975,.727,.042,1.128,g.theme.base);
             g.art(36+(r.id*5+j+p.site*3+p.level)%16,x,y-s*.028,1.535,.689,1.059,dir);
         }
-        if(!r.laboratory()&&r.kind!=nl::RoomUse::Reading){
+        if(!p.oufang()&&!r.laboratory()&&r.kind!=nl::RoomUse::Reading){
             g.art(60+(p.level+r.id)%8,r.b-.098,r.center()+.657,1.773,.722,1.083,3);
             g.art(36+(p.site+r.id)%16,r.b-.098,r.center()-.657,1.773,.722,1.083,3);
         }
@@ -269,7 +276,10 @@ void facade(Geometry& g,const nl::TeachingPlan& p,int side,double a,double b,boo
     }
 }
 #include "MingdeScene.inl"
+#include "OufangScene.inl"
 void lobby(Geometry& g,const nl::TeachingPlan& p){
+    if(p.changwang()){changwangMesh::wing(g,p);return;}
+    if(p.oufang()){oufangMesh::wing(g,p);return;}
     const auto& b=p.building();const auto& t=g.theme;
     const double h=b.rise-.17,w=p.innerW(),d=p.innerD();
     if(b.auditorium()){
@@ -440,6 +450,7 @@ void equipment(Geometry& g,const nl::TeachingPlan& p,TArray<Bulb>& bulbs){
     };
     if(!p.building().auditorium()){
         if(p.mingde())mingdeMesh::lighting(p,lamp);
+        if(p.oufang()&&p.level==p.entranceLevel())oufangMesh::lighting(h,lamp);
         for(double x=-w+1.56;x<w-.315;x+=3.38)lamp(x,0.,h-.108,1.582,-1,true);
         if(!p.building().east)for(double y:{3.406,p.innerD()-1.488})lamp(p.building().axis,y,h-.12,1.591,-1,true);
     }
@@ -472,7 +483,11 @@ void devices(Geometry& g,const nl::TeachingPlan& p,double time,int moving,double
             const double top=lecture?4.66:std::min(p.building().rise-.514,2.806);
             const double height=std::min(lecture?3.618:2.027,w*.513);
             g.box(r.a+.348,r.center(),top-height*amount,.053,w+.024,height*amount,Charcoal);
-            g.art(4+slide,r.a+.381,r.center(),top-height*.5,w-.038,height,1,Panel,White,amount);
+            if(p.changwang())g.art(changwangMesh::uv(slide),r.a+.381,r.center(),top-height*.5,w-.038,
+                                   height,1,ChangwangScreen,White,amount);
+            else if(p.oufang())g.art(oufangMesh::uv(slide),r.a+.381,r.center(),top-height*.5,w-.038,
+                                height,1,OufangScreen,White,amount);
+            else g.art(4+slide,r.a+.381,r.center(),top-height*.5,w-.038,height,1,Panel,White,amount);
             g.box(r.a+.353,r.center(),top-height*amount-.038,.093,w+.058,.04,Aluminium,Steel);
             const double x=r.a+(lecture?6.65:3.77);
             g.rod({x-.221,r.center()+.114,top+.119},{x-.227,r.center()+.114,top+.119},.032,0xcdedff,Luminous,10,-1,true);

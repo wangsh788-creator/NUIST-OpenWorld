@@ -94,6 +94,14 @@ void FNLClimate::Update(FNLScene& Scene,const nl::City& City,nl::Pose Focus,doub
         Windows->SetScalarParameterValue(TEXT("Alpha"),float(windows));
         PreviousNight=windows;
     }
+    // Diffuse light through the courtyard roof fades with the sun.
+    const double roof=.038+1.13*air.solar*(1.-.55*Rain);
+    if(std::abs(roof-PreviousRoof)>.004){
+        if(auto** material=Scene.Materials.Find(TEXT("skylight"))){
+            (*material)->SetScalarParameterValue(TEXT("Emit"),float(roof));
+            PreviousRoof=roof;
+        }
+    }
     if(std::abs(Movement.wetness-PreviousWet)>.004){
         PreviousWet=Movement.wetness;
         for(const auto* key:{TEXT("asphalt"),TEXT("paving"),TEXT("cement"),TEXT("slabs"),TEXT("tarmac")}){

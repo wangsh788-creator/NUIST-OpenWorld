@@ -1,11 +1,13 @@
 // Optional. Include in ANingliuMode::SetTestShot after Start(false).
 // Example: lesson31wrong = building 3, observation 1, incorrect feedback.
 if(bTest&&Shot.StartsWith(TEXT("lesson"))){
-    if(Shot.Len()<8||Shot[6]<'0'||Shot[6]>'5'||Shot[7]<'0'||Shot[7]>'2'){
+    if(Shot.Len()<8||Shot[6]<'0'||Shot[6]>'7'||Shot[7]<'0'||Shot[7]>'2'){
         UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD lesson shot name %s"),*Shot);
         return;
     }
-    const int lessonSite=int(Shot[6]-'0'),lessonIndex=int(Shot[7]-'0');
+    const int course=int(Shot[6]-'0'),lessonIndex=int(Shot[7]-'0');
+    const int lessonSite=course==nl::CampusLessons::chart?nl::changwangSite:
+        course==nl::CampusLessons::optics?nl::oufangSite:course;
     const bool practiceShot=Shot.Contains(TEXT("roam"));
     const auto doorPose=nl::teachingSite(lessonSite).outside();
     SendTo(doorPose.p,doorPose.ang,doorPose.h);
@@ -17,7 +19,7 @@ if(bTest&&Shot.StartsWith(TEXT("lesson"))){
     }
     for(int chair=0;chair<int(School.chairs.size());++chair){
         const auto& candidate=School.chairs[chair];
-        if(candidate.person>=0||candidate.room!=0)continue;
+        if(candidate.person>=0||candidate.room!=(School.changwang()?1:0))continue;
         if(School.aisleFor(chair,School.pos)&&School.sit(chair))break;
     }
     if(School.seat<0){
@@ -46,6 +48,7 @@ if(bTest&&Shot.StartsWith(TEXT("lesson"))){
     }
     if(showReview)Act(705+lessonIndex);
     if(showRetry)Act(708);
+    if(Shot.Contains(TEXT("shift")))Act(712);
     if(Shot.Contains(TEXT("resume"))&&!practiceShot&&lessonIndex<2){Act(709);Act(700);}
     if(Shot.Contains(TEXT("closed")))WeatherClass.close();
     Hover=Shot.Contains(TEXT("hover"))?702:-1;

@@ -22,6 +22,9 @@
 #include "TrackTrial.h"
 #include "FieldSportsView.h"
 #include "CampusLessons.h"
+#include "CampusDirectory.h"
+#include "OpticsBench.h"
+#include "ChartBench.h"
 #include "CampusStory.h"
 #include "SoundClock.h"
 #include "BagSession.h"
@@ -71,6 +74,9 @@ public:
     nl::CompanionFrame PortraitFriends;
     FString PortraitHint;
     bool CanFrameFriends()const;
+    bool bQuietPhoto=false;
+    bool CanPhotoStreet()const;
+    void TogglePhotoStreet();
     void SelectCompany(int Pick);
     double PortraitYaw=0.,PortraitPitch=-.11;
     bool CanPortrait()const;
@@ -181,6 +187,7 @@ public:
     FString RoomLabel(int Id,bool Short=false)const;
     FString SchoolHint()const;
     bool bCarry=true,bFramePicker=false;
+    int32 FramePage=0;
     void EnableFreedom();
     void FreeWarp(nl::Pose Target,int Vehicle,bool Air=false);
     void ToggleFlight();
@@ -229,6 +236,8 @@ public:
     void FieldAfter(double Dt);
     nl::CampusLessons WeatherLessons;
     nl::LessonSession WeatherClass;
+    int32 ChartPoint=3;
+    int32 BeamAngle=30; // Transient. Experimenting never changes a submitted answer.
     void LessonAction(int Code);
     int JournalIndex=0,JournalAlert=-1,LookPercent=100;
     double JournalUntil=0.;

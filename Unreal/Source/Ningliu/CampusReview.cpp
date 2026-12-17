@@ -20,13 +20,19 @@ void ANingliuMode::SetTestShot(const FString& Shot,bool bStageOverlay){
     bPausedStory=false;Zoom=1;RailPan=0;RailPitch=.044;Weather=0;WeatherMode=0;
     Start(false);
 #include "CrossingShots.inl"
-    if(Shot.StartsWith(TEXT("frame11"))){
+#include "GardenShots.inl"
+    if(Shot.StartsWith(TEXT("frame1"))&&Shot.Len()>7&&Shot[6]>='1'&&Shot[6]<'1'+nl::frames::pages){
+        const int sheet=int(Shot[6]-'1');
         EnableFreedom();FreeAction(400);
         if(Shot==TEXT("frame11roam"))return;
         FreeAction(460);
-        if(Shot==TEXT("frame11menu"))return;
-        const int index=FCString::Atoi(*Shot.Mid(7))-1;
-        if(!nl::frames::valid(index)){
+        FreeAction(nl::frames::tab+sheet);
+        if(!bFramePicker||FramePage!=sheet)
+            UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD camera page %d"),sheet);
+        if(Shot.EndsWith(TEXT("menu")))return;
+        const int number=FCString::Atoi(*Shot.Mid(7));
+        const int index=nl::frames::slot(sheet,number-1);
+        if(number<1||number>nl::frames::perPage||!nl::frames::valid(index)){
             UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD campus viewpoint %s"),*Shot);return;
         }
         FreeAction(nl::frames::first+index);
@@ -36,6 +42,7 @@ void ANingliuMode::SetTestShot(const FString& Shot,bool bStageOverlay){
             (view.onStand&&std::abs(Sim->focus().h+1.65-view.eye)>.08)){
             UE_LOG(LogTemp,Error,TEXT("N219 VERIFY BAD frame %d at %.2f %.2f"),index,Sim->focus().p.x,Sim->focus().p.z);
         }
+        if(Shot.Contains(TEXT("quiet")))TogglePhotoStreet();
         if(Shot.EndsWith(TEXT("map"))){
             FinishPhoto(EPhotoFinish::Cancel);Open(ENLPage::Map);
             MapCenter=Sim->focus().p;MapSize=index==3?365.:540.;
@@ -67,7 +74,7 @@ void ANingliuMode::SetTestShot(const FString& Shot,bool bStageOverlay){
         SetTestShot(TEXT("shutter"));Scenario=Shot;return;
     }
     if(Shot==TEXT("commonsmap")||Shot==TEXT("commonsmapwest")){
-        const int central=Shot==TEXT("commonsmap")?nl::interiorCount+1:nl::planSites-1;
+        const int central=Shot==TEXT("commonsmap")?nl::interiorCount+1:nl::commonsEnd-1;
         const auto anchor=nl::teachingSite(central).outside();
         SendTo(anchor.p,anchor.ang,anchor.h);Open(ENLPage::Map);
         MapCenter=anchor.p;MapSize=530.;ToastTime=0.;return;
@@ -86,6 +93,8 @@ void ANingliuMode::SetTestShot(const FString& Shot,bool bStageOverlay){
 #include "TravelShots06.inl"
 #include "MingdeShots.inl"
 #include "LibraryShots.inl"
+#include "OufangShots.inl"
+#include "ChangwangShots.inl"
 #include "LessonShots.inl"
 #include "ActionShots.inl"
 #include "FieldShots.inl"

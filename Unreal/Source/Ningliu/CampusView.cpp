@@ -413,7 +413,7 @@ void ANingliuMode::Ambient(double Dt){
         AdjustRider(r.Body,bike.pose,bike.pitch,bike.roll,bike.steer,WorldTime);
         if(!School.active())SampleContact(r.Body,nl::Role::Rider,uint32(i)|0x80000000u,bike.pose);
     }
-    for(const auto& A:Life->actors){
+    if(!(Page==ENLPage::Photo&&bQuietPhoto))for(const auto& A:Life->actors){
         double distance=(A.pose.p-Sim->focus().p).len();
         // Keep passing extras off the tracking dolly during the prologue shoot.
         if(bFilm&&FParse::Param(FCommandLine::Get(),TEXT("NingArrival"))&&distance<11.)continue;

@@ -134,7 +134,8 @@ void outdoors(const City& city,int hz){
 }
 void indoors(const City& city){
     Run sim(city);TeachingPlan school;
-    for(int id=0;id<interiorCount;++id){
+    for(int id=0;id<planSites;++id){
+        if(commons::valid(id))continue;
         school.enter(id);school.sync(sim);
         bool found=false;
         for(double z=-school.innerD()+.63;z<school.innerD()-.63&&!found;z+=.45)

@@ -114,7 +114,11 @@ struct Pathfinder::Network {
             const V p=a.p+displacement*(double(i)/count);
             const auto floor=city.ground(p,previous,.43);
             if(floor.wet||std::abs(floor.h-previous)>.425)return 0;
-            if(floor.platform&&floor.h>.18)modes&=Foot;
+            // Short access segments are swept independently of the road
+            // graph. A series of small risers can otherwise pass the height
+            // test even on a stairway whose graph edges are foot-only.
+            if(floor.h>.18&&(floor.platform||
+               (floor.road>=0&&city.roads[floor.road].kind=="steps")))modes&=Foot;
             if(floor.tunnel>=0){
                 const auto& cut=city.cuts[floor.tunnel];
                 if(cut.stairs())modes&=Foot;

@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "CampusReadings.h"
 #include "PeopleSweep.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/CameraActor.h"
@@ -166,6 +167,8 @@ FString ANingliuMode::Hint()const{
         return t==nl::Type::Sedan?TEXT("F   驾驶轿车"):t==nl::Type::Shuttle?TEXT("F   驾驶校园小公交"):TEXT("F   骑电动车");
     }
     if(Sim->inWater)return TEXT("WASD   游动       空格   蹬水");
+    if(const auto* stop=nl::readings::nearPoint(Sim->player))
+        return FString(TEXT("F   "))+UTF8_TO_TCHAR(stop->prompt)+TEXT("       V   切换视角");
     if(bSandbox)return TEXT("Q   漫游面板       Z   飞行       K   电动车       M   传送");
     return TEXT("Shift   跑步       空格   跳跃       K   电动车       M   地图");
 }

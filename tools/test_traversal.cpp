@@ -289,8 +289,8 @@ void rooms(const City& city){
             check(count>0,"teaching and library props",id);
         }
     }
-    std::printf("Social rooms %d of %d, %d crossings\n",socialRooms,planSites-interiorCount,social);
-    check(socialRooms==planSites-interiorCount,"shared furniture adapter");
+    std::printf("Social rooms %d of %d, %d crossings\n",socialRooms,commons::count,social);
+    check(socialRooms==commons::count,"shared furniture adapter");
     check(total>40,"varied furniture");
     TeachingPlan room;room.enter(0);
     room.walls.clear();room.chairs.clear();

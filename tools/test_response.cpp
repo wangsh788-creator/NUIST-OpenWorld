@@ -60,7 +60,8 @@ int main(){
             sim.place(g.stand+out*.92,(out*-1.).yaw(),h);
             scene({Role::Guard,1,{g.stand,h}},true,hz);
         }
-        for(int site=0;site<interiorCount;++site){
+        for(int site=0;site<planSites;++site){
+            if(commons::valid(site))continue;
             room.enter(site);
             for(int j=0;j<room.building().levels;j++){
                 room.changeLevel(j);

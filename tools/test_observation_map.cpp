@@ -35,7 +35,7 @@ void sites(const nl::City& city){
         REQUIRE(std::abs(city.ground(p.p,p.h).h-p.h)<.02);
         REQUIRE(city.ground(p.p,p.h).road<0);
         REQUIRE(!city.covered(p)&&!nl::TrackTrial::onTrack(p));
-        REQUIRE(nl::CampusLessons::valid(s.lesson));
+        REQUIRE(nl::CampusLessons::valid(s.lesson)&&s.lesson<nl::CampusLessons::optics);
         REQUIRE(Bank::nearby(p)==i);
         for(int j=0;j<48;++j)for(double radius:{1.,2.,3.,3.98}){
             const auto d=nl::front(nl::tau*j/48.);

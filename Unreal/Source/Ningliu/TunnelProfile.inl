@@ -1,11 +1,30 @@
 // Included inside namespace nl. Straight legacy crossings and surveyed
 // cross-sections share the same signed-distance, tangent and grade queries.
 struct TunnelPoint { double s; V p; double angle,h; };
+struct ApproachPlane {
+    double west,north,east,south,h,du,dv;
+    bool sample(V q,double& y)const{
+        if(q.x<west-.0003||q.x>east+.0003||q.z<north-.0003||q.z>south+.0003)return false;
+        y=h+du*(q.x-west)+dv*(q.z-north);
+        return true;
+    }
+};
 struct Cut {
     V center;
     double angle=0,half=0,slope=0,w=0,depth=0;
     int form=0;
     std::vector<TunnelPoint> sections;
+    std::vector<ApproachPlane> aprons;
+    bool avenue()const{return form==3;}
+    bool approach(V q,double& y)const{
+        for(const auto& pad:aprons)if(pad.sample(q,y))return true;
+        return false;
+    }
+    bool mouth(V q)const{
+        if(!avenue()||q.x<half)return false;
+        double y=0.;
+        return approach({q.x,std::copysign(w+.04,q.z)},y)&&std::abs(y-level(q.x))<.028;
+    }
     bool stairs()const{return form==1;}
     bool bent()const{return form==2;}
     double end()const{return half+slope;}

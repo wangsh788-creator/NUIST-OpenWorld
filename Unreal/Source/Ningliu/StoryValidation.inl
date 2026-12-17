@@ -36,7 +36,7 @@
     };
     int covered=0;
     Start(true);
-    for(int siteId=nl::interiorCount;siteId<nl::planSites;++siteId){
+    for(int siteId=nl::interiorCount;siteId<nl::commonsEnd;++siteId){
         const auto portal=nl::teachingSite(siteId).outside();
         const auto oldSize=MapSize;
         for(const double size:{225.,700.,1775.,2800.,4050.}){

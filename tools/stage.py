@@ -12,6 +12,8 @@ def signs():
         meta=json.loads((ROOT/f'Play/assets/{key}.json').read_text(encoding='utf8'))
         for txt,x,y,z,w,d,yaw,kind,en in meta['signs']:
             i=ids[k];k+=1
+            # The plaza entrance has cast metal lettering on the brick fin.
+            if key=='campus' and kind=='campus' and txt=='东苑食堂':continue
             u=(i%8)/8;v=int(i//8)*128/h
             u1=u+.1246;u+=.0004;v1=v+127/h;v+=1/h
             q=signage.at(x,z,'signboard')
@@ -20,7 +22,9 @@ def signs():
             canopy = key=='campus' and kind=='campus' and y==4.71 and d==1.03
             x,z=xz(x,z,yaw,0,1.505 if canopy else .008)
             vs=[pair(xz(x,z,yaw,a*w/2,0),y+b*d/2) for a,b in [(-1,-1),(1,-1),(1,1),(-1,1)]]
-            q.quad(*vs,0xffffff,(u,1-v1,u1,1-v1,u1,1-v,u,1-v))
+            # The portrait banners are drawn clockwise in a landscape tile.
+            uv=(u,1-v,u,1-v1,u1,1-v1,u1,1-v) if kind=='wenda' else (u,1-v1,u1,1-v1,u1,1-v,u,1-v)
+            q.quad(*vs,0xffffff,uv)
     signage.save(ROOT/'Play/assets/boards.bin')
 def stage():
     navigation.bake();signs()

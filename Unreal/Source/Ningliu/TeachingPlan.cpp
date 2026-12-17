@@ -25,6 +25,8 @@ const TeachingSite& teachingSite(int index){
     // front colonnade and northern stair remain part of the outdoor map.
     static const TeachingSite libraryWing=wing("图书馆",{-2386.63,381.03},6.953,{},0.,31.66,35.24,.683,3.97,library::floors,0.,1.34);
     if(commons::valid(index))return commons::floor(index);
+    if(index==changwangSite)return changwang::building();
+    if(index==oufangSite)return oufang::building();
     if(index==librarySite)return libraryWing;
     static_assert(sizeof(sites)/sizeof(sites[0])==teachingCount);
     return sites[std::clamp(index,0,teachingCount-1)];
@@ -37,6 +39,8 @@ int schoolEntrance(Pose p,double reach){
         if(std::abs(p.h-s.base)<.59)return i;
     }
     if(mingde::entrance(p,reach))return mingde::index;
+    if(changwang::entrance(p,reach))return changwangSite;
+    if(oufang::entrance(p,reach))return oufangSite;
     return library::entrance(p,reach)?librarySite:commons::near(p,reach);
 }
 void PlanBox::push(V& p,double radius)const{
@@ -49,7 +53,7 @@ void PlanBox::push(V& p,double radius)const{
 void TeachingPlan::enter(int index,int floor){
     if(index<0||index>=planSites)return;
     card.panel=nl::library::Panel::Plan;card.north=false;northMingde=false;
-    commonRoom={};site=index;changeLevel(floor,false);
+    commonRoom={};site=index;changeLevel(floor<0?entranceLevel():floor,false);
 }
 void TeachingPlan::leave(){
     site=-1;level=0;between=seat=-1;pos={};speed=0.;
@@ -68,7 +72,7 @@ void TeachingPlan::changeLevel(int floor,bool atLift){
         facing=b.inward();
         if(social()){pos={0.,innerD()-1.65};facing=b.yaw;}
         else if(b.auditorium()){pos.x=b.axis;pos.z=innerD()-1.4;facing=b.yaw+1.02;}
-        if(level>0&&!b.east){pos={b.axis,1.12};facing=b.yaw-tau*.25;}
+        if(level!=entranceLevel()&&!b.east){pos={b.axis,1.12};facing=b.yaw-tau*.25;}
     }
     smoothHeight=ground(pos);
 }
@@ -91,7 +95,7 @@ void TeachingPlan::arrange(bool connected){
     if(library()){nl::library::arrange(*this);return;}
     auto roomsAlong=[&](double x0,double x1,int side){
         if(x1-x0<3.3)return;
-        const int n=std::max(1,int(std::round((x1-x0)/12.85)));
+        const int n=std::max(1,int(std::round((x1-x0)/(oufang()?10.:12.85))));
         const double pitch=(x1-x0)/n;
         for(int j=0;j<n;++j){
             const double origin=x0+pitch*j,back=origin+pitch;
@@ -104,7 +108,9 @@ void TeachingPlan::arrange(bool connected){
             if(pick==2)kind=RoomUse::Computer;
             if(pick==3)kind=RoomUse::Seminar;
             if(pick==5)kind=RoomUse::Reading;
-            if(serial==0&&level==0){
+            if(changwang())kind=nl::changwang::kind(level,serial+1);
+            else if(oufang())kind=nl::oufang::kind(level,serial+1);
+            else if(serial==0&&level==0){
                 const RoomUse thematic[]={RoomUse::Classroom,RoomUse::Computer,RoomUse::Weather,RoomUse::Forum,RoomUse::Reading,RoomUse::Seminar};
                 kind=thematic[site];
             }
@@ -132,11 +138,13 @@ void TeachingPlan::arrange(bool connected){
     else{
         roomsAlong(stairEnd(),b.axis-3.21,1);
         roomsAlong(b.axis+3.21,innerW(),1);
-        if(!level){
+        if(level==entranceLevel()){
             // Paired columns frame the public entrance but leave the central line clear.
             for(double sign:{-1.,1.})props.push_back({{b.axis+sign*2.54,innerD()*.615},{.194,.194},b.rise});
         }
     }
+    if(oufang()&&level==entranceLevel())nl::oufang::furnishGallery(*this);
+    if(changwang())nl::changwang::furnishHall(*this);
     if(mingde()&&connected){
         // Keep 01-07, their state slots and all chair indices in place.
         // New rooms face the north building's own transverse corridor.
@@ -231,11 +239,12 @@ int TeachingPlan::closestSeat(double reach)const{
     return result;
 }
 bool TeachingPlan::byDoor()const{
-    if(!active()||level||between>=0)return false;
+    if(!active()||level!=entranceLevel()||between>=0)return false;
     const auto& b=building();
     if(mingde()&&nl::mingde::byNorth(pos))return true;
     if(library())return std::abs(pos.z)>innerD()-2.05&&std::abs(pos.x)<2.53;
     auto p=pos-b.threshold();
+    if(oufang())return std::abs(p.x)<2.11&&std::abs(p.z)<2.15;
     return b.east?-p.x<2.2&&std::abs(p.z)<1.57:-p.z<2.15&&std::abs(p.x)<(b.auditorium()?1.25:2.48);
 }
 bool TeachingPlan::byLift()const{
@@ -295,7 +304,9 @@ void TeachingPlan::stand(){
 }
 bool TeachingPlan::canStand(V p)const{
     if(!active()||!std::isfinite(p.x+p.z))return false;
-    if(mingde()){
+    if(oufang()){
+        if(!nl::oufang::within(p,level,radius-.001))return false;
+    }else if(mingde()){
         if(!nl::mingde::within(p,radius-.001))return false;
     }else if(std::abs(p.x)>innerW()-radius+.001||std::abs(p.z)>innerD()-radius+.001)return false;
     if(library()&&p.x<stairEnd()&&(p.z< -hall||p.z>7.19))return false;
@@ -358,7 +369,8 @@ void TeachingPlan::move(V delta){
     V q=pos+delta;
     const double w=innerW()-radius,d=innerD()-radius;
     for(int repeat=0;repeat<2;++repeat){
-        if(mingde())q=nl::mingde::slide(pos,q,radius);
+        if(oufang())q=nl::oufang::slide(pos,q,level,radius);
+        else if(mingde())q=nl::mingde::slide(pos,q,radius);
         else{q.x=clamp(q.x,-w,w);q.z=clamp(q.z,-d,d);}
         for(const auto& item:walls)item.push(q,radius);
         for(const auto& item:props)item.push(q,radius);
@@ -431,7 +443,8 @@ double TeachingPlan::sight(V from,V to,double startY,double endY)const{
         const V p=from+v*t;
         double h=mix(startY,endY,t);
         const double lining=social()?.422:library()?.278:.09;
-        bool hit=mingde()?!nl::mingde::within(p,.263):
+        bool hit=oufang()?!nl::oufang::within(p,level,.237):
+            mingde()?!nl::mingde::within(p,.263):
             std::abs(p.x)>innerW()-lining||std::abs(p.z)>innerD()-lining;
         if(between<0&&(h>base()+building().rise-.39||h<ground(p)+.22))hit=true;
         for(const auto& wall:walls)if(wall.inside(p,library()?.291:mingde()?.201:.105)){hit=true;break;}

@@ -147,6 +147,7 @@ def make():
         (-1364.5,405.8,44,13.8,-.129),(-1318.77,81.24,64,58,-.149)]]
     plazas.extend(d.get('westPaving',[]))
     plazas.extend(d.get('gardenPaving',[]))
+    plazas.extend(d.get('eastPaving',[]))
     water=[]
     for points0 in d['water']:
         for p in parts(Polygon(points0).buffer(0)):

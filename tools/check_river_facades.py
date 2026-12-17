@@ -73,10 +73,19 @@ def _walls(data, batches, binary, start):
 def _trees(data, batches, instances):
     origins = []
     for group, entries in instances.items():
+        if group == 'planeGarden':
+            # Limewash and seed clusters are a second layer on the same stems.
+            assert all(instances['planeOufang'].count(item) == 1 for item in entries)
+            assert len({tuple(item) for item in entries}) == len(entries)
+            continue
         if group.startswith('plane') or group == 'osmanthus':
             origins.extend((x, z) for x, _, z, *_ in entries)
-    assert len(origins) == len(data['trees'])
-    collision = [tuple(row[:2]) for row in data['trees']]
+    # Garden stems are appended after lamps to preserve all saved fixture IDs.
+    collision = [tuple(row[:2]) for row in data['trees']+data.get('lotusTrees', [])]
+    assert len(origins) == len(collision), (len(origins), len(collision))
+    for x, z, *_ in data.get('lotusTrees', []):
+        assert sum(dist((x, z), q) < .018 for q in origins) == 1, (x, z)
+        assert sum(dist((x, z), q) < .018 for q in collision) == 1, (x, z)
     count = 0
     for group in ('planeLanjiang0', 'planeLanjiang1'):
         near, far = (batches[group, 'bark', '', lod] for lod in (0, 1))

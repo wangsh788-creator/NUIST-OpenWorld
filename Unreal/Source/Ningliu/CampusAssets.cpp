@@ -166,13 +166,13 @@ void Procedural(FNLScene& Scene,const FBuffer& B,UMaterialInterface* Surface,con
     }
     if(terrain&&(Kind==TEXT("solid")||Kind==TEXT("metal")))DivideFacade(Scene,Section,Surface,Kind,bChunk);
     Piece->SetProcMeshSection(0,Section);
-    Piece->SetCastShadow(Kind!=TEXT("paint")&&Kind!=TEXT("glass")&&Kind!=TEXT("distant")&&Kind!=TEXT("glow")&&Kind!=TEXT("water")&&Kind!=TEXT("signboard"));
+    Piece->SetCastShadow(Kind!=TEXT("paint")&&Kind!=TEXT("glass")&&Kind!=TEXT("skylight")&&Kind!=TEXT("distant")&&Kind!=TEXT("glow")&&Kind!=TEXT("water")&&Kind!=TEXT("signboard"));
     Piece->SetMaterial(0,Surface);
     if(terrain&&Kind==TEXT("window"))Scene.Climate.InstallWindows(Scene,Piece,Section);
     if(bChunk)Piece->SetCullDistance(Kind==TEXT("paint")?50000.f:Kind==TEXT("signboard")?75000.f:235000.f);
     Piece->RegisterComponent();
     static const TSet<FString> breakable={TEXT("solid"),TEXT("metal"),TEXT("window"),TEXT("glass"),
-        TEXT("glow"),TEXT("city"),TEXT("dorm"),TEXT("office"),TEXT("college"),TEXT("cement"),
+        TEXT("skylight"),TEXT("glow"),TEXT("city"),TEXT("dorm"),TEXT("office"),TEXT("college"),TEXT("streetscape"),TEXT("changwang"),TEXT("wenyuan"),TEXT("zhongyuan"),TEXT("qinyuan"),TEXT("cement"),
         TEXT("signboard"),TEXT("metrohall"),TEXT("metrotiles"),TEXT("slabs")};
     if(terrain&&breakable.Contains(Kind)&&(Piece->GetNumSections()>1||Section.SectionLocalBox.Max.Z>24.))
         Scene.FractureSources.Add({Piece,FName(*Kind)});
@@ -231,11 +231,12 @@ UMaterialInstanceDynamic* FNLScene::Material(const FString& Name,bool bOwn){
     FString Style=TEXT("solid");
     if(Name==TEXT("branch")||Name==TEXT("plane"))Style=TEXT("foliage");
     if(Name==TEXT("glass")||Name==TEXT("sky")||Name==TEXT("soft")||Name==TEXT("water")||Name==TEXT("ripple"))Style=Name;
+    if(Name==TEXT("skylight"))Style=TEXT("glass");
     FString Path=FString::Printf(TEXT("/Game/Runtime/M_%s.M_%s"),*Style,*Style);
     UMaterialInterface* Parent=LoadObject<UMaterialInterface>(nullptr,*Path);
     if(!Parent){UE_LOG(LogTemp,Error,TEXT("Missing material %s"),*Path);Parent=UMaterial::GetDefaultMaterial(MD_Surface);}
     UMaterialInstanceDynamic* Mat=Pin(UMaterialInstanceDynamic::Create(Parent,Host));
-    static TSet<FString> Textured={TEXT("asphalt"),TEXT("paving"),TEXT("city"),TEXT("office"),TEXT("tarmac"),TEXT("grass"),TEXT("meadow"),TEXT("bark"),TEXT("dorm"),TEXT("college"),TEXT("slabs"),TEXT("cement")};
+    static TSet<FString> Textured={TEXT("asphalt"),TEXT("paving"),TEXT("city"),TEXT("office"),TEXT("tarmac"),TEXT("grass"),TEXT("meadow"),TEXT("bark"),TEXT("dorm"),TEXT("college"),TEXT("streetscape"),TEXT("changwang"),TEXT("wenyuan"),TEXT("zhongyuan"),TEXT("qinyuan"),TEXT("slabs"),TEXT("cement")};
     FString Diffuse;
     float Rough=.65f,Metal=0,Emit=.01f,Spec=.35f;
     if(Textured.Contains(Name))Diffuse=Name;
@@ -245,6 +246,7 @@ UMaterialInstanceDynamic* FNLScene::Material(const FString& Name,bool bOwn){
     if(Name==TEXT("window")){Rough=.15f;Metal=.37f;Spec=.79f;Emit=.074f;}
     if(Name==TEXT("coat")){Rough=.235f;Metal=.41f;Spec=.72f;}
     if(Name==TEXT("glass")){Rough=.145f;Spec=.81f;Mat->SetScalarParameterValue(TEXT("Alpha"),.235f);}
+    if(Name==TEXT("skylight")){Rough=.58f;Spec=.18f;Emit=.93f;Mat->SetScalarParameterValue(TEXT("Alpha"),.91f);}
     if(Name==TEXT("sky")){Diffuse=TEXT("day");Mat->SetTextureParameterValue(TEXT("DuskMap"),Texture(TEXT("sunset")));}
     if(Name==TEXT("grass")){Rough=.91f;Spec=.12f;}
     if(Name==TEXT("rubber")){Diffuse=TEXT("cement");Rough=.92f;}

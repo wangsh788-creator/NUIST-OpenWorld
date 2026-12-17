@@ -34,20 +34,51 @@ struct Session{
 // The same street is followed on foot between the dorms and the group photo.
 void underpassApproach(const City& city){
     constexpr V west{-1946.14,230.48},east{-1873.81,218.40};
-    for(bool outward:{true,false})for(bool drive:{true,false}){
-        Session s(city);auto& sim=s.sim;
-        const V start=outward?west:east,goal=outward?east:west;
-        const V along=(goal-start).unit();
-        sim.place(start,along.yaw(),city.ground(start).h);
-        if(drive){sim.cars[0].pose=sim.player;sim.driving=0;}
-        Commands input;input.view=along.yaw();input.throttle=1.;input.sprint=true;
-        input.speedLimit=12.;
-        bool hit=false;
-        for(int n=0;n<60*16&&(goal-sim.focus().p).dot(along)>.45;++n){
-            s.step(1./60.,input);
-            hit|=sim.contact.kind==ImpactKind::Vehicle;
+    // The former straight centreline crosses the planted island now. Keep
+    // both original endpoints and take each of the mapped branches both ways.
+    for(const char* branch:{"mingde-cedar-north","mingde-cedar-south"}){
+        const auto rd=std::find_if(city.roads.begin(),city.roads.end(),[&](const auto& r){return r.id==branch;});
+        require(rd!=city.roads.end()&&rd->points.size()>10,"both through lanes are present");
+        if(rd==city.roads.end()||rd->points.size()<=10)continue;
+        const V middle=rd->points[rd->points.size()/2];
+        for(bool outward:{true,false})for(int mode:{0,1,2}){
+            Session s(city);auto& sim=s.sim;
+            const V start=outward?west:east,goal=outward?east:west;
+            const V along=(goal-start).unit();
+            auto route=rd->points;
+            if(!outward)std::reverse(route.begin(),route.end());
+            route.insert(route.begin(),start);route.push_back(goal+along*7.);
+            sim.place(start,along.yaw(),city.ground(start).h);
+            if(mode){sim.cars[mode-1].pose=sim.player;sim.driving=mode-1;}
+            Commands input;input.throttle=1.;input.sprint=true;
+            double closest=100.;bool hit=false;
+            for(int n=0;n<60*16&&(goal-sim.focus().p).dot(along)>.45;++n){
+                const Pose current=sim.focus();
+                closest=std::min(closest,(middle-current.p).len());
+                const double look=mode==1?4.48:mode==2?2.97:1.12;
+                const auto aim=current.p+along*look;
+                size_t j=1;
+                while(j+1<route.size()&&(aim-route[j]).dot(along)>0.)++j;
+                const V segment=route[j]-route[j-1];
+                const V point=route[j-1]+segment*clamp((aim-route[j-1]).dot(along)/segment.dot(along),0.,1.);
+                const V delta=point-current.p;
+                input.view=delta.yaw();
+                if(mode){
+                    const auto& car=sim.cars[mode-1];
+                    const double curvature=2.*delta.dot(right(current.ang))/delta.size2();
+                    const double limit=(mode==1?.595:.635)/(1.+std::abs(car.speed)*(mode==1?.048:.06));
+                    input.steer=clamp(std::atan(curvature*car.axle())/limit,-1.,1.);
+                    input.speedLimit=std::abs((middle-current.p).dot(along))<23.?6.72:12.;
+                }
+                s.step(1./60.,input);
+                hit|=sim.contact.kind!=ImpactKind::None;
+            }
+            const auto error=(goal-sim.focus().p).len();
+            if(hit||error>=.55||closest>=.68)
+                std::cerr<<branch<<" dir="<<outward<<" mode="<<mode<<" hit="<<hit<<" goal="<<error<<" midpoint="<<closest<<"\n";
+            require(closest<.68,"pass the cedar on the selected side");
+            require(!hit&&error<.55,mode==0?"walk to group photo":mode==1?"sedan underpass approach":"bike underpass approach");
         }
-        require(!hit&&(goal-sim.focus().p).len()<.55,drive?"sedan underpass approach":"walk to group photo");
     }
 }
 void fleetTests(const City& map){

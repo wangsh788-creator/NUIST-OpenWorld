@@ -176,7 +176,7 @@ bool City::load(const uint8_t* data,size_t size){
         const int n=r.count();if(n>int(cuts.size()))return false;
         for(int j=0;j<n;++j){
             int id=r.count(),type=r.count(),num=r.count();
-            if(!r.good||id>=int(cuts.size())||cuts[id].form||type<1||type>2||num<2||num>8192)return false;
+            if(!r.good||id>=int(cuts.size())||cuts[id].form||type<1||type>3||num<2||num>8192)return false;
             auto& c=cuts[id];c.form=type;c.sections.reserve(num);
             for(int k=0;k<num;++k){
                 TunnelPoint v{r.number(),r.point(),r.number(),r.number()};
@@ -185,6 +185,17 @@ bool City::load(const uint8_t* data,size_t size){
                 c.sections.push_back(v);
             }
             if(std::abs(c.sections.front().s+c.end())>.001||std::abs(c.sections.back().s-c.end())>.001)return false;
+            if(c.avenue()){
+                const int count=r.count();
+                if(count<1||count>512)return false;
+                for(int k=0;k<count;++k){
+                    ApproachPlane p{r.number(),r.number(),r.number(),r.number(),r.number(),r.number(),r.number()};
+                    if(!r.good||p.west>=p.east||p.north>=p.south||std::abs(p.h)>c.depth+.1||
+                       p.west< -180.||p.east>180.||p.north< -180.||p.south>180.||
+                       std::abs(p.du)>.35||std::abs(p.dv)>.35)return false;
+                    c.aprons.push_back(p);
+                }
+            }
         }
     }
     if(!r.good||r.left!=0||roads.empty()||blocks.empty())return false;
@@ -233,9 +244,17 @@ Floor City::ground(V p,double oldH,double climb)const{
     f.h=std::max(step,f.track?.126:.055);
     for(int i=0;i<(int)cuts.size();i++){
         const auto& c=cuts[i];V x=p-c.center;
-        if(x.size2()>6000.)continue;
+        if(x.size2()>(c.avenue()?65536.:6000.))continue;
         const V q=c.local(p);double u=q.x,v=q.z;
-        if(std::abs(v)>c.w+.005||std::abs(u)>c.half+c.slope)continue;
+        if(std::abs(v)>c.w+.005||std::abs(u)>c.half+c.slope){
+            // These exposed streets have no upper deck. They stay ordinary
+            // road surfaces for walking, wheeled travel and campus routing.
+            double y;
+            if(c.avenue()&&c.approach(q,y)){
+                f.h=y+.026;f.wet=false;return f;
+            }
+            continue;
+        }
         if(std::abs(u)<c.half&&oldH>-.93)continue;
         f.h=c.level(u)+.026;f.tunnel=i;f.wet=false;return f;
     }
@@ -300,6 +319,7 @@ bool City::resolve(V& p,double h,double radius,double tall,double lastH)const{
             V ax;const V q=c.local(p,&ax),az=ax.cw();double u=q.x,z=q.z;
             const double a=std::abs(u),b=std::abs(z);
             if(a>c.half+c.slope+.1||b>c.w+radius+.28)continue;
+            if(b>c.w-radius-.04&&c.mouth(q))continue;
             const double track=c.level(u);
             if(a<=c.half+.45&&h<-.84&&h+tall>-.65&&b<c.w){
                 p+=ax*(std::copysign(c.half+.48+radius,u)-u);hit=true;
@@ -332,7 +352,9 @@ Pose City::tunnelEye(Pose aim,Pose desired,int passage)const{
         bool open=u>=c.end();
         double floor=open?.055:c.level(q.x)+.028;
         double roof=covered?-1.04:(c.stairs()&&u<c.end()+.71?2.58:100.);
-        if(!open&&std::abs(q.z)>c.w-.22){
+        double apron;
+        if(c.avenue()&&(open||std::abs(q.z)>c.w)&&c.approach(q,apron))floor=apron+.028;
+        if(!open&&std::abs(q.z)>c.w-.22&&!c.mouth(q)){
             if(covered||c.stairs()||aim.h+(desired.h-aim.h)*f<1.31){
                 length=std::max(.009,(double(j)-1.33)/n);break;
             }

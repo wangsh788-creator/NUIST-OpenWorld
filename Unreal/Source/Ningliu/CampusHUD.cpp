@@ -686,6 +686,10 @@ void ANingliuHUD::DrawHUD(){
         }
         line(C-11,Y,C+11,Y,Ivory,1.3,.63);line(C,Y-11,C,Y+11,Ivory,1.3,.63);
         word(M->Portrait()?TEXT("校园相机    /    人像"):!M->bPausedStory?TEXT("校园相机"):M->QuestStep>=3?TEXT("室友合影    /    重拍"):TEXT("新生合影    /    气象楼"),d+15,d+30,22,Ivory,true,0,1,true);
+        if(M->CanPhotoStreet()){
+            rect(d+15,d+57,185,34,BlueBlack,.78);
+            word(M->bQuietPhoto?TEXT("C    显示路人与车流"):TEXT("C    隐藏路人与车流"),d+107.5,d+74,16,Ice,true,.5);
+        }
         word(FString::Printf(TEXT("%.0f°    /    %s"),M->PhotoFov,*M->Clock()),W-d-15,d+30,18,Ivory,true,1,1,true);
         if(!M->PhotoProblem.IsEmpty()){
             rect(C-362,H-136,724,92,BlueBlack,.94);

@@ -2,7 +2,7 @@
 // but the instrument rechecks the actual location before measuring and saving.
 nl::ObservationContext ANingliuMode::ObservationContext()const{
     int lessons=0;
-    for(int id=0;id<nl::CampusLessons::count;++id)
+    for(int id=0;id<nl::CampusLessons::optics;++id)
         if(WeatherLessons.entry(id).completed())lessons|=1<<id;
     const bool walk=bGameStarted&&Sim&&!bRide&&!Line.state.aboard&&!Flight.flying&&!School.active()&&
         Sim->driving<0&&Sim->onFloor&&!Sim->inWater&&!Bikes.toss.active()&&!Record.pending()&&

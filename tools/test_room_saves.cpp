@@ -68,7 +68,8 @@ int main(int argc,char** argv){
     Run sim(city);int levels=0,seats=0;
     legacyContacts(sim);
     std::mt19937 rnd(20261217);
-    for(int site=0;site<interiorCount;++site){
+    for(int site=0;site<planSites;++site){
+        if(commons::valid(site))continue;
         for(int floor=0;floor<teachingSite(site).levels;++floor){
             TeachingPlan p;p.enter(site,floor);p.sync(sim);
             ++levels;

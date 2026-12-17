@@ -233,7 +233,7 @@ def lit_pane(f,x,width,y,h,mat,slot,seed):
     if w0>.33 and h0>.53:
         _LAMPS.append((f,x0,y0,w0,h0,seed))
 
-def roof(pack,g,x,z,i,height,points,rc):
+def roof(pack,g,x,z,i,height,points,rc,*,hipped=False):
     """Carry the same pitched ridge over the actual footprint.
 
     Most plan shapes are rectangular. An oriented bounding box alone leaves
@@ -250,10 +250,10 @@ def roof(pack,g,x,z,i,height,points,rc):
     slope=rise/half
     margin=.105
     lip=height+.64
-    hip=i in qinyuan.NORTH
+    hip=hipped or i in qinyuan.NORTH
     # Match the roof family chosen by the original deterministic map seed.
     colour={0x7c4a44:0xe6d1cc,0x85574c:0xffece1,0x754c46:0xdac9c6,0x57565c:0xafdae6}[rc]
-    if hip:colour=0xf7e0d8
+    if i in qinyuan.NORTH:colour=0xf7e0d8
     if i in qinyuan.PAIRED:colour=0x7596b6
     ul,vb,ur,_,_,vt,_,_=style.uv(style.tile(11))
     ridge=None
@@ -341,7 +341,9 @@ def plinth(pack,g,x,z):
                              shade=(0x818687,0xb7b8b1,0xb7b8b1,0x818687))
 
 def elevation(pack,g,x,z,i,name,kind,height,n):
-    import river_facades
+    import east_street, river_facades, wenyuan_gate
+    if wenyuan_gate.elevation(pack,g,x,z,i,name,kind,height,n,_STATS):return
+    if east_street.elevation(pack,g,x,z,i,name,kind,height,n,_STATS):return
     if river_facades.elevation(pack,g,x,z,i,name,kind,height,n):return
     g=orient(g,sign=1.)
     c=list(g.exterior.coords)

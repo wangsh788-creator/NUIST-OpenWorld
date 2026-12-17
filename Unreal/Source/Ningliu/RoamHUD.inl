@@ -22,27 +22,38 @@ if(page==ENLPage::Roam&&roam){
     };
     const double L=x+18.,R=x+668.;
     if(M->bFramePicker){
-        word(TEXT("校园取景"),L,y+137,28,Ivory,true);
-        word(TEXT("按卡片上的键或点击前往。相机会切换到对应的时间、天气与视角。"),L+152,y+139,17,Pale);
-        button(460,R+362,y+114,198,46,TEXT("漫游面板"),TEXT("P"));
-        for(int j=0;j<int(nl::frames::views.size());++j){
-            const auto& frame=nl::frames::views[j];
-            const double left=L+306.*(j%4),top=y+186.+148.*(j/4);
-            const bool hot=zone(nl::frames::first+j,left,top,292.,130.);
-            const uint32 ink=hot?BlueBlack:Ivory;
-            rect(left,top,292.,130.,hot?Ivory:Deep);
-            rect(left,top,4.,130.,frame.elevated()?Sun:Ice);
-            const TCHAR* key=TEXT("1234567890-=");
-            rect(left+19,top+22,36.,36.,hot?Ink:BlueBlack);
-            word(FString::Chr(key[j]),left+37,top+39,20,Ice,true,.5);
-            word(UTF8_TO_TCHAR(frame.name),left+70,top+39,24,ink,true,0.,1.,false,212.);
-            word(FString::Printf(TEXT("%02d:%02d    /    %s    /    %s   %.0f°"),
-                 frame.minute/60,frame.minute%60,frame.cloudy?TEXT("多云"):TEXT("晴"),
-                 frame.elevated()?TEXT("俯瞰"):TEXT("步行"),frame.lens),
-                 left+20,top+91,16,hot?Deep:Pale);
+        const int sheet=M->FramePage;
+        word(TEXT("校园取景"),L,y+135,29,Ivory,true);
+        tile(nl::frames::tab,L+164,y+110,166,48,TEXT("校园印象"),sheet==0);
+        tile(nl::frames::tab+1,L+340,y+110,183,48,TEXT("东苑与文达桥"),sheet==1);
+        tile(nl::frames::tab+2,L+533,y+110,180,48,TEXT("中苑与西苑"),sheet==2);
+        word(TEXT("Tab  /  方向键换页"),L+750,y+135,17,Pale,true);
+        button(460,R+362,y+112,198,46,TEXT("漫游面板"),TEXT("P"));
+        auto* thumbs=M->Scene.Texture(TEXT("viewfinder"));
+        for(int j=0;j<nl::frames::perPage;++j){
+            const int index=nl::frames::slot(sheet,j);
+            const auto& frame=nl::frames::views[index];
+            const double left=L+306.*(j%4),top=y+179.+151.*(j/4);
+            const bool hot=zone(nl::frames::first+index,left,top,292.,139.);
+            rect(left-2.,top-2.,296.,143.,hot?Ice:Deep);
+            rect(left,top,292.,139.,BlueBlack);
+            // A small atlas of in-engine views, independent of the player's photo roll.
+            pic(thumbs,left,top,292.,103.,((index%4)*512.+2.)/2048.,
+                ((index/4)*320.+54.)/3072.,508./2048.,179./3072.);
+            rect(left+9.,top+9.,32.,30.,hot?Ice:BlueBlack,.95);
+            word(FString::Chr(TEXT("1234567890-=")[j]),left+25,top+24,19,hot?Ink:Ivory,true,.5);
+            rect(left,top+103.,292.,36.,hot?Ice:Deep);
+            word(UTF8_TO_TCHAR(frame.name),left+11.,top+120.5,19,hot?Ink:Ivory,true,0.,1.,false,157.);
+            word(FString::Printf(TEXT("%02d:%02d   %s"),frame.minute/60,frame.minute%60,
+                 frame.cloudy?TEXT("多云"):TEXT("晴")),left+280.,top+120.5,15.5,hot?Ink:Pale,false,1.);
+            if(frame.elevated()){
+                rect(left+224.,top+9.,58.,26.,BlueBlack,.9);
+                word(TEXT("俯瞰"),left+253.,top+22.,15,Sun,true,.5);
+            }
         }
-        word(TEXT("滚轮变焦     ·     回车拍照     ·     Esc 退出相机     ·     高处取景后可按 Z 落地"),L,y+664,18,Ice);
-        word(TEXT("取景时会停好正在使用的载具，主线存档保持原样。"),L,y+702,16,Pale);
+        word(TEXT("点击画面或按角标键前往     ·     滚轮变焦     ·     Enter 拍照     ·     Esc 退出相机"),L,y+659,18,Ice);
+        word(TEXT("取景时会停好载具，主线存档保持原样。高处取景后可按 Z 落地。"),L,y+698,16,Pale);
+        word(FString::Printf(TEXT("%02d    /    %02d"),sheet+1,nl::frames::pages),R+558,y+660,20,Ivory,true,1.);
         toast();return;
     }
     line(x+628,y+117,x+628,y+690,Ice,1.,.22);
@@ -61,9 +72,9 @@ if(page==ENLPage::Roam&&roam){
     for(int j=0;j<3;++j)tile(440+j,L+243+111*j,y+346,101,43,speeds[j],(sky.speed<8.?0:sky.speed<26.?1:2)==j);
     word(TEXT("飞行时用空格和 Ctrl 升降。滚轮调速，按住 Shift 加速。"),L,y+418,16,Pale,false,0,1.,false,564.);
     row(L,y+472,TEXT("02"),TEXT("教学楼和图书馆"));
-    tile(506,L+384,y+451,182,41,TEXT("图书馆"));
-    const TCHAR* campuses[]={TEXT("尚贤楼"),TEXT("明德楼"),TEXT("文德楼"),TEXT("南阶教室"),TEXT("逸夫楼"),TEXT("滨江楼")};
-    for(int j=0;j<6;++j)button(500+j,L+(j%3)*192,y+504+(j/3)*60,182,50,campuses[j]);
+    tile(510,L+384,y+451,182,41,TEXT("Y   室内导览"));
+    for(int j=0;j<nl::directory::count;++j)
+        button(500+j,L+(j%3)*192,y+501+(j/3)*39,182,34,M->SchoolName(nl::directory::site(j)));
     button(452,L,y+624,278,45,TEXT("体育馆   ·   徒手陪练"),TEXT("U"));
     button(453,L+288,y+624,278,45,TEXT("体育馆   ·   投篮练习"),TEXT("H"));
     word(TEXT("步行时左键攻击，右键防守，右键加空格闪避。"),L,y+694,16,Ice);

@@ -22,7 +22,7 @@ int main(){
     Run sim(city);
     std::set<std::string> unique;
     int available=0,rooms=0,halls=0;
-    for(current=interiorCount;current<planSites;current++){
+    for(current=interiorCount;current<commonsEnd;current++){
         const auto& building=teachingSite(current);
         auto at=building.outside();
         ensure(unique.emplace(commons::address(current).osm).second);

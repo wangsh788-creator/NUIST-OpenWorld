@@ -69,8 +69,9 @@ V CampusLife::Path::tangent(double s)const{
 }
 
 CampusLife::CampusLife(const City& city):city_(&city){
-    actors.reserve(43);
-    state_.reserve(43);
+    // 43 active slots and one temporary candidate during a courtyard swap.
+    actors.reserve(44);
+    state_.reserve(44);
     network_.reserve(1400);
 }
 void CampusLife::reset(){
@@ -83,7 +84,7 @@ double CampusLife::randomUnit(){
 }
 
 void CampusLife::route(LifeKind kind,const std::vector<V>& center,double offset,double pace,
-                       double preference,bool circuit,const std::vector<double>& heights){
+                       double preference,bool circuit,const std::vector<double>& heights,double spawnRadius){
     if(center.size()<2)return;
     const bool deck=heights.size()==center.size();
     std::vector<V> raw;
@@ -113,6 +114,7 @@ void CampusLife::route(LifeKind kind,const std::vector<V>& center,double offset,
     }
     Path path;
     path.kind=kind;path.pace=pace;path.loop=circuit;path.preference=preference;
+    path.spawnRadius=spawnRadius;
     auto push=[&](V p,double height=0.){
         double arc=0.;
         if(!path.points.empty()){
@@ -145,7 +147,7 @@ void CampusLife::route(LifeKind kind,const std::vector<V>& center,double offset,
     network_.push_back(std::move(path));
 }
 
-void CampusLife::shuttleLine(const Run& initial){
+void CampusLife::shuttleLine(const Run& initial,const std::vector<Road>& roads){
     // One continuous in-game loop on surveyed street geometry. The boarding
     // pauses are gameplay timing, independent of any published timetable.
     std::vector<V> center;
@@ -156,7 +158,7 @@ void CampusLife::shuttleLine(const Run& initial){
         return best;
     };
     auto leg=[&](const char* id,V to){
-        for(const auto& road:city_->roads){
+        for(const auto& road:roads){
             if(road.id!=id||road.points.size()<2)continue;
             const auto& p=road.points;
             const size_t first=center.empty()?0:nearest(p,center.back());
@@ -276,8 +278,26 @@ void CampusLife::fitShuttle(size_t routeIndex,const Run& initial){
 }
 
 void CampusLife::buildNetwork(const Run& initial){
-    shuttleLine(initial);
-    const auto& roads=city_->roads;
+    // The navigator needs two real carriageways around the cedar island.
+    // Ambient traffic offsets each direction from the original median, then
+    // fitShuttle checks both full-width lanes against the raised stone rim.
+    auto roads=city_->roads;
+    Road *west=nullptr,*east=nullptr,*north=nullptr,*south=nullptr;
+    for(auto& rd:roads){
+        if(rd.id=="404874360")west=&rd;
+        if(rd.id=="mingde-east")east=&rd;
+        if(rd.id=="mingde-cedar-north")north=&rd;
+        if(rd.id=="mingde-cedar-south")south=&rd;
+    }
+    if(west&&east&&north&&south&&north->points.size()>2&&north->points.size()==south->points.size()){
+        for(size_t i=1;i<north->points.size();++i){
+            const V mid=(north->points[i]+south->points[i])*.5;
+            if(i+1==north->points.size()||i%6==0)west->points.push_back(mid);
+        }
+        for(V p:east->points)if(!lifeNear(p,west->points.back()))west->points.push_back(p);
+        north->points.clear();south->points.clear();east->points.clear();
+    }
+    shuttleLine(initial,roads);
     std::vector<bool> used(roads.size(),false);
     for(size_t i=0;i<roads.size();++i){
         const Road& rd=roads[i];
@@ -369,6 +389,21 @@ void CampusLife::buildNetwork(const Run& initial){
             std::reverse(points.begin(),points.end());
             std::reverse(heights.begin(),heights.end());
         }
+    }
+    // These paved walks sit behind the existing pavement lanes. Append
+    // them after all street and station routes, only on the surveyed map.
+    // Keep the usual actor budget for the garden, Qinyuan and the crossings.
+    if(std::any_of(roads.begin(),roads.end(),[](const Road& r){return r.id=="changwang-entrance";})){
+        // Swing in from the trees and pass in front of the three risers.
+        route(LifeKind::Walker,{{-2025.473,185.2},{-2028.5928,183.8682},{-2030.5243,181.9694},
+                                {-2032.3460,171.4256},{-2030.9719,169.1585},{-2028.924,167.1}},
+              0.,1.29,3.35,false,{},48.);
+    }
+    if(std::any_of(city_->labels.begin(),city_->labels.end(),
+                   [](const PointOfInterest& p){return p.name=="文园社区";})){
+        // Follow the paving joints in front of Houzhen's two bicycle rows.
+        route(LifeKind::Walker,{{-3094.3763,293.9409},{-3054.3665,297.8461},{-3041.75,299.11}},
+              0.,1.32,1.06,false,{},48.);
     }
 }
 
@@ -476,7 +511,9 @@ bool CampusLife::spawn(const Spawn& marker,const Run& run){
     if(!valid)return false;
     const auto player=run.focus();
     const V vec=out.pose.p-player.p;
-    if(vec.size2()<(ped?2.5*2.5:12.*12.)||vec.size2()>lifeRadius(path.kind)*lifeRadius(path.kind))return false;
+    // The spawn jitter can move the final pose outside the sampled radius.
+    const double limit=path.spawnRadius>0.?path.spawnRadius:lifeRadius(path.kind);
+    if(vec.size2()<(ped?2.5*2.5:12.*12.)||vec.size2()>limit*limit)return false;
     for(const auto& other:actors){
         if(other.kind!=path.kind||std::abs(other.pose.h-out.pose.h)>2.)continue;
         const double gap=path.kind==LifeKind::Car?14.:path.kind==LifeKind::Rider?6.6:
@@ -509,11 +546,12 @@ void CampusLife::populate(const Run& run,bool initial){
         ++count[static_cast<size_t>(a.kind)];++i;
     }
     for(auto& list:places_)list.clear();
+    Spawn court{};
     double trackDistance2=1.e9;
     for(size_t i=0;i<network_.size();++i){
         const Path& path=network_[i];
         const bool ped=lifePed(path.kind);
-        const double radius=lifeRadius(path.kind)-(ped?17.:12.);
+        const double radius=path.spawnRadius>0.?path.spawnRadius:lifeRadius(path.kind)-(ped?17.:12.);
         if(!path.bounds.near(eye,radius))continue;
         const double spacing=ped?7.4:path.kind==LifeKind::Rider?12.:18.;
         const double nearest=initial?(ped?4.:13.):(ped?36.:62.);
@@ -541,6 +579,7 @@ void CampusLife::populate(const Run& run,bool initial){
                 if(!path.heights.empty()&&run.focus().h>1.)score*=4.;
                 const double sum=places.empty()?0.:places.back().weight;
                 places.push_back({i,progress,sum+score});
+                if(!initial&&path.spawnRadius>0.&&court.weight<=0.)court=places.back();
             }
         }
     }
@@ -562,6 +601,25 @@ void CampusLife::populate(const Run& run,bool initial){
             if(it!=places.end()&&spawn(*it,run)){++count[k];retries=0;}
             else ++retries;
         }
+    }
+    // Someone walking here may have filled the street budget long ago.
+    // Offer one place on an empty court to an ordinary street walker
+    // beyond the longest pedestrian draw distance. Keep the original
+    // walker if the new position is occupied or otherwise unsuitable.
+    if(court.weight>0.&&!night&&run.driving<0&&
+       std::none_of(state_.begin(),state_.end(),[&](const RouteState& s){return s.path==court.path;})){
+        size_t replace=actors.size();
+        double farthest=100.*100.;
+        for(size_t i=0;i<actors.size();++i){
+            const auto& a=actors[i];
+            const auto& s=state_[i];
+            const auto& path=network_[s.path];
+            if(a.kind!=LifeKind::Walker||s.interaction>0.||a.reaction.active||a.reaction.returning||
+               a.reaction.swept||a.reaction.cooldown>0.||path.spawnRadius>0.||!path.heights.empty())continue;
+            const double distance=(a.pose.p-eye).size2();
+            if(distance>farthest){farthest=distance;replace=i;}
+        }
+        if(replace<actors.size()&&spawn(court,run))eraseAt(replace);
     }
     focus_=eye;refresh_=.58;primed_=true;
 }

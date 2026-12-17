@@ -9,6 +9,7 @@ import waterside
 import facade_skin
 import qinyuan_halls, west_square, river_facades
 import east_arch, wangxi, windbird
+import east_hall, east_street, oufang_facade, wenda, terrain_source
 def models():
     for group in ('Vehicles','Avatar','Metro'):
         for path in sorted((ROOT/'Models'/group).glob('*.json')):
@@ -21,7 +22,7 @@ def campus():
     bake_tunnels()
     water=waters()
     drive,walk=collect_roads()
-    blocks=facades(r,drive)
+    blocks,detail_slots=facades(r,drive)
     field=landscape.sports(feng_field.REPLACED)
     hard,dr=bake_roads(drive,walk,field)
     paths=[Polygon(p).buffer(0) for p,h in D['steps'] if len(p)>2]
@@ -52,18 +53,38 @@ def campus():
     venue_finish.bake(m)
     skyline.bake(m)
     waterside.bake(m,D)
-    facade_skin.paths(m,D,dr)
+    facade_skin.paths(m,D,dr.union(wenda.EXCAVATION))
     qinyuan_halls.bake(m,D,dr)
     west_square.bake(m,D,dr)
     river_facades.place_winter_trees(m,D)
     east_arch.bake(m,D,dr)
     wangxi.bake(m,D,dr)
     windbird.bake(m,D,dr)
+    east_hall.bake(m,D,dr,detail_slots['862952691'])
+    east_street.bake(m,D,dr)
+    oufang_facade.bake(m,D,dr,detail_slots['1114839562'])
+    wenda.finish(m,D,dr)
+    import lotus_walk, beichen, wenyuan_gate, changwang
+    wenyuan_gate.bake(m,D,dr)
+    lotus_walk.bake(m,D,dr)
+    beichen.bake(m,D,dr,detail_slots[beichen.SITE])
+    changwang.bake(m,D,dr,detail_slots[changwang.SITE])
+    import qinyuan_lane, wenzheng_lawn, wenzheng_tower
+    qinyuan_lane.bake(m,D,dr,detail_slots)
+    wenzheng_lawn.bake(m,D,dr)
+    wenzheng_tower.bake(m,D,dr)
+    if any(slot is None for slot in D['facadeSolids']):
+        raise ValueError('A replacement facade is missing a contact surface')
     po('南气园',-1840.815,199.948,'spot',-.125)
     po('往昔园',-1850.02,252.15,'spot',-.045)
     for name, plan, approach, yaw in D.get('pairedHalls',[]):
         po(name,*approach,'commons',yaw)
+    po('长望塔',-2094.598,120.075,'spot',-1.742)
+    po('藕舫园',-1979.09826,124.75231,'spot',-1.74279)
+    po('文园社区',-3045.08,301.04,'spot',1.04666)
+    po('范仲淹像',*wenzheng_lawn.plan(0,wenzheng_lawn.PEDESTAL+3.25),'spot',-wenzheng_lawn.A)
     m.save(assets/'terrain.bin',share_static_vertices=True)
+    terrain_source.export(assets/'terrain.bin')
     assets.joinpath('campus.json').write_text(json.dumps(D,ensure_ascii=False,separators=(',',':')),encoding='utf8')
     print({k:len(v) for k,v in D.items() if isinstance(v,list)})
 def transit():

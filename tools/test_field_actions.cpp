@@ -97,6 +97,17 @@ void runSuite(nl::Run& sim,bool sandbox){
     using Book=nl::WeatherNotebook;using Panel=nl::ObservationView;using Key=EKeys;
     ANingliuMode game(sim);
     game.bSandbox=sandbox;if(sandbox)sim.enableRoam();
+    // Only the original weather courses can supply field observation hints.
+    auto complete=[&](int id){
+        const auto& lesson=nl::CampusLessons::lesson(id);
+        REQUIRE(game.WeatherLessons.restore(lesson.key,1,nl::CampusLessons::score(id,111),111,0));
+    };
+    complete(nl::CampusLessons::optics);
+    complete(nl::CampusLessons::chart);
+    REQUIRE(game.ObservationContext().lessonMask==0);
+    for(int i=0;i<nl::CampusLessons::optics;++i)complete(i);
+    REQUIRE(game.ObservationContext().lessonMask==(1<<nl::CampusLessons::optics)-1);
+    game.WeatherLessons.reset();
     auto place=[&](int id){const auto p=Book::site(id).spot;sim.place(p.p,p.ang,p.h);};
     place(2);
     auto& book=game.FieldBook;

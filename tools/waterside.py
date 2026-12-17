@@ -140,6 +140,9 @@ def layout(data):
                 parts=max(1,math.ceil(length/31.))
                 def at(t):return [round(x+(y-x)*t/parts,3) for x,y in zip(a,b)]
                 for j in range(parts):rails.append([*at(j),*at(j+1),kind])
+    if data.get('lotusPaths'):
+        import lotus_walk
+        lotus_walk.openings(rails)
     return rails,ports,medians
 
 NAMES=('riverBank','riverBridge','riverWalk')

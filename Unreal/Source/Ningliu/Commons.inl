@@ -12,9 +12,9 @@ inline constexpr Address sites[]={
 #include "CommonsSites.inl"
 };
 inline constexpr int count=int(sizeof(sites)/sizeof(Address));
-static_assert(count==planSites-interiorCount);
+static_assert(count==commonsEnd-interiorCount);
 inline constexpr int dining=interiorCount,home=dining+1;
-inline bool valid(int id){return id>=interiorCount&&id<planSites;}
+inline bool valid(int id){return id>=interiorCount&&id<commonsEnd;}
 inline const Address& address(int id){return sites[valid(id)?id-interiorCount:0];}
 inline bool kitchen(int id){return valid(id)&&address(id).hall;}
 inline bool dorm(int id){return id==home;}

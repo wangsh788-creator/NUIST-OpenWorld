@@ -83,7 +83,7 @@ void ANingliuMode::FilmTest(){
         }
         const auto& v=nl::frames::views[idx];
         if(!TestFrame){
-            SetTestShot(FString::Printf(TEXT("frame11%d"),idx+1));
+            SetTestShot(FString::Printf(TEXT("frame1%d%d"),idx/nl::frames::perPage+1,idx%nl::frames::perPage+1));
             bFilmHide=true;bMusic=false;Scene.Climate.SnapNext=true;
             UE_LOG(LogTemp,Display,TEXT("N219 POSTCARD %d starts %d"),idx+1,FilmFrame);
         }

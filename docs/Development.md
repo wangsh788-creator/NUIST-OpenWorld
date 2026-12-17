@@ -170,10 +170,10 @@ $take = 'film-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 
 ## 校园取景与驾驶回归
 
-- 运行 `tools/review.ps1 -Directory $game -Suite Frames`，检查选择面板、12 个机位、地图落点与相册，共 22 张画面。[机位表](../Unreal/Source/Ningliu/CampusFrames.h)记录视角、天气与时间。
+- 运行 `tools/review.ps1 -Directory $game -Suite Frames`，检查三页选择面板、36 个机位、九个室内入口、两门选修课、补充路口、地图落点与相册。[机位表](../Unreal/Source/Ningliu/CampusFrames.h)记录视角、天气与时间。
 - 运行 `tools/review.ps1 -Directory $game -Suite Driving`，检查起飞、抛物线顶点、着地、起身、慢速擦碰和骑手，再检查车辆、地道和相册，共 12 张画面。驾驶测试脚本只在隔离的测试会话下运行。
 - 日志的 `N219 CHASE` 行对比 30、60、90、144 Hz 下的普通行驶和加速行驶。`control` 是旧跟车算法达到跳变条件的次数，`jumps` 是现在的次数。这项检查测量视角位移的连续性。实际 GPU 渲染帧时间还取决于设备和设置。
-- 校园网格在每个静态批次内复用完全相同的顶点，位置、法线、UV 和颜色中的任一项不同就分开保存。窗灯按四边形编号更新，所以单独保留窗户的顶点布局。增加场景后请复查 `Play/assets/terrain.bin` 的大小，v1.1.0 已有 104,493,540 字节。
+- 校园网格在每个静态批次内复用完全相同的顶点，位置、法线、UV 和颜色中的任一项不同就分开保存。窗灯按四边形编号更新，所以单独保留窗户的顶点布局。原始网格超过 GitHub 单文件上限，改用 [Gzip 与两级哈希校验](../tools/terrain_source.py)。重新生成校园时一并更新 `Play/assets/terrain.bin.gz` 和 `Play/assets/terrain.source.json`。本地同目录的 `terrain.bin` 留给 UE 和测试工具读取。
 
 ## 发布前
 
@@ -181,7 +181,7 @@ $take = 'film-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 
 ### 生成版本包
 
-在 PowerShell 7 下，在 `$game` 指向刚打包的 `Windows` 文件夹时，运行以下命令。需要 Node.js。`verify-package.cjs` 核对可执行文件、122 个项目资源、引擎文件清单与使用说明，再把本次哈希写入 `.work/Windows.stage.sha256`。`pack-native.ps1` 只打包这 166 个文件，排除存档、个人照片和日志，压缩后逐项解码核验。当前发布的 Windows 游戏包另有[逐文件 SHA-256](Win64.sha256)，本地重新编译的文件可能因工具链和打包时间不同而有所变化。
+在 PowerShell 7 下，在 `$game` 指向刚打包的 `Windows` 文件夹时，运行以下命令。需要 Node.js。`verify-package.cjs` 核对可执行文件、130 个项目资源、引擎文件清单与使用说明，再把本次哈希写入 `.work/Windows.stage.sha256`。`pack-native.ps1` 只打包这 174 个文件，排除存档、个人照片和日志，压缩后逐项解码核验。当前发布的 Windows 游戏包另有[逐文件 SHA-256](Win64.sha256)，本地重新编译的文件可能因工具链和打包时间不同而有所变化。
 
 ```powershell
 node .\tools\verify-package.cjs --stage "--candidate=$game"

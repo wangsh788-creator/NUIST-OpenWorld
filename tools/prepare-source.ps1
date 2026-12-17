@@ -23,8 +23,8 @@ $sounds = @(
 $files = @(
     foreach ($name in 'terrain','transit','boards','bike','car','bus','male','female','metro') { "assets\$name.bin" }
     'assets\routes.dat','assets\campus.json','assets\transit.json'
-    foreach ($name in 'day','sunset','cloudy','asphalt','tarmac','paving','slabs','cement','grass','meadow','dorm','city','college','office','bark') { "art\$name.jpg" }
-    foreach ($name in 'plane','branch','signboard','metrohall','interior','academy','court_led','library_print','mingde_link','commons','study_print','map') { "art\$name.png" }
+    foreach ($name in 'day','sunset','cloudy','asphalt','tarmac','paving','slabs','cement','grass','meadow','dorm','city','college','office','streetscape','viewfinder','zhongyuan','changwang','wenyuan','qinyuan','bark') { "art\$name.jpg" }
+    foreach ($name in 'plane','branch','signboard','metrohall','interior','academy','court_led','library_print','mingde_link','commons','study_print','oufang','changwang_rooms','map') { "art\$name.png" }
     foreach ($index in 0..48) { 'art\LocalPhotos\{0:D2}.jpg' -f $index }
     foreach ($name in $sounds) { "sound\$name.wav" }
 )
@@ -42,7 +42,7 @@ function Assert-NingliuFile([string]$Path) {
     $magic = @{
         '.bin' = '4E-32-31-39'; '.dat' = '4E-4C-31-33'; '.jpg' = 'FF-D8-FF'
         '.png' = '89-50-4E-47'; '.wav' = '52-49-46-46'; '.uasset' = 'C1-83-2A-9E'
-        '.json' = '7B'; '.osm' = '3C'
+        '.json' = '7B'; '.osm' = '3C'; '.gz' = '1F-8B-08'
     }
     $stream = [IO.File]::OpenRead($Path)
     try {
@@ -81,6 +81,53 @@ foreach ($folder in $folders) {
         throw "Unexpected item in Campus: $key. Move it outside Campus before packaging."
     }
 }
+
+# The source distribution stores the full terrain with lossless compression.
+# Always check the committed archive, even if the raw runtime file is cached.
+function Expand-NingliuTerrain {
+    $dir = Join-Path $play 'assets'
+    Assert-NingliuDirectory $dir
+    $raw = Join-Path $dir 'terrain.bin'
+    $packed = $raw + '.gz'
+    $details = Join-Path $dir 'terrain.source.json'
+    Assert-NingliuFile $packed
+    Assert-NingliuFile $details
+    $record = [IO.File]::ReadAllText($details) | ConvertFrom-Json
+    if ($record.sha256 -notmatch '^[a-f0-9]{64}$' -or [long]$record.size -lt 32 -or
+        [long]$record.size -gt 1GB -or (Get-FileHash -LiteralPath $packed).Hash -ne $record.packedSHA256) {
+        throw 'Invalid terrain source. Check terrain.bin.gz and terrain.source.json.'
+    }
+    if (Test-Path -LiteralPath $raw) {
+        Assert-NingliuFile $raw
+        if ((Get-FileHash -LiteralPath $raw).Hash -eq $record.sha256) { return }
+    }
+    if ($CheckOnly) { throw 'Run prepare-source.ps1 to expand the new terrain first.' }
+    $temp = Join-Path $dir ([IO.Path]::GetRandomFileName())
+    $source = [IO.File]::OpenRead($packed)
+    try {
+        $stream = [IO.Compression.GZipStream]::new($source,[IO.Compression.CompressionMode]::Decompress)
+        try {
+            $out = [IO.File]::Open($temp,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write)
+            try {
+                $buffer = New-Object byte[] 1048576
+                while (($length = $stream.Read($buffer,0,$buffer.Length)) -gt 0) {
+                    if ($out.Position + $length -gt [long]$record.size) { throw 'Oversized terrain.' }
+                    $out.Write($buffer,0,$length)
+                }
+                if ($out.Position -ne [long]$record.size) { throw 'Truncated terrain.' }
+            } finally { $out.Dispose() }
+        } finally { $stream.Dispose() }
+        if ((Get-FileHash -LiteralPath $temp).Hash -ne $record.sha256) { throw 'Terrain SHA-256 mismatch.' }
+        if ([IO.File]::Exists($raw)) { [IO.File]::Copy($temp,$raw,$true) }
+        else { [IO.File]::Move($temp,$raw) }
+    } finally {
+        $source.Dispose()
+        if ([IO.File]::Exists($temp)) { Remove-Item -LiteralPath $temp }
+    }
+    Assert-NingliuFile $raw
+    Write-Output "Terrain OK: $($record.size) bytes, SHA-256 $($record.sha256)"
+}
+Expand-NingliuTerrain
 
 $pairs = @(
     foreach ($file in $files) {

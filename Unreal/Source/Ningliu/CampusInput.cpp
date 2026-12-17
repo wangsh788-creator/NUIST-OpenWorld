@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "CampusFrames.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/GameUserSettings.h"
 #include "Engine/Engine.h"
@@ -27,6 +28,13 @@ void ANingliuMode::BeginPortrait(bool Enabled){
     bPortrait=Enabled&&CanPortrait();
     if(bPortrait){PortraitYaw=nl::turn(Sim->player.ang+nl::halfTurn-.27);PortraitPitch=-.084;}
     bViewSet=false;
+}
+bool ANingliuMode::CanPhotoStreet()const{
+    return Page==ENLPage::Photo&&Sim&&Life&&!bPausedStory&&!bRide&&!School.active()&&
+        !Line.state.aboard&&!Sim->metro.inside()&&!Record.inside();
+}
+void ANingliuMode::TogglePhotoStreet(){
+    if(CanPhotoStreet()&&!bPhotoDelay)bQuietPhoto=!bQuietPhoto;
 }
 bool ANingliuMode::CanFrameFriends()const{
     return Page==ENLPage::Photo&&!bPhotoDelay&&CanPortrait()&&!School.active()&&!Sim->metro.inside()&&
@@ -79,7 +87,7 @@ void ANingliuMode::Act(int Code,bool FineLook){
         }
         return;
     }
-    if(Code>=700&&Code<=710){LessonAction(Code);return;}
+    if(Code>=700&&Code<=713){LessonAction(Code);return;}
     if(Code>=600&&Code<640){JournalAction(Code);return;}
     if(Code>=61&&Code<=63&&Page==ENLPage::Pause){
         const int step=FineLook?5:25;
@@ -178,7 +186,7 @@ void ANingliuMode::Act(int Code,bool FineLook){
         for(int i=0;i<nl::planSites;++i){
             if(Pin.Label==SchoolName(i))named=i;
             const double d=(nl::teachingSite(i).outside().p-w).len();
-            if(d<gap&&(i<nl::interiorCount||d<6.)){gap=d;nearest=i;}
+            if(d<gap&&(!nl::commons::valid(i)||d<6.)){gap=d;nearest=i;}
         }
         const int dest=(named<0||(nearest>=0&&gap<1.25&&best>gap))?nearest:named;
         if(dest>=0){
@@ -314,6 +322,9 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(back||press(EKeys::O))LessonAction(709);
             else if(confirm)LessonAction(WeatherClass.view()==nl::LessonView::Summary?710:704);
             else if(press(EKeys::R))LessonAction(708);
+            else if(School.elective()&&(prev||next||scroll!=0))
+                LessonAction(prev||scroll<0?711:712);
+            else if(School.elective()&&press(EKeys::SpaceBar))LessonAction(713);
             else if(option>0)LessonAction((WeatherClass.view()==nl::LessonView::Question?700:704)+option);
             return;
         }
@@ -355,12 +366,12 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             if(School.library()&&press(EKeys::G)){SchoolAction(584);return;}
             if(back||press(EKeys::Y)){Open(ENLPage::Play);return;}
             if(press(EKeys::F5)){Sandbox();return;}
-            const FKey digits[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight};
-            for(int i=0;i<8;++i)if(press(digits[i])){
+            const FKey digits[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine};
+            for(int i=0;i<9;++i)if(press(digits[i])){
                 if(School.active()){
                     const int level=i+1-int(School.building().displayLevel(0));
                     if(level>=0&&level<School.building().levels)SchoolAction(520+level);
-                }else if(i<nl::interiorCount)SchoolAction((bSandbox?500:560)+i);
+                }else if(i<nl::directory::count)SchoolAction((bSandbox?500:560)+i);
                 return;
             }
             if(School.active()&&press(EKeys::R)){LeaveSchool();return;}
@@ -370,11 +381,20 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
             else if(back||confirm)Open(ENLPage::Play);
             else if(press(EKeys::F5))Sandbox();
             else if(bFramePicker){
+                if(prev||next||press(EKeys::Tab)||scroll){
+                    const int delta=(prev||scroll>0)?-1:1;
+                    FreeAction(nl::frames::tab+(FramePage+delta+nl::frames::pages)%nl::frames::pages);
+                    return;
+                }
                 const FKey keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,
                                   EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,
                                   EKeys::Zero,EKeys::Hyphen,EKeys::Equals};
-                for(int j=0;j<int(UE_ARRAY_COUNT(keys));++j)if(press(keys[j])){FreeAction(461+j);return;}
+                static_assert(UE_ARRAY_COUNT(keys)==nl::frames::perPage);
+                for(int j=0;j<nl::frames::perPage;++j)if(press(keys[j])){
+                    FreeAction(nl::frames::first+nl::frames::slot(FramePage,j));return;
+                }
             }
+            else if(press(EKeys::Y))SchoolAction(510);
             else if(press(EKeys::K))BikeAction(40);
             else if(press(EKeys::M))Open(ENLPage::Map);
             else if(press(EKeys::Z))ToggleFlight();
@@ -483,6 +503,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
     if(Page==ENLPage::Photo){
         if(back||press(EKeys::P)||press(EKeys::RightMouseButton)){FinishPhoto(EPhotoFinish::Cancel);return;}
         if(press(EKeys::Y)&&CanSkipPhoto()){FinishPhoto(EPhotoFinish::SkipImage);return;}
+        if(press(EKeys::C)&&CanPhotoStreet()){TogglePhotoStreet();return;}
         if(press(EKeys::V)&&CanPortrait()){BeginPortrait(!bPortrait);return;}
         if(CanFrameFriends()){
             const FKey frameKeys[]={EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
@@ -492,7 +513,7 @@ void ANingliuMode::ReadInput(double Dt,nl::Commands& Cmd){
                 PortraitFriends.animation=(PortraitFriends.animation+1)%4;PortraitHint.Reset();return;
             }
         }
-        PhotoFov=nl::clamp(PhotoFov-scroll*5.,24.,89.);
+        if(scroll)PhotoFov=nl::clamp(PhotoFov-scroll*5.,20.,95.);
         if(confirm||click||press(EKeys::SpaceBar))Capture();
         return;
     }

@@ -20,7 +20,13 @@ void plate(Geometry& g,int site,double p,double q,double b){
     // All of the front joinery stays behind the existing lectern footprint.
     g.box(p+.302,q,b+.306,.029,.984,.371,0x473b33);
     g.box(p+.319,q,b+.337,.013,.935,.309,brass,Steel);
-    g.art(print(16+site),p+.329,q,b+.491,.898,.242,1,StudyArt);
+    if(site==nl::changwangSite)g.art(changwangMesh::uv(14),p+.329,q,b+.491,.898,.242,1,ChangwangArt);
+    else if(site==nl::oufangSite){
+        auto label=oufangMesh::uv(6);
+        label.r=label.l+(label.r-label.l)*.783; // exclude the 2F lobby suffix
+        g.art(label,p+.329,q,b+.491,.803,.249,1,OufangArt);
+    }
+    else g.art(print(16+site),p+.329,q,b+.491,.898,.242,1,StudyArt);
     for(double side:{-1.,1.}){
         g.box(p+.289,q+side*.492,b+.111,.067,.052,.831,g.theme.desk);
         g.box(p+.325,q+side*.492,b+.131,.01,.014,.791,brass,Steel);
@@ -43,6 +49,7 @@ void wall(Geometry& g,int course,double x,double y,int sign,double w){
         g.box(x+side*w*.483,y+sign*.139,z+h*.5-.006,.034,.014,.029,Aluminium,Steel);
 }
 void panels(Geometry& g,const nl::TeachingPlan& p,const nl::StudyRoom& r){
+    if(p.elective())return; // Both sides of these partitions use the lab atlas.
     const int id=lesson(p,r);
     if(r.kind==nl::RoomUse::Forum){
         for(int side:{-1,1}){
@@ -66,7 +73,10 @@ void chalk(Geometry& g,const nl::TeachingPlan& p,const nl::StudyRoom& r,double w
     const double mid=r.center(),x=r.a+.252;
     const double width=std::min(w-.196,(h-.051)*3.36);
     const double height=std::min(h-.051,width/3.08);
-    g.art(print(lesson(p,r)),x,mid,z+h*.5,width,height,1,StudyArt);
+    if(p.changwang())changwangMesh::chalk(g,p,r,w,z,h);
+    else if(p.oufang())g.art(oufangMesh::uv(nl::oufang::maths(p.level,r.id)?5:4),x,mid,z+h*.5,
+                        w-.18,std::min(h-.044,(w-.18)*.25),1,OufangArt);
+    else g.art(print(lesson(p,r)),x,mid,z+h*.5,width,height,1,StudyArt);
     // Retaining clips, magnetic markers and chalk sit behind the retracting
     // screen. The sliding weight passes in front of them at x = a + .3065.
     for(double side:{-1.,1.}){

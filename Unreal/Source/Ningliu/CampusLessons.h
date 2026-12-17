@@ -32,6 +32,8 @@ class CampusLessons {
 public:
     static constexpr int count=int(sizeof(lesson_data::lessons)/sizeof(WeatherLesson));
     static constexpr int rounds=3,options=3,limit=999999;
+    // Both electives keep independent records. The original six weather credits are unchanged.
+    static constexpr int optics=6,chart=7;
     static constexpr bool valid(int site){return site>=0&&site<count;}
     static constexpr const WeatherLesson& lesson(int site){
         return lesson_data::lessons[valid(site)?site:0];
@@ -43,7 +45,7 @@ public:
     const LessonProgress& entry(int site)const{return valid(site)?rows[site]:blank;}
     int completed()const{
         int total=0;
-        for(const auto& row:rows)if(row.completed())++total;
+        for(int i=0;i<optics;++i)if(rows[i].completed())++total;
         return total;
     }
     static int hits(int site,int code){

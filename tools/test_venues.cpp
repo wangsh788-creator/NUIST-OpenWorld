@@ -26,6 +26,68 @@ bool follow(Run& r,V goal,double dt=1./60.,double tolerance=.32,double* lowest=n
     if(errors<25)std::cerr<<"Stuck at "<<r.player.p.x<<","<<r.player.p.z<<","<<r.player.h<<" to "<<goal.x<<","<<goal.z<<"\n";
     return false;
 }
+void wenda(const City& city,const Pathfinder& nav){
+    if(city.cuts.size()!=4)return;
+    const Cut& cut=city.cuts.front();
+    expect(cut.avenue()&&!cut.stairs()&&!cut.bent(),"Wenda shares one walk and drive grade");
+    const V start=cut.at(63.,-1.35),west=cut.at(-64.,-1.35);
+    const auto entrance=city.ground(start,.055);
+    expect(entrance.h<-4.5&&!entrance.wet,"Wende junction shares its lower approach grade");
+    for(double offset:{-4.17,-1.85,0.,1.85,4.17}){
+        double h=entrance.h;
+        for(double u=63.;u>=-64.;u-=.137){
+            const V p=cut.at(u,offset);
+            const auto f=city.ground(p,h);
+            expect(f.h>=h-.0002&&f.h-h<.027,"no down ramp or step on the Wende to Mingde climb");
+            expect(!city.blocked(p,f.h,1.04,2.81),"Wenda coach clearance");
+            if(std::abs(u)<cut.end()-.01)expect(std::abs(f.h-cut.level(u)-.026)<.001,"contact matches Wenda profile");
+            h=f.h;
+        }
+        expect(std::abs(h-.055)<.005,"Wenda meets the Mingde road");
+    }
+    auto street=[&](const char* name)->const Road*{
+        for(const auto& road:city.roads)if(road.id==name)return &road;
+        return nullptr;
+    };
+    const auto* walk=street("wenda-north-walk");
+    expect(walk&&walk->kind=="footway"&&walk->points.size()>=5,"separate pedestrian fork");
+    if(!walk)return;
+    expect(cut.local(walk->points[3]).z< -cut.w,"fork on the right when heading to Mingde");
+    for(int dir:{-1,1}){
+        auto path=walk->points;
+        path.insert(path.begin(),cut.at(61.12,-2.38));
+        if(dir<0)std::reverse(path.begin(),path.end());
+        Run r(city);r.place(path.front(),0.,city.ground(path.front()).h);
+        for(size_t i=1;i<path.size();++i)
+            expect(follow(r,path[i],1./60.,.21),"right branch passable on foot");
+        expect(std::abs(r.player.h-city.ground(path.back()).h)<.08,"right branch meets both roads");
+    }
+    for(int mode=0;mode<4;++mode){
+        const auto path=nav.path(start,west,mode!=0,entrance.h,.055,mode==2,mode==3);
+        expect(path.size()>1&&nav.length(path)<145.,"all travel modes use Wenda");
+    }
+    for(const auto* name:{"mingde-cedar-north","mingde-cedar-south"}){
+        const auto* rd=street(name);
+        expect(rd&&rd->points.size()>10,"cedar through lanes");
+        if(!rd)continue;
+        const V centre=rd->points[rd->points.size()/2];
+        const V island=(rd->points.front()+rd->points.back())*.5;
+        expect(city.blocked(island,.055,.33,1.77)&&city.blocked(island,1.4,.33,1.77),
+               "stone island and cedar trunk carry collision");
+        for(size_t i=1;i<rd->points.size();++i){
+            const V p=rd->points[i-1],d=(rd->points[i]-p).unit();
+            for(double probe:{-1.94,0.,1.94})
+                expect(!city.blocked(p+d*probe,.055,1.052,2.81),"both cedar lanes fit the full campus bus");
+        }
+        for(double dir:{-1.,1.}){
+            Run r(city);
+            const auto d=(rd->points.back()-rd->points.front()).unit()*dir;
+            r.place(centre-d*12.,d.yaw(),.055);
+            expect(follow(r,centre+d*12.,1./60.,.31),"two-way foot passage around cedar");
+        }
+    }
+}
+
 void passages(const City& city,const Pathfinder& nav){
     expect(city.cuts.size()==4,"four grade separated crossings");
     if(city.cuts.size()!=4)return;
@@ -237,7 +299,7 @@ int main(){
     std::vector<uint8_t> data((std::istreambuf_iterator<char>(in)),{});
     City c;if(!c.load(data.data(),data.size()))return 2;
     Pathfinder nav(c);
-    passages(c,nav);valley(c,nav);sports(c);
+    passages(c,nav);wenda(c,nav);valley(c,nav);sports(c);
     std::cout<<checks<<" checks, "<<errors<<" failures\n";
     return errors?1:0;
 }
