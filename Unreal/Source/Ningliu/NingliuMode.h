@@ -476,6 +476,18 @@ public:
     APlayerController* PC() const;
 
 private:
+    void GuideTo(nl::V pos, const TCHAR* Title, double h = 0.09);
+    void RefreshTrackedBike();
+    void GuideRecovery(nl::V p);
+    void GuideStationExit(const nl::Pose& f);
+    void GuideArrival(const nl::Pose& f);
+
+    bool AdvanceBus(double delta);
+    bool PrepareActions(double delta, nl::Commands& cmd);
+    void AdvanceOutdoors(double delta, nl::Commands& cmd);
+    void ResolveMovement(double delta, bool acting);
+    void AdvanceTrack(double delta);
+
     void PlaceCamera(FVector Eye, FVector Aim, double Fov, double Roll = 0.0);
     double ClearArm(const nl::Pose& Pivot, const nl::Pose& Desired, double Radius) const;
     void FinaleCamera();
