@@ -196,7 +196,7 @@ struct Fixture {
             return b.w;
         };
         auto drawPage = [&]() {
-#include "BagHUD.inl"
+#include "HUD/BagHUD.inl"
         };
         drawPage();
         const auto& ui = M->BagUI;

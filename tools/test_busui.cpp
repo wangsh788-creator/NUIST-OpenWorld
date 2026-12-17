@@ -215,13 +215,13 @@ struct ANingliuMode {
         constexpr bool back = false;
         constexpr double Dt = 1. / 60.;
         nl::Commands Cmd;
-#include "BusKeys.inl"
+#include "Input/BusKeys.inl"
         propagated = true;
         (void)Cmd;
     }
 };
 
-#include "BusAction.inl"
+#include "Input/BusAction.inl"
 
 struct Screen {
     ANingliuMode* M;
@@ -286,7 +286,7 @@ struct Screen {
         };
         auto toast = []() {
         };
-#include "BusHUDText.inl"
+#include "HUD/BusHUDText.inl"
         auto localMap = [&](double x, double y, double w, double h, V center, double size, bool full) {
             map = {x, y, w, h};
             chart = true;
@@ -298,17 +298,17 @@ struct Screen {
             const auto segmentOnMap = [&](V a, V b, uint32, double pen, double opacity) {
                 check(std::isfinite((b - a).len()) && pen > 0 && opacity <= 1., "valid clipped route input");
             };
-#include "BusMapTrail.inl"
+#include "HUD/BusMapTrail.inl"
             if (full)
                 zone(31, x, y, w, h);
-#include "BusMapHUD.inl"
+#include "HUD/BusMapHUD.inl"
             chart = false;
         };
         if (M->Page == ENLPage::Map) {
             localMap(46., 99., W - 386., H - 161., M->MapCenter, M->MapSize, true);
             return;
         }
-#include "BusPassengerHUD.inl"
+#include "HUD/BusPassengerHUD.inl"
     }
 };
 

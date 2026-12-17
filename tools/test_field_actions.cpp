@@ -181,11 +181,11 @@ struct ANingliuMode {
                    down = k == EKeys::Down;
         const bool back = k == EKeys::Escape, confirm = k == EKeys::Enter;
         const int scroll = wheel;
-#include "FieldKeys.inl"
+#include "Input/FieldKeys.inl"
     }
 };
 
-#include "FieldActions.inl"
+#include "Input/FieldActions.inl"
 
 int render(ANingliuMode* M, bool full) {
     constexpr double W = 1410., H = 847., s = 1., C = W * .5;
@@ -222,8 +222,8 @@ int render(ANingliuMode* M, bool full) {
         bounds(u - r, v - r);
         bounds(u + r, v + r);
     };
-#include "FieldMap.inl"
-#include "FieldHint.inl"
+#include "HUD/FieldMap.inl"
+#include "HUD/FieldHint.inl"
     return drawn;
 }
 

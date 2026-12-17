@@ -50,7 +50,7 @@ DEFAULT = """
 def timeline(source=None):
     if source is None:
         for base in Path(__file__).resolve().parents:
-            p = base / "Unreal/Source/Ningliu/TrailerFilm.inl"
+            p = base / "Unreal/Source/Ningliu/Film/TrailerFilm.inl"
             if p.is_file():
                 source = p
                 break

@@ -11,12 +11,12 @@ S8 报站声刚落，室友群里就约好了傍晚的合影。大家想办份�
 | 组 | 录制时间 | 仓库内目录 | 入选内容 |
 |---|---|---|---|
 | A | 2026-12-17 03:42–03:52 | `.work/trailer-final101` | [《给明天的风》](../../docs/Trailer.md) v1.0.1，2700 帧及 `mix.wav`。列车、出闸、进校、宿舍、风向笔记、投篮、食堂、合影与创刊号 |
-| B | 2026-12-16 21:42–22:01 | `.work/frames-reel8` | 早期 Windows 版 [Film 演示](../../Unreal/Source/Ningliu/CampusFilm.cpp)，4500 帧中选取进站前视 |
-| N | 2026-12-17 09:54–09:59 | `.work/trailer-arch11A` | [建筑镜头](../../Unreal/Source/Ningliu/ArchitectureFilm.inl)，每段 105 帧，共 13 段。选取图书馆门楣和读者服务台、尚贤楼教室、明德双楼、体育馆看台、气象楼夜景 |
+| B | 2026-12-16 21:42–22:01 | `.work/frames-reel8` | 早期 Windows 版 [Film 演示](../../Unreal/Source/Ningliu/Film/CampusFilm.cpp)，4500 帧中选取进站前视 |
+| N | 2026-12-17 09:54–09:59 | `.work/trailer-arch11A` | [建筑镜头](../../Unreal/Source/Ningliu/Film/ArchitectureFilm.inl)，每段 105 帧，共 13 段。选取图书馆门楣和读者服务台、尚贤楼教室、明德双楼、体育馆看台、气象楼夜景 |
 | P | 2026-12-17 09:38–09:40 | `.work/trailer-spring11A` | [校园明信片](../../Unreal/Source/Ningliu/CampusFrames.h)，每段 90 帧，选用第 2 段沁园晚霞的第 107 至 166 帧 |
-| S | 2026-12-17 10:15–10:17 | `.work/trailer-story11A` | [新生跟拍](../../Unreal/Source/Ningliu/ArrivalFilm.inl)，每段 120 帧，共 5 段。依录制顺序为骑到图书馆、上尚贤楼台阶、穿过明德楼连廊、跑向室友、走向体育馆 |
+| S | 2026-12-17 10:15–10:17 | `.work/trailer-story11A` | [新生跟拍](../../Unreal/Source/Ningliu/Film/ArrivalFilm.inl)，每段 120 帧，共 5 段。依录制顺序为骑到图书馆、上尚贤楼台阶、穿过明德楼连廊、跑向室友、走向体育馆 |
 
-片单中 R 为后期合成镜头。第 50.8 秒从 A 组第 713 帧的四人合影开始，按[校报裁切规则](../../Unreal/Source/Ningliu/StoryHUD.inl)对齐 A 组第 2488 帧的创刊号照片。全版拉远后，左右栏的文字一并浮现。R 的 171 帧表示合成时长。
+片单中 R 为后期合成镜头。第 50.8 秒从 A 组第 713 帧的四人合影开始，按[校报裁切规则](../../Unreal/Source/Ningliu/HUD/StoryHUD.inl)对齐 A 组第 2488 帧的创刊号照片。全版拉远后，左右栏的文字一并浮现。R 的 171 帧表示合成时长。
 
 ## 从仓库根目录重制
 

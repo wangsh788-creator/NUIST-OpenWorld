@@ -18,7 +18,7 @@
 | 功能 | 主要文件 | 独立测试 |
 | --- | --- | --- |
 | 地面、游泳、台阶、下穿通道 | `City.cpp`、`Movement.cpp`、`TunnelProfile.inl` | `sim`、`venues` |
-| 地图、寻路、行人和校内小公交 | `Pathfinder.cpp`、`CampusLife.cpp`、`CampusHUD.cpp` | `navigation`、`day` |
+| 地图、寻路、行人和校内小公交 | `Pathfinder.cpp`、`CampusLife.cpp`、`HUD/CampusHUD.cpp` | `navigation`、`day` |
 | 校门、车位和地铁闸机 | `CampusAccess.cpp`、`CampusAccess.inl`、`AccessParking.inl`、`MetroAccess.inl` | `access` |
 | 共享车调度、取车和返校 | `BikeFleet.cpp`、`CampusCycling.cpp`、`ReturnTrip.inl` | `fleet`、`returns` |
 | 教学楼、教室和座位 | `TeachingPlan.cpp`、`TeachingScene.cpp`、`CampusTeaching.cpp` | `academy` |
@@ -27,22 +27,22 @@
 | 人物互动、练习和篮球 | `CampusAction.cpp`、`CampusConflict.cpp`、`CourtPlay.cpp`、`CampusBasketball.cpp` | `action`、`court`、`score`、`response` |
 | 风云赛场、主田径场 | `FengCourt.h`、`TrackTrial.h` | `feng`、`track` |
 | 图书馆、明德楼、课堂、手记 | `CampusTeaching.cpp`、`TeachingPlan.cpp`、`CampusJournal.cpp` | `library`、`mingde`、`lessons`、`journal`、`room_saves` |
-| 动作与人像 | `PostureState.h`、`AvatarPose.inl`、`PostureMenu.h`、`PosturePlayKeys.inl` | `postures`、`pose`、`posture_hud`、`posture_input` |
-| 物品栏和外观 | `CampusBag.h`、`BagHUD.inl`、`CampusItemDesign.h`、`CampusCarry.inl` | `bag`、`bag_hud`、`itemart`、`carry` |
-| E1 乘车、站点、线路 | `CampusBus.h`、`CampusBusUI.h`、`BusAction.inl`、`BusMapHUD.inl` | `campusbus`、`busui`、`busdesign`、`bus_recovery` |
+| 动作与人像 | `PostureState.h`、`AvatarPose.inl`、`PostureMenu.h`、`Input/PosturePlayKeys.inl` | `postures`、`pose`、`posture_hud`、`posture_input` |
+| 物品栏和外观 | `CampusBag.h`、`HUD/BagHUD.inl`、`CampusItemDesign.h`、`CampusCarry.inl` | `bag`、`bag_hud`、`itemart`、`carry` |
+| E1 乘车、站点、线路 | `CampusBus.h`、`CampusBusUI.h`、`Input/BusAction.inl`、`HUD/BusMapHUD.inl` | `campusbus`、`busui`、`busdesign`、`bus_recovery` |
 | 昼夜、天气、降雨和异步天空切换 | `CampusClimate.inl`、`SkyTransition.inl` | `weather`、`precipitation`、`transition` |
-| 六站巡测和读数笔记 | `WeatherObservation.h`、`ObservationSession.h`、`FieldKeys.inl` | `weather_observation`、`observation_map`、`observation_hud` |
+| 六站巡测和读数笔记 | `WeatherObservation.h`、`ObservationSession.h`、`Input/FieldKeys.inl` | `weather_observation`、`observation_map`、`observation_hud` |
 | 足球、百米和球场声音 | `FieldSports.cpp`、`FieldSports.inl`、`FieldAudio.h` | `field_actions`、`field-sports`、`field-audio` |
 | 倒树、玻璃、墙体和校园报修 | `BreakState.inl`、`BreakGeometry.inl`、`BreakCut.h`、`CampusDamage.cpp`、`BreakVisual.cpp`、`BreakAudio.h`、`BreakArchive.h` | `break`、`breakcut`、`break-audio`、`break-archive` |
-| 室友邀约、纪念物、好友合拍 | `CampusContacts.h`、`ContactSession.h`、`JourneyContacts.inl`、`CampusPortrait.h` | `contacts`、`contacts_map`、`contact_actions`、`contact_hud`、`companions` |
-| 采访、校对、结局与照片排版 | `CampusStory.h`、`CampusStory.cpp`、`StoryHUD.inl`、`CampusAlbum.cpp` | `story` |
-| 食堂、寝室、公共自习区 | `CommonsSites.inl`、`TeachingPlan.h`、`CommonsHUD.inl` | `commons` |
+| 室友邀约、纪念物、好友合拍 | `CampusContacts.h`、`ContactSession.h`、`Save/JourneyContacts.inl`、`CampusPortrait.h` | `contacts`、`contacts_map`、`contact_actions`、`contact_hud`、`companions` |
+| 采访、校对、结局与照片排版 | `CampusStory.h`、`CampusStory.cpp`、`HUD/StoryHUD.inl`、`CampusAlbum.cpp` | `story` |
+| 食堂、寝室、公共自习区 | `CommonsSites.inl`、`TeachingPlan.h`、`HUD/CommonsHUD.inl` | `commons` |
 | 过障、攀爬、骑行时的手脚 | `TraversalState.inl`、`VaultPose.h`、`Movement.cpp` | `traversal`、`vault-pose`、`ride` |
 | 桥栏、驳岸和停车落脚 | `Movement.cpp`、`City.cpp` | `waterfront` |
-| 随场景切换的按键帮助 | `HandbookShots.inl`、`HandbookValidation.inl` | `handbook` |
-| 行驶速度、脚步与提示音 | `Movement.cpp`、`SoundClock.h`、`CampusAudioProbe.cpp` | `speed`、`sync` |
+| 随场景切换的按键帮助 | `Tests/Views/HandbookShots.inl`、`Tests/HandbookValidation.inl` | `handbook` |
+| 行驶速度、脚步与提示音 | `Movement.cpp`、`SoundClock.h`、`Tests/CampusAudioProbe.cpp` | `speed`、`sync` |
 
-[CampusJourney.cpp](../Unreal/Source/Ningliu/CampusJourney.cpp) 推进主线，[CampusInput.cpp](../Unreal/Source/Ningliu/CampusInput.cpp) 处理输入与拍照。[CampusSave.cpp](../Unreal/Source/Ningliu/CampusSave.cpp) 按 `Arrival.json`、`LastGood.json`、`BeforeSandbox.json`、`PreviousJourney.json` 的顺序尝试恢复主线。自由漫游期间的进度不会写回主线。备份时请同时保留 `Saved/SaveGames` 和 `Saved/Photos`。
+[CampusJourney.cpp](../Unreal/Source/Ningliu/CampusJourney.cpp) 推进主线，[CampusInput.cpp](../Unreal/Source/Ningliu/Input/CampusInput.cpp) 处理输入与拍照。[CampusSave.cpp](../Unreal/Source/Ningliu/Save/CampusSave.cpp) 按 `Arrival.json`、`LastGood.json`、`BeforeSandbox.json`、`PreviousJourney.json` 的顺序尝试恢复主线。自由漫游期间的进度不会写回主线。备份时请同时保留 `Saved/SaveGames` 和 `Saved/Photos`。
 
 ## 重建场景与模型
 
@@ -128,7 +128,7 @@ $env:PYTHONUTF8 = '1'
 | `Contacts` | 邀约、东西看台步行交付、六件纪念物、好友合拍写入和重开 |
 | `Film` | 以 1920×1080、每秒 30 帧录制 150 秒，共 4,500 帧 |
 
-除 `Film` 外，各组都会执行 [CampusValidation.cpp](../Unreal/Source/Ningliu/CampusValidation.cpp) 中的内置检查，再按 [CampusReview.cpp](../Unreal/Source/Ningliu/CampusReview.cpp) 的场景截图。`Full` 有自己的截图清单，专项画面可按表单独运行。脚本会检查日志、截图数量和文件大小。画面细节可打开截图查看。
+除 `Film` 外，各组都会执行 [CampusValidation.cpp](../Unreal/Source/Ningliu/Tests/CampusValidation.cpp) 中的内置检查，再按 [CampusReview.cpp](../Unreal/Source/Ningliu/Tests/Views/CampusReview.cpp) 的场景截图。`Full` 有自己的截图清单，专项画面可按表单独运行。脚本会检查日志、截图数量和文件大小。画面细节可打开截图查看。
 
 检查使用隔离的存档和照片目录。日志位于 `.work/ue-logs/native-编号.log`，截图位于 `Review/Native-编号`。复核已有结果时，指定相同的 `-Take`、`-Suite` 和游戏目录，再加上 `-Inspect`。
 
@@ -166,7 +166,7 @@ $take = 'film-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 .\tools\film-encode.ps1 -Take $take
 ```
 
-[CampusFilm.cpp](../Unreal/Source/Ningliu/CampusFilm.cpp) 按固定步长录制画面，将帧序列保存到 `.work/frames-编号`。150 秒是成片时长，实际录制耗时取决于机器性能。[film-audio.cjs](../tools/film-audio.cjs) 使用游戏已有音效混音并写入 20 个章节。编码完成后，脚本会解码核对帧数、时长、章节和 48 kHz 立体声音轨，再把成片复制到 `Review` 并校验 SHA-256。若只需重新编码，保留帧目录并沿用原来的 `$take` 执行最后一条命令。
+[CampusFilm.cpp](../Unreal/Source/Ningliu/Film/CampusFilm.cpp) 按固定步长录制画面，将帧序列保存到 `.work/frames-编号`。150 秒是成片时长，实际录制耗时取决于机器性能。[film-audio.cjs](../tools/film-audio.cjs) 使用游戏已有音效混音并写入 20 个章节。编码完成后，脚本会解码核对帧数、时长、章节和 48 kHz 立体声音轨，再把成片复制到 `Review` 并校验 SHA-256。若只需重新编码，保留帧目录并沿用原来的 `$take` 执行最后一条命令。
 
 ## 校园取景与驾驶回归
 

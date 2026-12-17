@@ -196,7 +196,7 @@ struct Fixture {
             return b.w;
         };
         auto drawPage = [&]() {
-#include "WeatherFieldHUD.inl"
+#include "HUD/WeatherFieldHUD.inl"
         };
         drawPage();
         const auto& ui = M->FieldUI;

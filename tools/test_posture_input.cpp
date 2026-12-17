@@ -133,17 +133,17 @@ struct ANingliuMode {
             PostureAction(Hover);
             return;
         }
-#include "PostureMenuKeys.inl"
+#include "Input/PostureMenuKeys.inl"
         if (Page != ENLPage::Play) {
             passthrough = true;
             return;
         }
-#include "PosturePlayKeys.inl"
+#include "Input/PosturePlayKeys.inl"
         passthrough = true;
     }
 };
 
-#include "JourneyPostures.inl"
+#include "Input/JourneyPostures.inl"
 int checks = 0, failures = 0;
 
 void test(bool ok, const char* message) {

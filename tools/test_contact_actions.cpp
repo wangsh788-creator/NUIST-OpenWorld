@@ -151,11 +151,11 @@ struct ANingliuMode {
         bool prev = press(EKeys::Left), next = press(EKeys::Right), up = press(EKeys::Up),
              down = press(EKeys::Down);
         int scroll = 0;
-#include "ContactKeys.inl"
+#include "Input/ContactKeys.inl"
     }
 };
 
-#include "ContactActions.inl"
+#include "Input/ContactActions.inl"
 int count = 0, errors = 0;
 
 void expect(bool ok, int line) {

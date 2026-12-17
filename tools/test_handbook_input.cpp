@@ -274,13 +274,13 @@ struct ANingliuMode {
         downKeys = held;
         observed.clear();
         auto* Controller = this;
-#include "HandbookRelease.inl"
+#include "Input/HandbookRelease.inl"
         const bool confirm = press(EKeys::Enter), back = press(EKeys::Escape) || press(EKeys::BackSpace);
         const bool up = press(EKeys::Up) || press(EKeys::W), down = press(EKeys::Down) || press(EKeys::S);
         const bool prev = press(EKeys::Left) || press(EKeys::A), next = press(EKeys::Right) || press(EKeys::D);
         const int scroll = (press(EKeys::MouseScrollUp) ? 1 : 0) - (press(EKeys::MouseScrollDown) ? 1 : 0);
         const bool click = press(EKeys::LeftMouseButton);
-#include "HandbookKeys.inl"
+#include "Input/HandbookKeys.inl"
         for (auto key : downKeys)
             if (hold(key))
                 observed.insert(key);
@@ -293,7 +293,7 @@ struct ANingliuMode {
         : City(*sim.city), Sim(&sim), Train(&rail), Line(bus) {}
 };
 
-#include "HandbookActions.inl"
+#include "Input/HandbookActions.inl"
 
 namespace {
 int n = 0, bad = 0;

@@ -2,7 +2,7 @@
 
 校园建筑短片，39 秒，1920 × 1080，30 帧/秒。图书馆、尚贤楼、明德楼和体育馆各占三个镜头，以气象楼夜景结束。新生赴约与校报故事片的脚本在 [FirstDay](../FirstDay/README.md)。
 
-[片单](shots.csv)对应 2026 年 12 月 17 日北京时间 09:54 至 09:59 录制的 [13 个游戏机位](../../Unreal/Source/Ningliu/ArchitectureFilm.inl)。素材位于 `.work/trailer-arch11A`，从 `frame_00000.png` 起，共 1365 帧。每组 105 帧，取组内第 7 至第 96 帧，帧号自零起算。第 3 镜为读者服务台。每镜恰好一小节，时长 3 秒。
+[片单](shots.csv)对应 2026 年 12 月 17 日北京时间 09:54 至 09:59 录制的 [13 个游戏机位](../../Unreal/Source/Ningliu/Film/ArchitectureFilm.inl)。素材位于 `.work/trailer-arch11A`，从 `frame_00000.png` 起，共 1365 帧。每组 105 帧，取组内第 7 至第 96 帧，帧号自零起算。第 3 镜为读者服务台。每镜恰好一小节，时长 3 秒。
 
 [原创配乐](make_score.py)采用四四拍，80 BPM。钢琴、吉他、弦乐、鼓与贝司由项目内[合成乐器](../Cloudbreak/src/instruments.py)及[声场](../Cloudbreak/src/acoustics.py)生成。风声、鸟鸣和翻纸声由脚本合成。每组首镜的[文字和引线](flourish.py)用首、中、末三个采样点跟随建筑边缘，调整机位后需复核坐标。
 

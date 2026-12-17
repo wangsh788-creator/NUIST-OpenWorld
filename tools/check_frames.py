@@ -63,7 +63,7 @@ class Frame:
 def timeline(source):
     if not source:
         for base in Path(__file__).resolve().parents:
-            p = base / "Unreal/Source/Ningliu/TrailerFilm.inl"
+            p = base / "Unreal/Source/Ningliu/Film/TrailerFilm.inl"
             if p.is_file():
                 source = p
                 break

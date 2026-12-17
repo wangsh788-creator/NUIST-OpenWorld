@@ -197,7 +197,7 @@ struct Fixture {
             return b.w;
         };
         auto drawPage = [&]() {
-#include "ContactHUD.inl"
+#include "HUD/ContactHUD.inl"
         };
         drawPage();
         const auto& ui = M->ContactUI;

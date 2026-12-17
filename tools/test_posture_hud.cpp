@@ -203,8 +203,8 @@ struct Fixture {
             return b.w;
         };
         auto drawPage = [&]() {
-#include "PostureHUD.inl"
-#include "PostureHint.inl"
+#include "HUD/PostureHUD.inl"
+#include "HUD/PostureHint.inl"
         };
         drawPage();
 

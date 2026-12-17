@@ -186,7 +186,7 @@ struct Fixture {
             return b.w;
         };
         auto drawPage = [&]() {
-#include "HandbookHUD.inl"
+#include "HUD/HandbookHUD.inl"
         };
         drawPage();
 
