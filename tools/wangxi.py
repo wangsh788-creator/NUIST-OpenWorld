@@ -16,7 +16,10 @@ YAW = -0.125
 # of the centre line. Frames 43 and 44 show the gap to the exposed stair
 # and the Nanqi landing. Local fit to those landmarks, not surveyed GPS.
 SHOP = (-1869.65, 202.25)  # reference 3 m behind the glass doors
+FRONT = 3.0
 REAR = -8.4
+SHOP_DEPTH = FRONT - REAR
+SHOP_MIDDLE = (FRONT + REAR) * 0.5
 POOL = (-1850.0, 245.0)
 STEEL = 0xB6BEC1
 STONE = 0xDED6C6
@@ -38,7 +41,8 @@ def shop_point(u, v):
 
 
 def shop_footprint():
-    return patch(*shop_point(0.0, (3.0 + REAR) * 0.5), 9.46, 3.0 - REAR + 0.04)
+    # 碰撞比 9.44 米的墙略宽，沿用旧档判定范围。
+    return patch(*shop_point(0.0, SHOP_MIDDLE), 9.46, SHOP_DEPTH + 0.04)
 
 
 def shop_entry():
@@ -285,6 +289,11 @@ def bake(m, data, drive):
             "mingde-crossing",
         ]
     )
+    # 水池和旧址先写入，店面和伞座后写入。旧存档沿用这个碰撞顺序。
+    _shop(m, data, block, rng)
+
+
+def _shop(m, data, block, rng):
     solid, metal, windows, light = [m.at(*SHOP, key) for key in ("solid", "metal", "window", "glow")]
 
     def shop_cube(u, v, y, w, d, h, col, batch=solid):
@@ -302,12 +311,11 @@ def bake(m, data, drive):
     def vertex(u, v, y):
         return pair(shop_point(u, v), y)
 
-    depth = 3.0 - REAR
-    mid = (3.0 + REAR) * 0.5
+    depth, mid = SHOP_DEPTH, SHOP_MIDDLE
     shop_cube(0, mid, 1.922, 9.44, depth, 3.81, 0xE9E6DD)
     shop_cube(0, mid + 0.07, 0.146, 9.49, depth + 0.11, 0.172, 0x928C81)
     for direction in (1, -1):
-        v = 3.0 if direction > 0 else REAR
+        v = FRONT if direction > 0 else REAR
         face = [vertex(-4.72, v, 3.81), vertex(4.72, v, 3.81), vertex(0, v, 5.13)]
         solid.tri(*(face if direction > 0 else face[::-1]), 0xF8F5EE)
         u = direction * 4.94
@@ -345,14 +353,15 @@ def bake(m, data, drive):
     panel("luckin coffee", -3.16, 3.224, 3.282, 2.91, 0.82)
     panel("德克士", 0.0, 3.224, 3.282, 3.08, 0.826)
     panel("元气森林", 3.16, 3.224, 3.282, 2.91, 0.81)
+
+    def star_point(index):
+        angle = index * math.pi / 5
+        radius = 0.416 if index % 2 == 0 else 0.185
+        return vertex(math.sin(angle) * radius, 3.028, 4.399 + math.cos(angle) * radius)
+
+    center = vertex(0, 3.028, 4.399)
     for j in range(10):
-
-        def tip(i):
-            a = i * math.pi / 5
-            r = 0.416 if i % 2 == 0 else 0.185
-            return vertex(math.sin(a) * r, 3.028, 4.399 + math.cos(a) * r)
-
-        solid.tri(vertex(0, 3.028, 4.399), tip(j + 1), tip(j), 0xE3332F)
+        solid.tri(center, star_point(j + 1), star_point(j), 0xE3332F)
     for i in range(8):
         u = (i - 3.5) * 1.08
         shop_cube(

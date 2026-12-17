@@ -1,7 +1,9 @@
 """Prepare the compact runtime collision and circulation data shared by UE and tests."""
 
 from pathlib import Path
-import struct, math, json
+import json
+import math
+import struct
 
 root = Path(__file__).resolve().parents[1]
 
@@ -85,146 +87,163 @@ def changwang_walks(data):
     return paths
 
 
-def bake(directory=root / "Play/assets"):
-    d = json.loads((directory / "campus.json").read_text(encoding="utf8"))
-    t = (
-        json.loads((directory / "transit.json").read_text(encoding="utf8"))
-        if (directory / "transit.json").exists()
-        else {}
-    )
-    out = bytearray(b"NL13")
+def solid_outlines(campus, transit):
+    # 旧存档按下标记录损坏的物件。新立面和小屋要接在堤岸护栏后，不能插到原有建筑之间。
+    skip = set(campus.get("noCollision", []))
+    solids = [
+        [ring, height, -0.1] for _, height, ring, key, _ in campus["buildings"] if key not in skip
+    ]
+    solids.extend(campus["obstacles"])
+    solids.extend(transit.get("obstacles", []))
+    solids.extend(campus.get("facadeSolids", []))
+    solids.extend(rail_outlines(campus.get("waterRails", [])))
+    solids.extend(campus.get("siteSolids", []))
+    return solids
 
-    def num(x):
-        out.extend(struct.pack("<I", int(x)))
 
-    def fl(*v):
-        out.extend(struct.pack("<%df" % len(v), *v))
-
-    def pts(p):
-        num(len(p))
-        for v in p:
-            fl(v[0], v[1])
-
-    def text(s):
-        a = s.encode("utf8")
-        num(len(a))
-        out.extend(a)
-
-    polys = []
-    skip = d.get("noCollision", [])
-    for name, h, p, i, inside in d["buildings"]:
-        if i not in skip:
-            polys.append([p, h, -0.1])
-    polys += d["obstacles"] + t.get("obstacles", [])
-    polys += d.get("facadeSolids", [])
-    # Keep surveyed building, doorway and station block indices intact.
-    # Waterfront rails reuse existing solid outlines and NL13 contact queries.
-    for x, z, X, Z, kind in d.get("waterRails", []):
-        size = math.hypot(X - x, Z - z)
+def rail_outlines(rails):
+    for x, z, end_x, end_z, raised in rails:
+        size = math.hypot(end_x - x, end_z - z)
         if size < 0.005:
             continue
-        u, v = (X - x) / size, (Z - z) / size
-        outer = 0.112 if kind else 0.093
+        u, v = (end_x - x) / size, (end_z - z) / size
+        outer = 0.112 if raised else 0.093
         ring = [
-            [x + u * s - v * t, z + v * s + u * t]
-            for s, t in (
+            [x + u * along - v * side, z + v * along + u * side]
+            for along, side in (
                 (-0.052, -outer),
                 (size + 0.052, -outer),
                 (size + 0.052, outer),
                 (-0.052, outer),
             )
         ]
-        polys.append([ring, 1.22 if kind else 1.14, -0.17 if kind else -0.49])
-    # New photo-survey geometry follows every old wall and rail. This keeps
-    # v1.0 restore keys stable when a saved journey has damaged scenery.
-    polys += d.get("siteSolids", [])
-    num(len(polys))
-    for p, h, b in polys:
-        pts(p)
-        fl(h, b)
-    circles = d["circles"] + t.get("circles", [])
-    # Preserve the exact order of saved tree and lamp IDs, including the
-    # existing lamps that stand beyond the original end of Wenda's cut.
-    bases = d.get("fixtureBases", {})
+        yield [ring, 1.22 if raised else 1.14, -0.17 if raised else -0.49]
+
+
+def fixture_circles(campus, transit):
+    # 底座按原始树木、路灯编号对齐。藕舫园补栽的树在最后追加。
+    circles = campus["circles"] + transit.get("circles", [])
+    bases = campus.get("fixtureBases", {})
     for key in ("trees", "lamps"):
-        for idx, row in enumerate(d[key]):
-            h = bases.get(key, {}).get(str(idx), 0.0)
+        heights = bases.get(key, {})
+        for index, row in enumerate(campus[key]):
+            base = heights.get(str(index), 0.0)
             x, z = row[:2]
-            r, tall = (row[2], 3.65) if key == "trees" else (0.105, 7.54 * row[3])
-            circles.append([x, z, r, h + tall, h])
-    circles += d.get("lotusTrees", [])
-    num(len(circles))
-    for it in circles:
-        fl(*it)
-    num(len(d["water"]))
-    for p in d["water"]:
-        pts(p)
-    num(len(d["fields"]))
-    for k, p in d["fields"]:
-        pts(p)
-    num(len(d["tunnels"]))
-    for v in d["tunnels"]:
-        fl(*v)
-    num(len(d["steps"]))
-    for p, h in d["steps"]:
-        pts(p)
-        fl(h)
-    floors = t.get("floors", []) + d.get("siteFloors", [])
-    num(len(floors))
-    for v in floors:
-        fl(*v)
-    roads = (
-        d["roads"]
-        + oufang_walks(d)
-        + d.get("lotusPaths", [])
-        + changwang_walks(d)
-        + d.get("shopPaths", [])
+            radius, height = (row[2], 3.65) if key == "trees" else (0.105, 7.54 * row[3])
+            circles.append([x, z, radius, base + height, base])
+    circles.extend(campus.get("lotusTrees", []))
+    return circles
+
+
+def walk_network(campus):
+    return (
+        campus["roads"]
+        + oufang_walks(campus)
+        + campus.get("lotusPaths", [])
+        + changwang_walks(campus)
+        + campus.get("shopPaths", [])
     )
-    num(len(roads))
-    for w, n, typ, p, i in roads:
-        pts(p)
-        fl(w)
-        text(n)
-        text(typ)
-        text(i)
-    num(len(d["pois"]))
-    for n, x, z, k, yaw in d["pois"]:
-        text(n)
-        fl(x, z, yaw)
-        text(k)
-    pts(t.get("route", []))
-    num(len(t.get("stations", [])))
-    for s in t.get("stations", []):
-        text(s["name"])
-        fl(s["x"], s["z"], s["yaw"], s["distance"])
-    for key in ["walk", "returnWalk", "xieWalk", "xieReturnWalk"]:
-        p = t.get(key, [])
-        num(len(p))
-        for v in p:
-            fl(*v)
-    # NL13 retains the NL12 prefix and appends the shared survey profiles.
-    num(len(d.get("profiles", [])))
-    for pr in d.get("profiles", []):
-        num(pr["index"])
-        num({"stairs": 1, "drive": 2, "avenue": 3}[pr["type"]])
-        num(len(pr["samples"]))
-        for sample in pr["samples"]:
-            fl(*sample)
-        if pr["type"] == "avenue":
-            num(len(pr["aprons"]))
-            for pad in pr["aprons"]:
-                fl(*pad)
-    (directory / "routes.dat").write_bytes(out)
+
+
+class RouteWriter:
+    """按 City::load 的顺序写 routes.dat。长度用小端 uint32，坐标单位为米。"""
+
+    def __init__(self):
+        self.data = bytearray(b"NL13")
+
+    def integer(self, value):
+        self.data.extend(struct.pack("<I", int(value)))
+
+    def floats(self, *values):
+        self.data.extend(struct.pack(f"<{len(values)}f", *values))
+
+    def points(self, points):
+        self.integer(len(points))
+        for x, z, *_ in points:
+            self.floats(x, z)
+
+    def rows(self, rows):
+        self.integer(len(rows))
+        for row in rows:
+            self.floats(*row)
+
+    def text(self, value):
+        encoded = value.encode("utf8")
+        self.integer(len(encoded))
+        self.data.extend(encoded)
+
+    def ground(self, campus, outlines, circles, floors):
+        self.integer(len(outlines))
+        for boundary, top, base in outlines:
+            self.points(boundary)
+            self.floats(top, base)
+        self.rows(circles)
+        self.integer(len(campus["water"]))
+        for shore in campus["water"]:
+            self.points(shore)
+        self.integer(len(campus["fields"]))
+        for _, boundary in campus["fields"]:
+            self.points(boundary)
+        self.rows(campus["tunnels"])
+        self.integer(len(campus["steps"]))
+        for boundary, height in campus["steps"]:
+            self.points(boundary)
+            self.floats(height)
+        self.rows(floors)
+
+    def streets(self, roads, labels):
+        self.integer(len(roads))
+        for width, name, kind, path, identifier in roads:
+            self.points(path)
+            self.floats(width)
+            self.text(name)
+            self.text(kind)
+            self.text(identifier)
+        self.integer(len(labels))
+        for name, x, z, kind, yaw in labels:
+            self.text(name)
+            self.floats(x, z, yaw)
+            self.text(kind)
+
+    def metro(self, transit):
+        self.points(transit.get("route", []))
+        stations = transit.get("stations", [])
+        self.integer(len(stations))
+        for stop in stations:
+            self.text(stop["name"])
+            self.floats(stop["x"], stop["z"], stop["yaw"], stop["distance"])
+        for key in ("walk", "returnWalk", "xieWalk", "xieReturnWalk"):
+            self.rows(transit.get(key, []))
+
+    def profiles(self, profiles):
+        # NL13 在 NL12 末尾追加实测坡度，只有主路带两侧衔接面。
+        types = {"stairs": 1, "drive": 2, "avenue": 3}
+        self.integer(len(profiles))
+        for profile in profiles:
+            self.integer(profile["index"])
+            self.integer(types[profile["type"]])
+            self.rows(profile["samples"])
+            if profile["type"] == "avenue":
+                self.rows(profile["aprons"])
+
+
+def bake(directory=root / "Play/assets"):
+    campus = json.loads((directory / "campus.json").read_text(encoding="utf8"))
+    optional = directory / "transit.json"
+    transit = json.loads(optional.read_text(encoding="utf8")) if optional.exists() else {}
+    outlines = solid_outlines(campus, transit)
+    circles = fixture_circles(campus, transit)
+    floors = transit.get("floors", []) + campus.get("siteFloors", [])
+
+    writer = RouteWriter()
+    writer.ground(campus, outlines, circles, floors)
+    writer.streets(walk_network(campus), campus["pois"])
+    writer.metro(transit)
+    writer.profiles(campus.get("profiles", []))
+    (directory / "routes.dat").write_bytes(writer.data)
     print(
-        "Runtime map",
-        len(out),
-        "bytes.",
-        len(polys),
-        "solid outlines,",
-        len(circles),
-        "cylinders,",
-        len(floors),
-        "station floors.",
+        f"Runtime map {len(writer.data)} bytes. {len(outlines)} solid outlines, "
+        f"{len(circles)} cylinders, {len(floors)} station floors."
     )
 
 
