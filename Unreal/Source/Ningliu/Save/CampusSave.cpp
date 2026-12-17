@@ -803,7 +803,7 @@ void ANingliuMode::BeginJourney(bool bReplace) {
     const FString dir = SaveDirectory();
     if (bHasSave && !bReplace) {
         bConfirmJourney = true;
-        PageChoice = 52;
+        PageChoice = nl::ui::CancelRestart;
         Clicks.Reset();
         KeyDelay = 0.25;
         ConfirmMessage.Reset();

@@ -5,7 +5,7 @@
     expectResult(!bSandbox && Bikes.timingPost(*Sim) == 2 && !Sim->watch(2).gap(), TEXT("watching the player"));
     Inspect(false);
     expectResult(Page == ENLPage::Inspection, TEXT("inspect towed vehicle"));
-    Act(54);
+    Act(nl::ui::ConfirmInspection);
     expectResult(Page == ENLPage::Play && Sim->escort < 0 && !Bikes.canRegister(*Sim, 2),
                  TEXT("no registration for impound"));
     SlipGate();
@@ -89,12 +89,12 @@
     expectResult(Sim->driving == 1 && Bikes.stage == 3 && !Bikes.pushing(*Sim),
                  TEXT("retrieved after completing walk"));
     Sandbox();
-    BikeAction(40);
+    BikeAction(nl::ui::Bikes);
     BikeSelect = 0;
-    BikeAction(48);
+    BikeAction(nl::ui::ToggleRecovery);
     expectResult(bSandbox && Bikes.stage == 1 && Sim->closestCar() == 1, TEXT("roam has direct pickup"));
     Interact();
-    BikeAction(48);
+    BikeAction(nl::ui::ToggleRecovery);
     expectResult(!Bikes.toss.active() && !Bikes.onQuest() && !Bikes.wallRoute,
                  TEXT("return to unrestricted roam"));
     Sandbox();

@@ -30,7 +30,7 @@ if (bTest && !TestDir.IsEmpty()) {
         PhotoRequestTime = FPlatformTime::Seconds() - age;
         FinishPhoto();
     };
-    Act(10);
+    Act(nl::ui::Camera);
     FinishPhoto(EPhotoFinish::SkipImage);
     expectResult(Page == ENLPage::Photo && bPausedStory && !CanSkipPhoto() && QuestStep == 2,
                  TEXT("P opens group camera and skip requires a failed attempt"));
@@ -67,12 +67,12 @@ if (bTest && !TestDir.IsEmpty()) {
                      Toast.Contains(TEXT("未保存照片")),
                  TEXT("skip completes in memory and reports an unavailable story slot"));
     VerificationSlots = TestDir / TEXT("Slots");
-    Act(11);
+    Act(nl::ui::SaveJourney);
     expectResult(bHasSave && Resume() && QuestStep == 3 && PhotoCount == 0,
                  TEXT("manual save recovers a skipped photo after storage returns"));
 
     expectResult(LoadText(beforePhoto) && QuestStep == 2, TEXT("restore the pre-photo checkpoint for retry"));
-    Act(10);
+    Act(nl::ui::Camera);
     TArray<uint8> brokenPhoto = {137, 80, 78, 71, 13, 10, 26, 10};
     brokenPhoto.AddZeroed(256);
     const FString partialPhoto = TestDir / TEXT("partial.png");
@@ -96,7 +96,7 @@ if (bTest && !TestDir.IsEmpty()) {
     const FString originalGroup = IssuePhoto;
     Pin = {{-1359.0, 365.0}, TEXT("测试目的地"), 0.07, true};
     UpdateMission();
-    Act(10);
+    Act(nl::ui::Camera);
     photoResult(missingPhoto, 2.0);
     FinishPhoto(EPhotoFinish::SkipImage);
     expectResult(Page == ENLPage::Photo && bPausedStory && !CanSkipPhoto() && !PhotoProblem.IsEmpty() &&
@@ -113,17 +113,17 @@ if (bTest && !TestDir.IsEmpty()) {
     expectResult(!originalGroup.IsEmpty() && IssuePhoto == originalGroup,
                  TEXT("normal retakes keep the original cover"));
     IssuePhoto = TEXT("NUIST-Moved-group.png");
-    Act(10);
+    Act(nl::ui::Camera);
     FinishPhoto(EPhotoFinish::Cancel);
     expectResult(IssuePhoto == TEXT("NUIST-Moved-group.png"), TEXT("cancel cannot claim an unrelated photo"));
-    Act(10);
+    Act(nl::ui::Camera);
     photoResult(photoFixture, 2.0);
     const FString repairedGroup = FPaths::GetCleanFilename(PhotoFile);
     expectResult(repairedGroup.EndsWith(TEXT("-group.png")) && repairedGroup != originalGroup &&
                      IssuePhoto == repairedGroup && Resume() && IssuePhoto == repairedGroup,
                  TEXT("reshooting at the plaza repairs a missing cover after reloading"));
     IssuePhoto.Reset();
-    Act(10);
+    Act(nl::ui::Camera);
     photoResult(photoFixture, 2.0);
     expectResult(!IssuePhoto.IsEmpty() && IssuePhoto != repairedGroup &&
                      IssuePhoto == FPaths::GetCleanFilename(PhotoFile),
@@ -138,7 +138,7 @@ if (bTest && !TestDir.IsEmpty()) {
                      QuestStep == 3 && PhotoCount == 0,
                  TEXT("explicit skip persists without inventing an album entry"));
     SendTo({-1359.0, 365.0}, -0.13, 0.055);
-    Act(10);
+    Act(nl::ui::Camera);
     photoResult(missingPhoto, 2.0);
     FinishPhoto(EPhotoFinish::SkipImage);
     expectResult(Page == ENLPage::Photo && !bPausedStory && !CanSkipPhoto() && PhotoCount == 0,
@@ -146,7 +146,7 @@ if (bTest && !TestDir.IsEmpty()) {
     FinishPhoto(EPhotoFinish::Cancel);
     Sandbox();
     SendTo({-1527.34, 253.46}, -0.14, 0.055);
-    Act(10);
+    Act(nl::ui::Camera);
     photoResult(missingPhoto, 2.0);
     expectResult(bSandbox && !bPausedStory && !CanSkipPhoto(),
                  TEXT("roaming beside the group stays in ordinary camera mode"));

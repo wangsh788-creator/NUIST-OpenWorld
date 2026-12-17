@@ -48,29 +48,29 @@
             expectResult(!City.fenceBetween(s.point + s.normal, s.end() - s.normal, 0.05),
                          TEXT("gate-free local breach"));
         if (!rail && !glass && !tree) {
-            Act(1460);
-            Act(1461);
+            Act(nl::ui::Repairs);
+            Act(nl::ui::RepairAll);
             expectResult(Page == ENLPage::Repairs && !Damage.sites.empty() && RepairVehicle() == Sim->driving,
                          TEXT("cannot restore wall onto parked vehicle"));
-            Act(1466);
+            Act(nl::ui::ShowObstruction);
             expectResult(Page == ENLPage::Map && Pin.IsSet && (Pin.Location - Sim->focus().p).len() < 0.05,
                          TEXT("vehicle can be located"));
             ClearPin();
             Open(ENLPage::Play);
         }
         FreeWarp({{-1527.42, 260.34}, 0.07, -2.72}, Sim->driving);
-        Act(1460);
+        Act(nl::ui::Repairs);
         expectResult(Page == ENLPage::Repairs && MayRepair(), TEXT("repair available after moving away"));
-        Act(1462);
+        Act(nl::ui::CloseRepairs);
         expectResult(Page == ENLPage::Play && BreakView.Count() > 0, TEXT("cancel keeps all changes"));
-        Act(1460);
-        Act(1465);
+        Act(nl::ui::Repairs);
+        Act(nl::ui::LocateRepair);
         expectResult(Page == ENLPage::Map && Pin.IsSet &&
                          (MapCenter - Damage.sites[RepairIndex].point).len() < 0.05,
                      TEXT("repair target in map"));
         Open(ENLPage::Play);
-        Act(1460);
-        Act(1461);
+        Act(nl::ui::Repairs);
+        Act(nl::ui::RepairAll);
         expectResult(Page == ENLPage::Play && Damage.sites.empty() && BreakView.Count() == 0 && !Pin.IsSet,
                      TEXT("repair clears all damage and repair map pin"));
         if (tree)
@@ -98,8 +98,8 @@
         Sandbox();
         if (expectResult(bSandbox && BreakView.Count() == 1, TEXT("F5 carries starting scene"))) {
             FreeWarp({{-1527.42, 260.34}, 0.07, -2.72}, 0);
-            Act(1460);
-            Act(1461);
+            Act(nl::ui::Repairs);
+            Act(nl::ui::RepairAll);
             expectResult(BreakView.Count() == 0, TEXT("free mode can repair its copy"));
             Sandbox();
             expectResult(!bSandbox && BreakView.Count() == 1 && Damage.sites[0].index == site.index,

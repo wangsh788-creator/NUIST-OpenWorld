@@ -58,7 +58,7 @@ if (Shot.StartsWith(TEXT("bag06"))) {
     Person.Gender = Shot.Contains(TEXT("girl")) ? 1 : 0;
     ApplyLook();
     if (!Shot.Contains(TEXT("wear"))) {
-        Act(900);
+        Act(nl::ui::Bag);
         Act(904);
         if (Shot.Contains(TEXT("assign"))) {
             Act(914);

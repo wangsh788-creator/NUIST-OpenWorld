@@ -20,7 +20,7 @@ if (Shot.StartsWith(TEXT("group07"))) {
         for (int i = 0; i < 56; ++i)
             Sim->tick(1.0 / 60, {});
     }
-    Act(10);
+    Act(nl::ui::Camera);
     SelectCompany(pick);
     PortraitFriends.animation = Shot.Contains(TEXT("wave"))    ? 2
                                 : Shot.Contains(TEXT("vee"))   ? 3

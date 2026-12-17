@@ -1,3 +1,4 @@
+#include "Input/CampusCommands.h"
 // C++20 standalone HUD/input harness. Compile with City.cpp, Pathfinder.cpp,
 // Movement.cpp and BikeFleet.cpp. Run from the repository root.
 // Draw callbacks validate design coordinates. This does not emulate UE rendering.

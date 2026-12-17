@@ -25,7 +25,7 @@
         RouteUpdate();
         expectResult(bSandbox && sameDestination() && !HasTransfer(),
                      TEXT("F5 takes only final map marker into roam"));
-        Act(22);
+        Act(nl::ui::ClearMarker);
         Sandbox();
         UpdateMission();
         RouteUpdate();
@@ -46,7 +46,7 @@
         expectResult(LoadText(outward) && sameDestination() && Sim->driving == 4,
                      TEXT("restore original transfer request"));
         Inspect(false);
-        Act(60);
+        Act(nl::ui::ParkByGate);
         expectResult(Pin.ParkingPost == 2 && AfterParking.IsSet && AfterParking.Label == outer.Label,
                      TEXT("G preserves the manually selected onward leg"));
         const auto viaBay = SaveText();
@@ -62,7 +62,7 @@
         expectResult(Sim->driving < 0 && sameDestination() && !AfterParking.IsSet,
                      TEXT("unparked goal resumes after manual G"));
         if (LoadText(viaBay)) {
-            Act(22);
+            Act(nl::ui::ClearMarker);
             UpdateMission();
             RouteUpdate();
             expectResult(!AfterParking.IsSet && !Pin.IsSet && !HasTransfer(),
@@ -87,28 +87,28 @@
     expectResult(Page == ENLPage::Photo && bPausedStory && Bikes.stage == 1,
                  TEXT("group photo allowed during recovery"));
     Open(ENLPage::Play);
-    BikeAction(40);
-    BikeAction(41);
-    BikeAction(48);
+    BikeAction(nl::ui::Bikes);
+    BikeAction(nl::ui::OwnBike);
+    BikeAction(nl::ui::ToggleRecovery);
     UpdateMission();
     expectResult(TrackingRecovery() && Goal.IsSet && (Goal.Location - parkedOutside.p).len() < 0.1,
                  TEXT("K resumes the original retrieval destination"));
     SendTo(parkedOutside.p - nl::front(parkedOutside.ang) * 1.54, parkedOutside.ang, parkedOutside.h);
     Interact();
-    BikeAction(48);
+    BikeAction(nl::ui::ToggleRecovery);
     expectResult(Sim->driving == nl::BikeFleet::own && Bikes.stage == 2 && TrackingRecovery() &&
                      !CanPauseRecovery(),
                  TEXT("cannot lose instructions while pushing"));
     Interact();
     UpdateMission();
-    BikeAction(48);
+    BikeAction(nl::ui::ToggleRecovery);
     expectResult(Sim->driving < 0 && bReturnLater && Bikes.onQuest(),
                  TEXT("may postpone again after putting the bike down"));
     SetTestShot(TEXT("waypair"));
     expectResult(Page == ENLPage::Scan && ScanId == 12 && SharedChoice() == 12 && TrackedBike == 12,
                  TEXT("an indicated bike remains selected at the rack"));
     BikeResult(Bikes.scan(*Sim, ScanId, false));
-    BikeAction(46);
+    BikeAction(nl::ui::UnlockBike);
     expectResult(Sim->driving == 12 && TrackedBike < 0 && !bFoundBike && Page == ENLPage::Play,
                  TEXT("scan and ride the indicated bicycle even beside other vehicles"));
     Start(true);

@@ -204,13 +204,13 @@ void ANingliuMode::ToggleFlight() {
 void ANingliuMode::FreeAction(int Code) {
     if (!bSandbox)
         return;
-    if (Code == 400) {
+    if (Code == nl::ui::Roam) {
         bFramePicker = false;
         Open(ENLPage::Roam);
         ToastTime = 0.0;
         return;
     }
-    if (Code == 460 && Page == ENLPage::Roam) {
+    if (Code == nl::ui::Viewfinder && Page == ENLPage::Roam) {
         bFramePicker = !bFramePicker;
         Hover = -1;
         Clicks.Reset();
@@ -246,15 +246,15 @@ void ANingliuMode::FreeAction(int Code) {
         BeginPortrait(false);
         return;
     }
-    if (Code == 401) {
+    if (Code == nl::ui::ToggleFlight) {
         ToggleFlight();
         return;
     }
-    if (Code == 402) {
+    if (Code == nl::ui::CarryVehicle) {
         bCarry = !bCarry;
         return;
     }
-    if (Code == 403) {
+    if (Code == nl::ui::ReturnOnFoot) {
         auto p = bRide ? Train->car() : Sim->focus();
         if (School.active())
             p = School.building().outside();
@@ -263,12 +263,12 @@ void ANingliuMode::FreeAction(int Code) {
         FreeWarp(p, -1);
         return;
     }
-    if (Code >= 410 && Code <= 413) {
-        NewCar(Code - 410);
+    if (Code >= nl::ui::RoamCar && Code <= nl::ui::RoamSharedBike) {
+        NewCar(Code - nl::ui::RoamCar);
         return;
     }
-    if (Code == 452 || Code == 453) {
-        const bool game = Code == 453;
+    if (Code == nl::ui::Sparring || Code == nl::ui::Basketball) {
+        const bool game = Code == nl::ui::Basketball;
         const double angle = game ? nl::turn(nl::halfTurn - nl::hall::angle) : -nl::hall::angle;
         FreeWarp({nl::hall::court(0.0, game ? -6.0 : -1.48), 0.062, angle}, -1);
         if (Flight.flying || Sim->driving >= 0)
@@ -284,7 +284,7 @@ void ANingliuMode::FreeAction(int Code) {
             Practice(true);
         return;
     }
-    if (Code == 414) {
+    if (Code == nl::ui::RideMetro) {
         CancelBus();
         Sim->posture.reset();
         Bump.reset();
@@ -316,33 +316,34 @@ void ANingliuMode::FreeAction(int Code) {
         AnnouncementTime = Scene.Sound(TEXT("next"), 0.65 * SoundVolume);
         return;
     }
-    if (Code >= 420 && Code < 426) {
+    if (Code >= nl::ui::FirstTime && Code < 426) {
         const double times[] = {350.0, 486.0, 735.0, 1000.0, 1102.0, 1290.0};
-        Sim->skytime = times[Code - 420];
+        Sim->skytime = times[Code - nl::ui::FirstTime];
         return;
     }
-    if (Code >= 430 && Code < 434) {
-        WeatherMode = Code - 430;
+    if (Code >= nl::ui::FirstWeather && Code < nl::ui::QuarterEarlier) {
+        WeatherMode = Code - nl::ui::FirstWeather;
         return;
     }
-    if (Code == 434 || Code == 435) {
-        Sim->skytime = std::fmod(Sim->skytime + 1440.0 + (Code == 434 ? -15.0 : 15.0), 1440.0);
+    if (Code == nl::ui::QuarterEarlier || Code == nl::ui::QuarterLater) {
+        Sim->skytime =
+            std::fmod(Sim->skytime + 1440.0 + (Code == nl::ui::QuarterEarlier ? -15.0 : 15.0), 1440.0);
         return;
     }
-    if (Code == 436) {
+    if (Code == nl::ui::NextClockRate) {
         Sim->clockRate = Sim->clockRate < 0.001 ? 0.1
                          : Sim->clockRate < 0.5 ? 2.0
                          : Sim->clockRate < 4.0 ? 12.0
                                                 : 0.0;
         return;
     }
-    if (Code >= 440 && Code <= 442) {
+    if (Code >= nl::ui::FirstFlightSpeed && Code <= nl::ui::LastFlightSpeed) {
         const double speed[] = {4.0, 14.0, 42.0};
-        Flight.speed = speed[Code - 440];
+        Flight.speed = speed[Code - nl::ui::FirstFlightSpeed];
         return;
     }
-    if (Code >= 450 && Code <= 451) {
-        const int stop = Code - 450;
+    if (Code >= nl::ui::UniversityStation && Code <= nl::ui::XiejiadianStation) {
+        const int stop = Code - nl::ui::UniversityStation;
         const auto& g = City.gates[stop * 2];
         FreeWarp({g.at(0.0, 2.47), g.level, (g.out * -1.0).yaw()}, -1);
         Note(TEXT("走近自动开闸  ·  F 可体验刷码    全线免票"), 3.0);

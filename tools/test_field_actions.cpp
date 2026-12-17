@@ -1,3 +1,4 @@
+#include "Input/CampusCommands.h"
 #include "ObservationSession.h"
 #include "ContactSession.h"
 #include "CampusLessons.h"

@@ -71,7 +71,7 @@ if (Shot.StartsWith(TEXT("meet07"))) {
         for (int j = 0; j < 3; ++j)
             for (int k = 0; k < 2; ++k)
                 finishOne(j, k);
-        ContactAction(800);
+        ContactAction(nl::ui::Contacts);
         ContactAction(801 + id);
         ContactAction(Shot.Contains(TEXT("letter")) ? 806 : 805);
         if (Shot.Contains(TEXT("gift")))
@@ -79,7 +79,7 @@ if (Shot.StartsWith(TEXT("meet07"))) {
         return;
     }
     if (Shot.Contains(TEXT("chat")) || Shot.Contains(TEXT("lock"))) {
-        ContactAction(800);
+        ContactAction(nl::ui::Contacts);
         ContactAction(801 + id);
         if (Shot.Contains(TEXT("lock")))
             ContactAction(806);
@@ -100,7 +100,7 @@ if (Shot.StartsWith(TEXT("meet07"))) {
     }
     Contacts.invite(id, branch, context);
     if (Shot.Contains(TEXT("active")) || Shot.Contains(TEXT("cancel"))) {
-        ContactAction(800);
+        ContactAction(nl::ui::Contacts);
         if (Shot.Contains(TEXT("cancel")))
             ContactAction(816);
         return;

@@ -249,11 +249,11 @@ FString ANingliuMode::SchoolHint() const {
 }
 
 void ANingliuMode::SchoolAction(int code) {
-    if (code >= 500 && code < 500 + nl::directory::count) {
-        EnterSchool(nl::directory::site(code - 500));
+    if (code >= nl::ui::FirstBuilding && code < nl::ui::FirstBuilding + nl::directory::count) {
+        EnterSchool(nl::directory::site(code - nl::ui::FirstBuilding));
         return;
     }
-    if (code == 510) {
+    if (code == nl::ui::Directory) {
         if (School.library())
             School.card.panel = nl::library::Panel::Plan;
         bElevator = false;
@@ -261,8 +261,8 @@ void ANingliuMode::SchoolAction(int code) {
         ToastTime = 0.0;
         return;
     }
-    if (code >= 560 && code < 560 + nl::directory::count) {
-        const int id = nl::directory::site(code - 560);
+    if (code >= nl::ui::FirstEntrance && code < nl::ui::FirstEntrance + nl::directory::count) {
+        const int id = nl::directory::site(code - nl::ui::FirstEntrance);
         const auto at = nl::teachingSite(id).outside();
         if (TrackingRecovery() && CanPauseRecovery())
             TrackRecovery(false);
@@ -281,7 +281,7 @@ void ANingliuMode::SchoolAction(int code) {
     int room = School.here();
     const auto& b = School.building();
 #include "LibraryActions.inl"
-    if (code == 511) {
+    if (code == nl::ui::LeaveBuilding) {
         LeaveSchool();
         return;
     }
@@ -366,8 +366,8 @@ void ANingliuMode::SchoolAction(int code) {
         Lessons.Dirty = true;
         return;
     }
-    if (code >= 520 && code < 528) {
-        const int floor = code - 520;
+    if (code >= nl::ui::FirstFloor && code < 528) {
+        const int floor = code - nl::ui::FirstFloor;
         if (floor >= b.levels || (!bSandbox && !School.byLift())) {
             Note(School.changwang() ? TEXT("请到走廊尽头的电梯前选层。")
                  : School.oufang()  ? TEXT("请到走廊北端的电梯前选层。")
@@ -515,7 +515,7 @@ void ANingliuMode::SchoolCamera(double dt) {
 }
 
 void ANingliuMode::LessonAction(int Code) {
-    if (Code == 700) {
+    if (Code == nl::ui::FirstLessonAnswer) {
         if (Page == ENLPage::Play && School.active() && !Record.pending() &&
             WeatherClass.open(WeatherLessons, nl::directory::course(School.site), School.seat >= 0,
                               !bSandbox)) {

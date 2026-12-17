@@ -26,14 +26,14 @@ if (Shot.StartsWith(TEXT("pose06"))) {
     bFirst = Shot.Contains(TEXT("fp"));
     if (Shot.Contains(TEXT("help"))) {
         if (!bStageOverlay) {
-            Act(2);
+            Act(nl::ui::Handbook);
             if (Shot.Contains(TEXT("more")))
                 Act(92);
         }
     } else if (Shot.Contains(TEXT("phone")))
         Open(ENLPage::Phone);
     else if (Shot.Contains(TEXT("menu"))) {
-        Act(940);
+        Act(nl::ui::Postures);
         PoseMenu.open(mode);
     } else if (mode) {
         Act(941 + mode);
@@ -55,7 +55,7 @@ if (Shot.StartsWith(TEXT("pose06"))) {
     if (Shot.Contains(TEXT("item")))
         Bag.equip(4, 1);
     if (group || Shot.Contains(TEXT("pic"))) {
-        Act(10);
+        Act(nl::ui::Camera);
         if (!group)
             BeginPortrait(true);
         if (Shot.Contains(TEXT("zoom")))

@@ -36,6 +36,7 @@
 #include "CampusBusLook.h"
 #include "CampusBusUI.h"
 #include "BusRecovery.h"
+#include "Input/CampusCommands.h"
 #include "NingliuMode.generated.h"
 
 class SEditableTextBox;

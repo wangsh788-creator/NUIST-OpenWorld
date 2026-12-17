@@ -1,3 +1,4 @@
+#include "Input/CampusCommands.h"
 // Compile the actual input and overlay actions without starting the engine.
 // The small stubs stand in for UI services and branch states. Detection of
 // sites, track lanes, actual bus stops and player poses uses production code.

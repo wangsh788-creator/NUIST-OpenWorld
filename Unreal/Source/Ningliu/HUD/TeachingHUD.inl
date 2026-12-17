@@ -8,7 +8,7 @@ if (page == ENLPage::Directory || (page == ENLPage::Play && M->bHUD && M->School
         rect(0, 0, W, H, BlueBlack, 0.88);
         const double L = C - 593, T = Y - 358;
         line(L, T + 72, L + 1186, T + 72, Pale, 1, 0.36);
-        button(4, L + 1035, T, 151, 53, TEXT("返回"), TEXT("Esc"));
+        button(nl::ui::ResumePlay, L + 1035, T, 151, 53, TEXT("返回"), TEXT("Esc"));
         if (!plan.active()) {
             word(TEXT("室内导览"), L, T + 24, 38, Ivory, true);
             word(TEXT("南京信息工程大学    /    教学楼、信息中心与图书馆"), L + 219, T + 30, 17, Pale);
@@ -45,8 +45,9 @@ if (page == ENLPage::Directory || (page == ENLPage::Play && M->bHUD && M->School
                 word(floors + TEXT("   /   ") + entry, x + 176, y + 93, 16, Pale, false, 0.0, 1.0, false,
                      196.0);
                 if (roam) {
-                    button(500 + j, x + 9, y + 122, 184, 40, TEXT("直接进入"), FString::FromInt(j + 1), sel);
-                    button(560 + j, x + 201, y + 122, 176, 40, TEXT("标记入口"));
+                    button(nl::ui::FirstBuilding + j, x + 9, y + 122, 184, 40, TEXT("直接进入"),
+                           FString::FromInt(j + 1), sel);
+                    button(nl::ui::FirstEntrance + j, x + 201, y + 122, 176, 40, TEXT("标记入口"));
                 } else
                     button(code, x + 9, y + 122, 368, 40, TEXT("标记入口"), FString::FromInt(j + 1), sel);
             }
@@ -189,12 +190,12 @@ if (page == ENLPage::Directory || (page == ENLPage::Play && M->bHUD && M->School
                 const double x = L + 153 + i * 98;
                 const FString label = FString::Printf(TEXT("%d F"), int(b.displayLevel(i)));
                 if (canLift)
-                    button(520 + i, x, T + 100, 87, 50, label, FString(), i == plan.level);
+                    button(nl::ui::FirstFloor + i, x, T + 100, 87, 50, label, FString(), i == plan.level);
                 else
                     badge(label, x, T + 100, 86, 46, i == plan.level ? Sun : Deep,
                           i == plan.level ? Ink : Pale);
             }
-        button(511, L + 1012, T + 100, 174, 50, TEXT("离开教学楼"), TEXT("R"));
+        button(nl::ui::LeaveBuilding, L + 1012, T + 100, 174, 50, TEXT("离开教学楼"), TEXT("R"));
         drawPlan(L, T + 188, 1186, 353, true);
         diamond(L + 9, T + 588, 8, Sun);
         word(TEXT("你在这里"), L + 31, T + 588, 16, Ivory);

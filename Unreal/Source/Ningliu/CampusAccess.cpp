@@ -32,7 +32,7 @@ bool ANingliuMode::TapFare() {
             Note(TEXT("乘车码已识别  ·  漫游免票，可直接通行。"), 2.0);
         Scene.Sound(TEXT("message"), 0.29 * SoundVolume, 1.32);
     } else if (result == Pass::Insufficient) {
-        Act(57);
+        Act(nl::ui::TransitCard);
         Note(TEXT("余额不足，按 R 模拟充值后，再按 F 刷码。"), 4.0);
     } else if (result == Pass::Busy) {
         Note(pass.phase == Pass::Open ? TEXT("闸门已打开，请向前通过。") : TEXT("请稍候，闸机正在运行。"),

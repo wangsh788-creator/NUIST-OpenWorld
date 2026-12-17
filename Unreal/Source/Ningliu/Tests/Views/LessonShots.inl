@@ -36,7 +36,7 @@ if (bTest && Shot.StartsWith(TEXT("lesson"))) {
     bFirst = false;
     WeatherLessons.reset();
     WeatherClass.close();
-    Act(700);
+    Act(nl::ui::FirstLessonAnswer);
     if (Page != ENLPage::Lesson || WeatherClass.view() != nl::LessonView::Question) {
         UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD lesson open %s"), *Shot);
         return;
@@ -66,7 +66,7 @@ if (bTest && Shot.StartsWith(TEXT("lesson"))) {
         Act(712);
     if (Shot.Contains(TEXT("resume")) && !practiceShot && lessonIndex < 2) {
         Act(709);
-        Act(700);
+        Act(nl::ui::FirstLessonAnswer);
     }
     if (Shot.Contains(TEXT("closed")))
         WeatherClass.close();

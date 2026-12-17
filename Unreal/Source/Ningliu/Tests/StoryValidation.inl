@@ -31,7 +31,7 @@
         Sim->skytime = 500.0 + siteId * 21.0;
         Weather = TargetWeather = siteId == 4 ? 0.88 : 0.37;
         UpdateMission();
-        Act(850);
+        Act(nl::ui::Observation);
         Act(859);
         if (!expectResult(FieldUI.id() == siteId && Page == ENLPage::Observation && FieldUI.answer() >= 0,
                           TEXT("story instrument opens at handoff")))
@@ -58,7 +58,7 @@
         for (const double size : {225.0, 700.0, 1775.0, 2800.0, 4050.0}) {
             MapSize = size;
             MapCursor = portal.p;
-            Act(31);
+            Act(nl::ui::MarkAtCursor);
             expectResult(Pin.IsSet && Pin.Label == SchoolName(siteId) &&
                              (Pin.Location - portal.p).len() < 0.001,
                          TEXT("map hits exact street entrance at every zoom"));
@@ -67,7 +67,7 @@
         for (const auto& mark : City.labels)
             if (FString(UTF8_TO_TCHAR(mark.name.c_str())) == SchoolName(siteId)) {
                 MapCursor = mark.p;
-                Act(31);
+                Act(nl::ui::MarkAtCursor);
                 expectResult(Pin.IsSet && Pin.Label == SchoolName(siteId) &&
                                  (Pin.Location - portal.p).len() < 0.001,
                              TEXT("map building label resolves to door"));
@@ -77,10 +77,10 @@
         if (!streetEntry(siteId))
             continue;
         Act(514);
-        Act(510);
+        Act(nl::ui::Directory);
         expectResult(School.social() && Page == ENLPage::Directory && School.commonRoom.dim,
                      TEXT("lights and indoor map available"));
-        Act(4);
+        Act(nl::ui::ResumePlay);
         if (nl::commons::kitchen(siteId)) {
             walkInside(nl::commons::buy(2));
             Interact();
@@ -110,7 +110,7 @@
             expectResult(CurrentTime() != beginMinute && Tray < 0, TEXT("finish a meal or a study period"));
             Act(512);
         }
-        Act(511);
+        Act(nl::ui::LeaveBuilding);
         expectResult(!School.active() && SchoolDoor() == siteId && Sim->player.h < 3.0,
                      TEXT("return to same campus doorway"));
         ++covered;
@@ -184,7 +184,7 @@
     }
     for (int branch : {0, 1}) {
         SetTestShot(TEXT("issueletter"));
-        Act(1705);
+        Act(nl::ui::ConfirmLetter);
         if (!expectResult(Page == ENLPage::Play && Goal.IsSet && StorySite() == nl::commons::home,
                           TEXT("a letter starts the dorm route")))
             continue;
@@ -195,38 +195,38 @@
         Interact();
         expectResult(StoryOptions() == 1 && Edition.bed == -1,
                      TEXT("placement requires player's confirmation"));
-        Act(1701);
+        Act(nl::ui::CloseLetters);
         Interact();
-        Act(1705);
+        Act(nl::ui::ConfirmLetter);
         if (!expectResult(Edition.bed == 2 + branch && Edition.beat == Beat::Frame,
                           TEXT("remember the chosen bunk")))
             continue;
         resumeChapter(Beat::Frame);
         Interact();
-        Act(1710 + branch);
+        Act(nl::ui::FirstStoryChoice + branch);
         expectResult(Edition.caption == branch && StorySite() == nl::commons::dining,
                      TEXT("caption links the dorm to dinner"));
-        Act(511);
+        Act(nl::ui::LeaveBuilding);
         if (!streetEntry(nl::commons::dining))
             continue;
         walkInside(nl::commons::buy(1 + branch));
         Interact();
-        Act(1710);
+        Act(nl::ui::FirstStoryChoice);
         expectResult(Tray == 1 + branch && Edition.meal == Tray, TEXT("buy at the selected serving window"));
         resumeChapter(Beat::Table);
-        Act(511);
+        Act(nl::ui::LeaveBuilding);
         if (!streetEntry(nl::commons::dining))
             continue;
         walkInside(nl::commons::eat());
         Interact();
         expectResult(StoryOptions() == 2 && School.seat == nl::commons::reserved,
                      TEXT("find the roommates' dinner table"));
-        Act(1701);
+        Act(nl::ui::CloseLetters);
         Act(513);
-        Act(1710 + branch);
+        Act(nl::ui::FirstStoryChoice + branch);
         if (!expectResult(Edition.route == branch && Tray == -1, TEXT("share supper before sleep")))
             continue;
-        Act(511);
+        Act(nl::ui::LeaveBuilding);
         if (!streetEntry(nl::commons::home))
             continue;
         walkInside(nl::commons::stop(0));
@@ -235,9 +235,9 @@
                      TEXT("a different bunk cannot advance the morning"));
         walkInside(nl::commons::stop(2 + branch));
         Interact();
-        Act(1705);
+        Act(nl::ui::ConfirmLetter);
         expectResult(CurrentTime() == 462.0 && Edition.beat == Beat::Lesson, TEXT("next morning, 07:42"));
-        Act(511);
+        Act(nl::ui::LeaveBuilding);
         if (!streetEntry(nl::mingde::index))
             continue;
         for (int n = 0; n < int(School.chairs.size()); ++n) {
@@ -247,7 +247,7 @@
                 break;
         }
         School.sync(*Sim);
-        Act(700);
+        Act(nl::ui::FirstLessonAnswer);
         if (!expectResult(Page == ENLPage::Lesson, TEXT("start the assigned weather class")))
             continue;
         for (int n = 0; n < 3; ++n) {
@@ -256,7 +256,7 @@
         }
         StoryTick();
         Act(709);
-        Act(511);
+        Act(nl::ui::LeaveBuilding);
         expectResult(Edition.beat == Beat::Air, TEXT("finish three questions to unlock the screen"));
         fieldNote(3);
         if (!expectResult(Edition.heat.valid() && Edition.beat == Beat::Shelf,
@@ -265,43 +265,43 @@
         if (!streetEntry(nl::librarySite))
             continue;
         Act(513);
-        Act(570 + branch);
-        Act(586);
+        Act(nl::ui::FirstBook + branch);
+        Act(nl::ui::NextPage);
         StoryTick();
-        Act(587);
-        Act(511);
+        Act(nl::ui::CloseReader);
+        Act(nl::ui::LeaveBuilding);
         expectResult(Edition.book == branch && Edition.beat == Beat::Report,
                      TEXT("record second page and chosen author"));
         FieldBook.track(Edition.station());
-        Act(1700);
-        Act(1703);
-        Act(1707);
+        Act(nl::ui::Letters);
+        Act(nl::ui::PreviousLetter);
+        Act(nl::ui::ChangeFieldSite);
         expectResult(Edition.route == branch && FieldBook.tracked() == Edition.station(),
                      TEXT("reading old letters cannot switch reporting site"));
-        Act(1704);
-        Act(1707);
+        Act(nl::ui::NextLetter);
+        Act(nl::ui::ChangeFieldSite);
         expectResult(Edition.route == 1 - branch && FieldBook.tracked() < 0, TEXT("change field assignment"));
         resumeChapter(Beat::Report);
         expectResult(FieldBook.tracked() < 0 && !Pin.IsSet && Edition.route == 1 - branch,
                      TEXT("new field assignment retains no old tracking on reload"));
-        Act(1700);
-        Act(1707);
+        Act(nl::ui::Letters);
+        Act(nl::ui::ChangeFieldSite);
         fieldNote(branch ? 4 : 5);
         if (!expectResult(Edition.field.valid() && Edition.beat == Beat::Copy,
                           TEXT("second sample ready to print")))
             continue;
         resumeChapter(Beat::Copy);
-        Act(1700);
-        Act(1710 + (Edition.correct() + 1) % 3);
+        Act(nl::ui::Letters);
+        Act(nl::ui::FirstStoryChoice + (Edition.correct() + 1) % 3);
         expectResult(bStoryMistake && Edition.fixes == 1 && Edition.beat == Beat::Copy,
                      TEXT("one typo, no advance"));
-        Act(1710 + Edition.correct());
-        Act(1710 + Edition.correct());
+        Act(nl::ui::FirstStoryChoice + Edition.correct());
+        Act(nl::ui::FirstStoryChoice + Edition.correct());
         Act(1712 - branch);
         resumeChapter(Beat::Reunion);
         const auto printed = Edition.save();
         Sandbox();
-        StoryAction(1700);
+        StoryAction(nl::ui::Letters);
         StoryTick();
         expectResult(!StoryLive() && bSandbox && Page != ENLPage::Story,
                      TEXT("free travel does not advance the main story"));
@@ -309,7 +309,7 @@
         expectResult(StoryLive() && Edition.save() == printed, TEXT("free travel restores the same proof"));
         SendTo({-1527.34, 253.46}, -0.14, 0.055);
         Interact();
-        Act(1705);
+        Act(nl::ui::ConfirmLetter);
         if (!expectResult(InFinale() && Edition.done() && Edition.valid(), TEXT("reunion starts the ending")))
             continue;
         for (int n = 0; n < 151; ++n) {
@@ -319,10 +319,10 @@
         }
         expectResult(StoryPanel == 2 && Page == ENLPage::Story && !SmoothEye.ContainsNaN(),
                      TEXT("credits finish on the personalized newspaper"));
-        Act(1706);
+        Act(nl::ui::ReplayEnding);
         expectResult(InFinale(), TEXT("replay final shot"));
-        Act(1701);
-        Act(1701);
+        Act(nl::ui::CloseLetters);
+        Act(nl::ui::CloseLetters);
         resumeChapter(Beat::Published);
         TSharedPtr<FJsonObject> journalData;
         if (FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(SaveText()), journalData) &&

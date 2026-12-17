@@ -191,7 +191,7 @@ if (M->School.social() && (page == ENLPage::Directory || (page == ENLPage::Play 
         word(title, left, top + 27, 36, Ivory, true, 0.0, 1.0, false, 304.0);
         word(place, left + 320, top + 32, 19, Ice, true);
         word(M->Clock(), rightEdge - 181, top + 29, 21, Ivory, true, 1.0);
-        button(4, rightEdge - 149, top, 149, 52, TEXT("返回"), TEXT("Esc"));
+        button(nl::ui::ResumePlay, rightEdge - 149, top, 149, 52, TEXT("返回"), TEXT("Esc"));
         line(left, top + 78, rightEdge, top + 78, Pale, 1.0, 0.38);
         rect(left, top + 103, mapW, 519, Ink);
         drawRoom(left + 24, top + 128, mapW - 48, 452.0);
@@ -230,7 +230,7 @@ if (M->School.social() && (page == ENLPage::Directory || (page == ENLPage::Play 
         line(side, top + 460, rightEdge, top + 460, Pale, 1.0, 0.27);
         word(room.commonRoom.dim ? TEXT("夜灯模式") : TEXT("灯光已开"), side, top + 501, 17, Pale);
         word(TEXT("返回后按 L 切换灯光"), rightEdge, top + 501, 16, Ice, true, 1.0);
-        button(511, side, top + 555, 344, 54, TEXT("离开本楼"), TEXT("R"));
+        button(nl::ui::LeaveBuilding, side, top + 555, 344, 54, TEXT("离开本楼"), TEXT("R"));
         line(left, top + 647, rightEdge, top + 647, Pale, 1.0, 0.36);
         const auto tip = dorm    ? (active   ? TEXT("走到亮框标出的床边，按 F 互动。")
                                     : ownBed ? TEXT("回到自己的床边，按 G 小睡一小时。")

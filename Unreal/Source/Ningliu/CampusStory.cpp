@@ -107,7 +107,7 @@ void ANingliuMode::StoryTick() {
         return;
     if (InFinale()) {
         if (PhaseSeconds >= 15.0)
-            StoryAction(1705);
+            StoryAction(nl::ui::ConfirmLetter);
         return;
     }
     const int sample = Edition.sampleSite();
@@ -218,15 +218,15 @@ void ANingliuMode::PlayFinale(bool replay) {
 void ANingliuMode::StoryAction(int code) {
     if (!StoryLive())
         return;
-    if (code == 1700 || code == 1708) {
-        if (code == 1700 && Edition.editing()) {
+    if (code == nl::ui::Letters || code == nl::ui::RereadLetters) {
+        if (code == nl::ui::Letters && Edition.editing()) {
             StoryPrompt();
             return;
         }
         HistoryPage = int(Edition.beat);
         StoryCursor = 0;
         bStoryMistake = false;
-        StoryPanel = Edition.done() && code == 1700 ? 2 : 0;
+        StoryPanel = Edition.done() && code == nl::ui::Letters ? 2 : 0;
         ToastTime = 0.0;
         Open(ENLPage::Story);
         return;
@@ -234,7 +234,7 @@ void ANingliuMode::StoryAction(int code) {
     if (Page != ENLPage::Story)
         return;
     if (InFinale()) {
-        if (code == 1705 || code == 1701) {
+        if (code == nl::ui::ConfirmLetter || code == nl::ui::CloseLetters) {
             StoryPanel = 2;
             bViewSet = false;
             Open(ENLPage::Story);
@@ -242,28 +242,29 @@ void ANingliuMode::StoryAction(int code) {
         }
         return;
     }
-    if (code == 1701) {
+    if (code == nl::ui::CloseLetters) {
         Open(ENLPage::Play);
         bViewSet = false;
         return;
     }
-    if (code == 1706 && StoryPanel == 2) {
+    if (code == nl::ui::ReplayEnding && StoryPanel == 2) {
         PlayFinale(true);
         return;
     }
-    if (code == 1714 && ViewingIssue()) {
+    if (code == nl::ui::SaveIssue && ViewingIssue()) {
         ToastTime = 0.0;
         Capture();
         return;
     }
-    if (code == 1707 && StoryPanel == 0 && HistoryPage == int(Edition.beat) && Edition.changeRoute()) {
+    if (code == nl::ui::ChangeFieldSite && StoryPanel == 0 && HistoryPage == int(Edition.beat) &&
+        Edition.changeRoute()) {
         HistoryPage = int(Edition.beat);
-        StoryAction(1702);
+        StoryAction(nl::ui::ReadIssue);
         StoryDone(false);
         return;
     }
-    if (code == 1703 || code == 1704) {
-        const int dir = code == 1703 ? -1 : 1;
+    if (code == nl::ui::PreviousLetter || code == nl::ui::NextLetter) {
+        const int dir = code == nl::ui::PreviousLetter ? -1 : 1;
         if (StoryPanel == 0)
             HistoryPage = (HistoryPage + dir + int(Edition.beat) + 1) % (int(Edition.beat) + 1);
         else if (StoryOptions() > 0) {
@@ -272,9 +273,9 @@ void ANingliuMode::StoryAction(int code) {
         }
         return;
     }
-    if (code == 1702 || (code == 1705 && StoryPanel == 0)) {
+    if (code == nl::ui::ReadIssue || (code == nl::ui::ConfirmLetter && StoryPanel == 0)) {
         if (Edition.editing() || Edition.done()) {
-            StoryAction(1700);
+            StoryAction(nl::ui::Letters);
             return;
         }
         if (TrackingRecovery() && CanPauseRecovery())
@@ -288,11 +289,11 @@ void ANingliuMode::StoryAction(int code) {
         return;
     }
     if (StoryPanel == 2) {
-        if (code == 1705)
+        if (code == nl::ui::ConfirmLetter)
             Open(ENLPage::Play);
         return;
     }
-    const int i = code == 1705 ? StoryCursor : code - 1710;
+    const int i = code == nl::ui::ConfirmLetter ? StoryCursor : code - nl::ui::FirstStoryChoice;
     if (StoryPanel != 1 || i < 0 || i >= StoryOptions())
         return;
     const auto phase = Edition.beat;

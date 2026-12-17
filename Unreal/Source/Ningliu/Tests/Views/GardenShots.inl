@@ -58,13 +58,13 @@ if (bTest && Shot.StartsWith(TEXT("walk12"))) {
         MapCenter = {-1880.0, 218.0};
         MapSize = 225.0;
         MapCursor = {-1868.90, 208.20};
-        Act(31);
+        Act(nl::ui::MarkAtCursor);
         ToastTime = 0.0;
         if (!Pin.IsSet || Pin.Label != TEXT("德克士") || City.blocked(Pin.Location, 0.055, 0.34, 1.8))
             UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD Mingde shop pin"));
         if (testDoor) {
             const nl::V destination = Pin.Location;
-            Act(23);
+            Act(nl::ui::TeleportToMarker);
             ToastTime = 0.0;
             const auto foot = Sim->focus();
             if (Pin.IsSet || Page != ENLPage::Play || (foot.p - destination).len() > 0.3 ||

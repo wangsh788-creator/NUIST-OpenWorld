@@ -7,14 +7,14 @@
         const auto& site = nl::teachingSite(place);
         const auto at = site.outside(4.2);
         SendTo(at.p, at.ang, at.h);
-        Act(510);
+        Act(nl::ui::Directory);
         expectResult(Page == ENLPage::Directory && !School.active(), TEXT("open school directory in story"));
-        Act(560 + place);
+        Act(nl::ui::FirstEntrance + place);
         UpdateMission();
         RouteUpdate();
         expectResult(Pin.IsSet && (Pin.Location - site.outside().p).len() < 0.001,
                      TEXT("select exact teaching entrance"));
-        Act(500 + place);
+        Act(nl::ui::FirstBuilding + place);
         expectResult(!School.active(), TEXT("journey cannot warp inside"));
         nl::Commands forward;
         forward.view = at.ang;
@@ -35,7 +35,7 @@
             School.sync(*Sim);
             Interact();
             expectResult(bElevator && Page == ENLPage::Directory, TEXT("activate elevator"));
-            Act(520 + site.levels - 1);
+            Act(nl::ui::FirstFloor + site.levels - 1);
             expectResult(School.level == site.levels - 1 && School.byLift() && Page == ENLPage::Play,
                          TEXT("take elevator to top"));
             for (int dir : {1, -1}) {
@@ -99,7 +99,7 @@
             expectResult(bSandbox && Sim->unrestricted && School.seat == number,
                          TEXT("enter freedom while seated"));
             Act(514);
-            Act(401);
+            Act(nl::ui::ToggleFlight);
             frame(0.025);
             expectResult(Flight.flying && !School.active() &&
                              Sim->player.h > site.base + site.levels * site.rise,
@@ -130,7 +130,7 @@
                              TEXT("leave seat in a clear aisle"));
             }
         }
-        Act(511);
+        Act(nl::ui::LeaveBuilding);
         expectResult(!School.active() && SchoolDoor() == place &&
                          !City.blocked(Sim->player.p, Sim->player.h, 0.3, 1.74),
                      TEXT("leave at clear porch"));
@@ -139,19 +139,19 @@
                      TEXT("room keeps settings after going outside"));
         if (School.active() && School.byDoor())
             Interact();
-        Act(29);
-        Act(400);
-        Act(500 + place);
+        Act(nl::ui::StartRoaming);
+        Act(nl::ui::Roam);
+        Act(nl::ui::FirstBuilding + place);
         if (!expectResult(bSandbox && School.site == place, TEXT("Q direct entrance")))
             continue;
         for (int f = 0; f < site.levels; ++f) {
             ++floors;
             if (f)
-                Act(520 + f);
+                Act(nl::ui::FirstFloor + f);
             expectResult(School.level == f && School.canStand(School.pos), TEXT("arrive on selected floor"));
             for (int k = 0; k < int(School.rooms.size()); ++k) {
                 ++roomsSeen;
-                Act(510);
+                Act(nl::ui::Directory);
                 Act(530 + k);
                 if (!expectResult(School.here() == k && School.canStand(School.pos) && Page == ENLPage::Play,
                                   TEXT("directory selects reachable room"))) {
@@ -159,15 +159,15 @@
                 }
             }
         }
-        Act(410);
+        Act(nl::ui::RoamCar);
         expectResult(!School.active() && Sim->driving >= 0 && Sim->cars[Sim->driving].type == nl::Type::Sedan,
                      TEXT("summon car from class"));
-        Act(500 + place);
-        Act(414);
+        Act(nl::ui::FirstBuilding + place);
+        Act(nl::ui::RideMetro);
         expectResult(bRide && !School.active() && !Flight.flying && Sim->driving < 0, TEXT("S8 from class"));
-        Act(500 + place);
-        BikeAction(40);
-        Act(56);
+        Act(nl::ui::FirstBuilding + place);
+        BikeAction(nl::ui::Bikes);
+        Act(nl::ui::GateChallenge);
         expectResult(!School.active() && Bikes.valid(Sim->driving) && !bRide,
                      TEXT("gate challenge from class"));
     }
@@ -182,24 +182,24 @@
             Line.requestExit();
             expectResult(Line.state.aboard && Line.state.requested,
                          TEXT("board E1 before selecting an interior"));
-            Act(400);
-            Act(500 + roomSite);
+            Act(nl::ui::Roam);
+            Act(nl::ui::FirstBuilding + roomSite);
             frame(0.05);
             expectResult(Page == ENLPage::Play && School.site == roomSite && !Line.state.aboard &&
                              Line.state.waiting < 0 && !Line.state.requested && !bRide &&
                              (School.building().world(School.pos) - Sim->player.p).size2() < 0.0001,
                          TEXT("roaming classroom takes over E1 seat and controls"));
-            Act(400);
+            Act(nl::ui::Roam);
             Act(roomSite % 2 ? 452 : 453);
             expectResult(!School.active() && (roomSite % 2 ? Action.drill.active() : Court.active()),
                          TEXT("sport before a second indoor visit"));
-            Act(400);
-            Act(500 + roomSite);
+            Act(nl::ui::Roam);
+            Act(nl::ui::FirstBuilding + roomSite);
             frame(0.05);
             expectResult(School.site == roomSite && !Court.active() && !Action.drill.active() &&
                              School.canStand(School.pos),
                          TEXT("Q ends practice before entering a building"));
-            Act(511);
+            Act(nl::ui::LeaveBuilding);
             expectResult(!School.active() && !Line.state.aboard && Sim->driving < 0,
                          TEXT("leave the new interior normally"));
         }

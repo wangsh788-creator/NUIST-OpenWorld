@@ -181,11 +181,11 @@ void ANingliuHUD::DrawHUD() {
         word(TEXT("NANJING     /     NUIST"), x + 65, y + 307, 13, Pale, true);
         TArray<TPair<int, FString>> opts;
         if (M->bHasSave)
-            opts.Emplace(1, TEXT("继续旅程"));
-        opts.Emplace(0, TEXT("新生报到"));
-        opts.Emplace(29, TEXT("自由漫游"));
-        opts.Emplace(2, TEXT("手册  F1"));
-        opts.Emplace(3, TEXT("退出"));
+            opts.Emplace(nl::ui::ContinueJourney, TEXT("继续旅程"));
+        opts.Emplace(nl::ui::NewProfile, TEXT("新生报到"));
+        opts.Emplace(nl::ui::StartRoaming, TEXT("自由漫游"));
+        opts.Emplace(nl::ui::Handbook, TEXT("手册  F1"));
+        opts.Emplace(nl::ui::QuitGame, TEXT("退出"));
         double top = H - 133;
         for (int i = 0; i < opts.Num(); i++) {
             double left = x + i * 167.0;
@@ -243,7 +243,7 @@ void ANingliuHUD::DrawHUD() {
             word(values[i], x + 243, v + 24, 19, Ivory, true, 0.5, 1.0, false, 218.0);
             if (i) {
                 for (int j = 0; j < 2; j++) {
-                    int action = (j == 0 ? 110 : 100) + i;
+                    int action = (j == 0 ? nl::ui::ProfilePrevious : nl::ui::ProfileNext) + i;
                     double pos = x + (j ? 389.0 : 95.0);
                     bool over = zone(action, pos - 24, v, 48, 50);
                     if (over)
@@ -253,14 +253,14 @@ void ANingliuHUD::DrawHUD() {
                     line(pos - 4 * u, v + 17, pos + 3 * u, v + 24, col, 2.0);
                     line(pos + 3 * u, v + 24, pos - 4 * u, v + 31, col, 2.0);
                 }
-                zone(100 + i, x + 120, v, 242, 50);
+                zone(nl::ui::ProfileNext + i, x + 120, v, 242, 50);
             } else {
-                bool over = zone(100, x + 78, v, 332, 50);
+                bool over = zone(nl::ui::ProfileNext, x + 78, v, 332, 50);
                 word(TEXT("N"), x + 388, v + 24, 16, over ? White : Sun, true, 0.5);
             }
         }
-        button(9, x - 13, y + 644, 123, 58, TEXT("返回"), TEXT("Esc"));
-        button(8, x + 122, y + 644, 301, 58, TEXT("搭乘 S8 出发"), TEXT("Enter"), true);
+        button(nl::ui::Title, x - 13, y + 644, 123, 58, TEXT("返回"), TEXT("Esc"));
+        button(nl::ui::BeginJourney, x + 122, y + 644, 301, 58, TEXT("搭乘 S8 出发"), TEXT("Enter"), true);
         word(TEXT("↑ ↓   切换项目      ← →   选择      N   修改姓名"), x, y + 733, 15, Pale);
         if (M->bConfirmJourney) {
             M->Clicks.Reset();
@@ -271,9 +271,11 @@ void ANingliuHUD::DrawHUD() {
             word(M->ConfirmMessage.IsEmpty() ? FString(TEXT("上次旅程将备份到本机，已拍的照片仍会保留。"))
                                              : M->ConfirmMessage,
                  C - 271, Y - 12, 19, Pale, false, 0, 1, false, 542.0);
-            button(52, C - 271, Y + 43, 258, 56, TEXT("返回登记"), TEXT("Esc"), M->PageChoice == 52);
-            button(53, C + 13, Y + 43, 258, 56, TEXT("开始新旅程"),
-                   M->PageChoice == 53 ? FString(TEXT("Enter")) : FString(), M->PageChoice == 53);
+            button(nl::ui::CancelRestart, C - 271, Y + 43, 258, 56, TEXT("返回登记"), TEXT("Esc"),
+                   M->PageChoice == nl::ui::CancelRestart);
+            button(nl::ui::ConfirmRestart, C + 13, Y + 43, 258, 56, TEXT("开始新旅程"),
+                   M->PageChoice == nl::ui::ConfirmRestart ? FString(TEXT("Enter")) : FString(),
+                   M->PageChoice == nl::ui::ConfirmRestart);
         }
         return;
     }
@@ -338,7 +340,7 @@ void ANingliuHUD::DrawHUD() {
                 }
         }
         if (full) {
-            zone(31, x, y, w, h);
+            zone(nl::ui::MarkAtCursor, x, y, w, h);
             M->MapCursor = tl + nl::V{M->Cursor.X / s - x, M->Cursor.Y / s - y} * (1.0 / step);
             TArray<FVector2D> used;
             nl::V picked = M->MapCursor;
@@ -510,7 +512,7 @@ void ANingliuHUD::DrawHUD() {
         word(TEXT("校园地图"), 48, 49, 34, Ivory, true);
         word(M->AreaName(), 246, 53, 19, Ice, true);
         word(TEXT("滚轮   缩放      WASD   平移      空格   回到当前位置"), W - 233, 50, 16, Pale, false, 1.0);
-        button(4, W - 193, 26, 147, 48, TEXT("返回"), TEXT("M"));
+        button(nl::ui::ResumePlay, W - 193, 26, 147, 48, TEXT("返回"), TEXT("M"));
         double mapW = W - 386;
         localMap(46, 99, mapW, H - 161, M->MapCenter, M->MapSize, true);
         double x = W - 311;
@@ -542,10 +544,10 @@ void ANingliuHUD::DrawHUD() {
                               : TEXT("右键可取消标记"),
                  x, 304, 17, Pale);
         if (roam)
-            button(23, x, 340, 265, 52, TEXT("传送至标记"), TEXT("Enter"), true);
+            button(nl::ui::TeleportToMarker, x, 340, 265, 52, TEXT("传送至标记"), TEXT("Enter"), true);
         else
-            button(12, x, 340, 265, 52, TEXT("切换至自由漫游"), TEXT("F5"));
-        button(22, x, 404, 265, 49, TEXT("清除标记"), TEXT("右键"));
+            button(nl::ui::ToggleSandbox, x, 340, 265, 52, TEXT("切换至自由漫游"), TEXT("F5"));
+        button(nl::ui::ClearMarker, x, 404, 265, 49, TEXT("清除标记"), TEXT("右键"));
         if (roam) {
             word(TEXT("快速到达"), x, 479, 20, Ice, true);
             const TCHAR* names[] = {
@@ -556,12 +558,13 @@ void ANingliuHUD::DrawHUD() {
                 TEXT("文畅楼梯"),   TEXT("文畅车道"), TEXT("中苑主田径场"), TEXT("风云投篮"),
                 TEXT("风云足球"),   TEXT("风云百米")};
             for (int i = 0; i < UE_ARRAY_COUNT(names); i++)
-                button(200 + i, x + 136 * (i % 2), 497 + (i / 2) * 27.75, 128, 25, names[i]);
+                button(nl::ui::FirstDestination + i, x + 136 * (i % 2), 497 + (i / 2) * 27.75, 128, 25,
+                       names[i]);
         } else {
             if (M->StoryLive()) {
                 word(TEXT("给明天的风"), x, 508, 19, Ice, true);
                 word(M->StoryTask(), x, 557, 18, Ivory, true, 0, 1.0, false, 262.0);
-                button(1700, x, 605, 265, 51,
+                button(nl::ui::Letters, x, 605, 265, 51,
                        M->Edition.done()      ? TEXT("翻阅创刊号")
                        : M->Edition.editing() ? TEXT("继续校对")
                                               : TEXT("室友来信"),
@@ -604,10 +607,10 @@ void ANingliuHUD::DrawHUD() {
                       : FString::Printf(TEXT("南信大     /     校园实拍     ·     %02d   /   %02d"), jPhoto + 1,
                                         M->AerialCount),
              236, 52, 17, Pale);
-        button(38, W - 207, 24, 154, 50, TEXT("返回"), TEXT("Esc"));
+        button(nl::ui::CloseAlbum, W - 207, 24, 154, 50, TEXT("返回"), TEXT("Esc"));
         for (int j = 0; j < 2; j++) {
             double u = j ? W - 68 : 68;
-            bool a = zone(j ? 27 : 26, u - 35, Y - 100, 70, 200);
+            bool a = zone(j ? nl::ui::NextPhoto : nl::ui::PreviousPhoto, u - 35, Y - 100, 70, 200);
             arrow(u, Y, j == 0, a ? Sun : Ivory, 37, 3.0);
         }
         word(FString::Printf(TEXT("%02d    /    %02d"), i + 1, M->AlbumTotal()), C, H - 44, 21, Ivory, true,
@@ -709,23 +712,23 @@ void ANingliuHUD::DrawHUD() {
             if (busy && !away)
                 badge(TEXT("扫码中…"), x, y + 546, 408, 58, Deep, Ice);
             else
-                button(next    ? 47
-                       : known ? 46
-                               : 45,
+                button(next    ? nl::ui::AnotherBike
+                       : known ? nl::ui::UnlockBike
+                               : nl::ui::ScanBike,
                        x, y + 546, 408, 58,
                        next    ? TEXT("换一辆车")
                        : known ? TEXT("解锁骑行")
                                : TEXT("手机扫码"),
                        TEXT("Enter"), true);
             if (known && pct > 0.0)
-                button(47, x, y + 615, 196, 53, TEXT("再换一辆"));
-            button(49, known && pct > 0.0 ? x + 210 : x, y + 615, known && pct > 0.0 ? 198 : 408, 53,
-                   TEXT("返回选车"), TEXT("Esc"));
+                button(nl::ui::AnotherBike, x, y + 615, 196, 53, TEXT("再换一辆"));
+            button(nl::ui::BackToBikes, known && pct > 0.0 ? x + 210 : x, y + 615,
+                   known && pct > 0.0 ? 198 : 408, 53, TEXT("返回选车"), TEXT("Esc"));
         } else {
             for (int k = 0; k < 2; k++) {
                 const double left = x + k * 210;
                 const bool active = k == M->BikeSelect;
-                bool over = zone(41 + k, left, y + 140, 198, 52);
+                bool over = zone(nl::ui::OwnBike + k, left, y + 140, 198, 52);
                 rect(left, y + 140, 198, 52, active ? hue : over ? 0x234758 : Deep);
                 word(k == 0 ? TEXT("自有电动车") : TEXT("共享电动车"), left + 99, y + 165, 18,
                      active ? BlueBlack : Ivory, true, 0.5);
@@ -796,24 +799,25 @@ void ANingliuHUD::DrawHUD() {
                                    : known && pct > 0.0  ? TEXT("解锁骑行")
                                    : close               ? TEXT("打开扫码页")
                                                          : TEXT("调来共享车并打开扫码页");
-            button(dismount ? 50 : 43, x, y + 503, 408, 54, action, TEXT("Enter"), true);
-            button(recovering ? 51 : 44, x, y + 568, 196, 50, recovering ? TEXT("任务地图") : TEXT("查看位置"),
-                   TEXT("G"));
+            button(dismount ? nl::ui::Dismount : nl::ui::RideBike, x, y + 503, 408, 54, action, TEXT("Enter"),
+                   true);
+            button(recovering ? nl::ui::RecoveryMap : nl::ui::LocateBike, x, y + 568, 196, 50,
+                   recovering ? TEXT("任务地图") : TEXT("查看位置"), TEXT("G"));
             if (roam && own)
-                button(48, x + 210, y + 568, 198, 50, recovering ? TEXT("结束取车体验") : TEXT("偷渡回校"),
-                       TEXT("R"));
+                button(nl::ui::ToggleRecovery, x + 210, y + 568, 198, 50,
+                       recovering ? TEXT("结束取车体验") : TEXT("偷渡回校"), TEXT("R"));
             else if (recovering && M->CanPauseRecovery())
-                button(48, x + 210, y + 568, 198, 50, M->bReturnLater ? TEXT("继续取车") : TEXT("稍后取车"),
-                       TEXT("R"));
+                button(nl::ui::ToggleRecovery, x + 210, y + 568, 198, 50,
+                       M->bReturnLater ? TEXT("继续取车") : TEXT("稍后取车"), TEXT("R"));
             else
                 word(TEXT("←   →    切换车辆"), x + 408, y + 593, 16, Ice, false, 1);
             if (challenge) {
-                button(56, x, y + 634, 196, 50, TEXT("校门挑战"), TEXT("X"));
-                button(4, x + 210, y + 634, 198, 50, TEXT("收起手机"), TEXT("K"));
+                button(nl::ui::GateChallenge, x, y + 634, 196, 50, TEXT("校门挑战"), TEXT("X"));
+                button(nl::ui::ResumePlay, x + 210, y + 634, 198, 50, TEXT("收起手机"), TEXT("K"));
                 word(TEXT("挑战从门外交接点开始，可按 X 强行入校。"), x, y + 711, 15, Ice, false, 0, 1, false,
                      408.0);
             } else
-                button(4, x, y + 640, 408, 52, TEXT("收起手机"), TEXT("K"));
+                button(nl::ui::ResumePlay, x, y + 640, 408, 52, TEXT("收起手机"), TEXT("K"));
         }
         if (M->ToastTime > 0 && !M->Toast.IsEmpty()) {
             const double width = std::min(W - 590.0, std::max(260.0, M->Toast.Len() * 18.5 + 56.0));
@@ -834,17 +838,17 @@ void ANingliuHUD::DrawHUD() {
                  234);
             word(M->Person.Name + TEXT("     ·     ") + M->CollegeName(), x, y + 75, 18, Pale);
             line(x, y + 108, W - 42, y + 108, Pale, 1, 0.34);
-            button(800, x, y + 128, 181, 44, TEXT("室友邀约"), TEXT("N"), true);
+            button(nl::ui::Contacts, x, y + 128, 181, 44, TEXT("室友邀约"), TEXT("N"), true);
             if (!M->bRide && !M->Line.state.aboard && !M->Flight.flying && M->Sim->driving < 0)
-                button(940, x + 195, y + 128, 181, 44, TEXT("日常动作"), TEXT("中键"));
+                button(nl::ui::Postures, x + 195, y + 128, 181, 44, TEXT("日常动作"), TEXT("中键"));
             if (roam) {
                 word(TEXT("主线进度保留，随时可以回去。"), x, y + 197, 18, Ivory);
-                button(600, x, y + 220, 181, 44, TEXT("校园手记"), TEXT("I"));
-                button(850, x + 195, y + 220, 181, 44, TEXT("气象笔记"), TEXT("O"));
+                button(nl::ui::Journal, x, y + 220, 181, 44, TEXT("校园手记"), TEXT("I"));
+                button(nl::ui::Observation, x + 195, y + 220, 181, 44, TEXT("气象笔记"), TEXT("O"));
             } else {
                 if (M->StoryLive()) {
                     word(M->StoryTask(), x, y + 188, 17, Ivory, true, 0, 1.0, false, 376.0);
-                    button(1700, x, y + 212, 376, 45, M->StoryLabel(), TEXT("B"), true);
+                    button(nl::ui::Letters, x, y + 212, 376, 45, M->StoryLabel(), TEXT("B"), true);
                 } else {
                     word(TEXT("到哪啦？我们在气象楼南边的广场。"), x, y + 198, 18, Ivory);
                     word(M->LateForPhoto() ? TEXT("别急，我们等你到了再拍。")
@@ -852,28 +856,29 @@ void ANingliuHUD::DrawHUD() {
                          x, y + 234, 18, Pale);
                 }
             }
-            button(5, x, y + 279, 181, 54, TEXT("地图"), TEXT("M"), true);
-            button(10, x + 195, y + 279, 181, 54, TEXT("相机"), TEXT("P"));
-            button(19, x, y + 345, 181, 54, TEXT("校园相册"), TEXT("G"));
-            button(12, x + 195, y + 345, 181, 54, roam ? TEXT("返回旅程") : TEXT("自由漫游"), TEXT("F5"));
+            button(nl::ui::OpenMap, x, y + 279, 181, 54, TEXT("地图"), TEXT("M"), true);
+            button(nl::ui::Camera, x + 195, y + 279, 181, 54, TEXT("相机"), TEXT("P"));
+            button(nl::ui::Album, x, y + 345, 181, 54, TEXT("校园相册"), TEXT("G"));
+            button(nl::ui::ToggleSandbox, x + 195, y + 345, 181, 54, roam ? TEXT("返回旅程") : TEXT("自由漫游"),
+                   TEXT("F5"));
             if (roam) {
-                button(13, x, y + 421, 181, 48, TEXT("天气   ") + FString(WeatherLabel(M->WeatherMode)),
-                       TEXT("B"));
-                button(25, x + 195, y + 421, 181, 48,
+                button(nl::ui::NextWeather, x, y + 421, 181, 48,
+                       TEXT("天气   ") + FString(WeatherLabel(M->WeatherMode)), TEXT("B"));
+                button(nl::ui::PauseClock, x + 195, y + 421, 181, 48,
                        M->Sim->clockRate > 0 ? TEXT("暂停时间") : TEXT("恢复时间"), TEXT("0"));
-                button(15, x, y + 481, 181, 48, TEXT("减两小时"));
-                button(14, x + 195, y + 481, 181, 48, TEXT("加两小时"), TEXT("T"));
+                button(nl::ui::TwoHoursEarlier, x, y + 481, 181, 48, TEXT("减两小时"));
+                button(nl::ui::TwoHoursLater, x + 195, y + 481, 181, 48, TEXT("加两小时"), TEXT("T"));
                 for (int j = 0; j < 3; j++)
-                    button(33 + j, x + 128 * j, y + 541, 120, 49,
+                    button(nl::ui::SpawnCar + j, x + 128 * j, y + 541, 120, 49,
                            j == 0   ? TEXT("轿车")
                            : j == 1 ? TEXT("小公交")
                                     : TEXT("电动车"));
             } else {
-                button(40, x, y + 419, 181, 55, TEXT("电动车"), TEXT("K"));
-                button(11, x + 195, y + 419, 181, 55, TEXT("保存旅程"), TEXT("F6"));
-                button(600, x, y + 486, 181, 49, FString::Printf(TEXT("手记 %02d/16"), M->Journal.unlocked()),
-                       TEXT("I"));
-                button(850, x + 195, y + 486, 181, 49, TEXT("气象笔记"), TEXT("O"));
+                button(nl::ui::Bikes, x, y + 419, 181, 55, TEXT("电动车"), TEXT("K"));
+                button(nl::ui::SaveJourney, x + 195, y + 419, 181, 55, TEXT("保存旅程"), TEXT("F6"));
+                button(nl::ui::Journal, x, y + 486, 181, 49,
+                       FString::Printf(TEXT("手记 %02d/16"), M->Journal.unlocked()), TEXT("I"));
+                button(nl::ui::Observation, x + 195, y + 486, 181, 49, TEXT("气象笔记"), TEXT("O"));
                 const auto& pass = M->Sim->metro;
                 word(pass.inside()       ? TEXT("S8   /   已进站     ") + M->TripStation(pass.origin)
                      : pass.journeys > 0 ? TEXT("S8   /   ") + M->TripStation(pass.lastOrigin) + TEXT("  →  ") +
@@ -887,41 +892,48 @@ void ANingliuHUD::DrawHUD() {
                                      int(M->Record.when) % 60),
                      x, y + 602, 16, Amber, true, 0, 1.0, false, 376.0);
             }
-            button(57, x, y + 640, 106, 56, TEXT("交通卡"));
-            button(900, x + 117, y + 640, 147, 56, TEXT("随身物品"), TEXT("F3"));
-            button(4, x + 275, y + 640, 101, 56, TEXT("收起"));
+            button(nl::ui::TransitCard, x, y + 640, 106, 56, TEXT("交通卡"));
+            button(nl::ui::Bag, x + 117, y + 640, 147, 56, TEXT("随身物品"), TEXT("F3"));
+            button(nl::ui::ResumePlay, x + 275, y + 640, 101, 56, TEXT("收起"));
         } else {
             word(TEXT("暂停"), x, y + 9, 44, Ivory, true);
             word(M->Clock() + TEXT("    /    ") + M->AreaName(), W - 42, y + 19, 17, Ice, true, 1.0, 1.0, false,
                  243.0);
             word(roam ? TEXT("自由漫游    /    不会覆盖主线存档") : M->QuestLine, x, y + 78, 18, Pale, false, 0,
                  1, false, 373);
-            button(4, x, y + 122, 376, 55, TEXT("继续"), TEXT("Esc"), true);
-            button(5, x, y + 189, 181, 49, TEXT("地图"), TEXT("M"));
-            button(2, x + 195, y + 189, 181, 49, TEXT("操作手册"), TEXT("F1"));
-            button(12, x, y + 250, 181, 49, roam ? TEXT("返回旅程") : TEXT("自由漫游"), TEXT("F5"));
-            button(roam ? 400 : 11, x + 195, y + 250, 181, 49, roam ? TEXT("漫游选项") : TEXT("存档"));
+            button(nl::ui::ResumePlay, x, y + 122, 376, 55, TEXT("继续"), TEXT("Esc"), true);
+            button(nl::ui::OpenMap, x, y + 189, 181, 49, TEXT("地图"), TEXT("M"));
+            button(nl::ui::Handbook, x + 195, y + 189, 181, 49, TEXT("操作手册"), TEXT("F1"));
+            button(nl::ui::ToggleSandbox, x, y + 250, 181, 49, roam ? TEXT("返回旅程") : TEXT("自由漫游"),
+                   TEXT("F5"));
+            button(roam ? nl::ui::Roam : nl::ui::SaveJourney, x + 195, y + 250, 181, 49,
+                   roam ? TEXT("漫游选项") : TEXT("存档"));
             word(TEXT("画面、声音与视角"), x, y + 347, 21, Ice, true);
             if (!M->Damage.sites.empty())
-                button(1460, x + 195, y + 321, 181, 47,
+                button(nl::ui::Repairs, x + 195, y + 321, 181, 47,
                        FString::Printf(TEXT("报修  ·  %d 处"), int(M->Damage.sites.size())), TEXT("End"));
-            button(16, x, y + 381, 181, 48, TEXT("画质   ") + FString(QualityLabel(M->Quality)));
-            button(20, x + 195, y + 381, 181, 48, TEXT("全屏"), TEXT("F11"));
-            button(17, x, y + 441, 181, 48, FString::Printf(TEXT("音量   %.0f%%"), 100 * M->SoundVolume));
-            button(18, x + 195, y + 441, 181, 48, M->bMusic ? TEXT("音乐    开") : TEXT("音乐    关"));
-            button(24, x, y + 501, 181, 48, M->bGuide ? TEXT("引导    开") : TEXT("引导    关"));
-            button(36, x + 195, y + 501, 181, 48, M->bHUD ? TEXT("界面    开") : TEXT("界面    关"));
-            button(61, x, y + 561, 52, 48, TEXT("－"));
-            button(62, x + 324, y + 561, 52, 48, TEXT("＋"));
-            const bool resetHot = zone(63, x + 60, y + 561, 256, 48);
+            button(nl::ui::NextQuality, x, y + 381, 181, 48,
+                   TEXT("画质   ") + FString(QualityLabel(M->Quality)));
+            button(nl::ui::ToggleFullscreen, x + 195, y + 381, 181, 48, TEXT("全屏"), TEXT("F11"));
+            button(nl::ui::NextVolume, x, y + 441, 181, 48,
+                   FString::Printf(TEXT("音量   %.0f%%"), 100 * M->SoundVolume));
+            button(nl::ui::ToggleMusic, x + 195, y + 441, 181, 48,
+                   M->bMusic ? TEXT("音乐    开") : TEXT("音乐    关"));
+            button(nl::ui::ToggleGuide, x, y + 501, 181, 48,
+                   M->bGuide ? TEXT("引导    开") : TEXT("引导    关"));
+            button(nl::ui::ToggleHUD, x + 195, y + 501, 181, 48,
+                   M->bHUD ? TEXT("界面    开") : TEXT("界面    关"));
+            button(nl::ui::LookSlower, x, y + 561, 52, 48, TEXT("－"));
+            button(nl::ui::LookFaster, x + 324, y + 561, 52, 48, TEXT("＋"));
+            const bool resetHot = zone(nl::ui::ResetLook, x + 60, y + 561, 256, 48);
             rect(x + 60, y + 561, 256, 48, resetHot ? Ivory : Deep);
             word(FString::Printf(TEXT("视角灵敏度    %d%%"), M->LookPercent), x + 188, y + 582, 17,
                  resetHot ? Ink : Ivory, true, 0.5);
             rect(x + 60, y + 605, 256, 4, Ink);
             rect(x + 60, y + 605, 256 * (M->LookPercent - 50) / 250.0, 4, Sun);
             word(TEXT("← → 调整    Shift 微调    点击数值恢复 100%"), x + 188, y + 625, 14, Pale, false, 0.5);
-            button(7, x, y + 644, 181, 52, TEXT("回到标题"));
-            button(3, x + 195, y + 644, 181, 52, TEXT("退出"), TEXT("F10"));
+            button(nl::ui::SaveAndGoHome, x, y + 644, 181, 52, TEXT("回到标题"));
+            button(nl::ui::QuitGame, x + 195, y + 644, 181, 52, TEXT("退出"), TEXT("F10"));
         }
         toast();
         return;

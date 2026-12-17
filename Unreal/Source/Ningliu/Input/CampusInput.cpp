@@ -89,27 +89,27 @@ bool ANingliuMode::BagVisibleAllowed() const {
 }
 
 void ANingliuMode::Act(int Code, bool FineLook) {
-    if (Code == 2 || Page == ENLPage::Help) {
+    if (Code == nl::ui::Handbook || Page == ENLPage::Help) {
         ManualAction(Code);
         return;
     }
-    if (Code >= 1700 && Code < 1720) {
+    if (Code >= nl::ui::Letters && Code < 1720) {
         StoryAction(Code);
         return;
     }
-    if (Code >= 1460 && Code <= 1466) {
+    if (Code >= nl::ui::Repairs && Code <= nl::ui::ShowObstruction) {
         RepairAction(Code);
         return;
     }
-    if (Code >= 800 && Code <= 825) {
+    if (Code >= nl::ui::Contacts && Code <= 825) {
         ContactAction(Code);
         return;
     }
-    if (Code >= 850 && Code <= 889) {
+    if (Code >= nl::ui::Observation && Code <= 889) {
         ObserveAction(Code);
         return;
     }
-    if (Code >= 940 && Code <= 954) {
+    if (Code >= nl::ui::Postures && Code <= 954) {
         PostureAction(Code);
         return;
     }
@@ -117,13 +117,13 @@ void ANingliuMode::Act(int Code, bool FineLook) {
         BusAction(Code);
         return;
     }
-    if (Code == 900 && bGameStarted) {
+    if (Code == nl::ui::Bag && bGameStarted) {
         ToastTime = 0.0;
         BagUI.open(Bag);
         Open(ENLPage::Bag);
         return;
     }
-    if (Code > 900 && Code < 940 && Page == ENLPage::Bag) {
+    if (Code > nl::ui::Bag && Code < nl::ui::Postures && Page == ENLPage::Bag) {
         const auto result = BagUI.act(Code, Bag);
         if (result == nl::BagAction::Ignored)
             return;
@@ -140,67 +140,67 @@ void ANingliuMode::Act(int Code, bool FineLook) {
         }
         return;
     }
-    if (Code >= 700 && Code <= 713) {
+    if (Code >= nl::ui::FirstLessonAnswer && Code <= 713) {
         LessonAction(Code);
         return;
     }
-    if (Code >= 600 && Code < 640) {
+    if (Code >= nl::ui::Journal && Code < 640) {
         JournalAction(Code);
         return;
     }
-    if (Code >= 61 && Code <= 63 && Page == ENLPage::Pause) {
+    if (Code >= nl::ui::LookSlower && Code <= nl::ui::ResetLook && Page == ENLPage::Pause) {
         const int step = FineLook ? 5 : 25;
-        AdjustLook(Code == 61 ? -step : Code == 62 ? step : 0);
+        AdjustLook(Code == nl::ui::LookSlower ? -step : Code == nl::ui::LookFaster ? step : 0);
         return;
     }
-    if (Code >= 500 && Code < 600) {
+    if (Code >= nl::ui::FirstBuilding && Code < nl::ui::Journal) {
         SchoolAction(Code);
         return;
     }
-    if (Code >= 400 && Code < 500) {
+    if (Code >= nl::ui::Roam && Code < nl::ui::FirstBuilding) {
         FreeAction(Code);
         return;
     }
-    if (Code == 0) {
+    if (Code == nl::ui::NewProfile) {
         Person = FNLStudent{};
         bGameStarted = false;
         Open(ENLPage::Profile);
     }
-    if (Code == 1) {
+    if (Code == nl::ui::ContinueJourney) {
         if (!Resume())
             Note(TEXT("暂时没有可以读取的旅程。"));
     }
-    if (Code == 3) {
+    if (Code == nl::ui::QuitGame) {
         if (!bTest) {
             if (!bSandbox && bGameStarted)
                 Save(false);
             UKismetSystemLibrary::QuitGame(this, PC(), EQuitPreference::Quit, false);
         }
     }
-    if (Code == 4)
+    if (Code == nl::ui::ResumePlay)
         Open(ENLPage::Play);
-    if (Code == 54) {
+    if (Code == nl::ui::ConfirmInspection) {
         Inspect(true);
         return;
     }
-    if (Code == 55) {
+    if (Code == nl::ui::RushGate) {
         RushGate();
         return;
     }
-    if (Code == 56) {
+    if (Code == nl::ui::GateChallenge) {
         GateChallenge();
         return;
     }
-    if (Code == 60) {
+    if (Code == nl::ui::ParkByGate) {
         ParkByGate();
         return;
     }
-    if (Code == 57) {
+    if (Code == nl::ui::TransitCard) {
         ToastTime = 0;
         Open(ENLPage::TransitCard);
         return;
     }
-    if (Code == 58 && Page == ENLPage::TransitCard) {
+    if (Code == nl::ui::TopUp && Page == ENLPage::TransitCard) {
         const int outstanding = Sim->metro.arrears;
         const int amount = Sim->metro.topUp();
         if (amount > 0) {
@@ -217,51 +217,51 @@ void ANingliuMode::Act(int Code, bool FineLook) {
             Note(TEXT("交通卡已达游戏余额上限。"), 2.0);
         return;
     }
-    if (Code == 59 && Page == ENLPage::TransitCard && !bRide && Sim->driving < 0 &&
+    if (Code == nl::ui::TapFare && Page == ENLPage::TransitCard && !bRide && Sim->driving < 0 &&
         City.gateAt(Sim->player) >= 0) {
         Open(ENLPage::Play);
         TapFare();
         return;
     }
-    if (Code == 5)
+    if (Code == nl::ui::OpenMap)
         Open(ENLPage::Map);
-    if (Code == 6)
+    if (Code == nl::ui::Phone)
         Open(ENLPage::Phone);
-    if (Code == 7) {
+    if (Code == nl::ui::SaveAndGoHome) {
         if (!bSandbox && bGameStarted)
             Save(false);
         bGameStarted = false;
         bSandbox = false;
         Open(ENLPage::Home);
     }
-    if (Code == 8) {
+    if (Code == nl::ui::BeginJourney) {
         BeginJourney(false);
         return;
     }
-    if (Code == 52 && bConfirmJourney) {
+    if (Code == nl::ui::CancelRestart && bConfirmJourney) {
         bConfirmJourney = false;
         ConfirmMessage.Reset();
         Clicks.Reset();
         return;
     }
-    if (Code == 53 && bConfirmJourney) {
+    if (Code == nl::ui::ConfirmRestart && bConfirmJourney) {
         BeginJourney(true);
         return;
     }
-    if (Code == 9)
+    if (Code == nl::ui::Title)
         Open(ENLPage::Home);
-    if (Code == 10) {
+    if (Code == nl::ui::Camera) {
         PhotoProblem.Reset();
         bPausedStory = CanMeetFriends();
         PhotoFov = bPausedStory ? 61 : 62;
         Open(ENLPage::Photo);
         BeginPortrait(Sim->posture.active());
     }
-    if (Code == 11)
+    if (Code == nl::ui::SaveJourney)
         Save(true);
-    if (Code == 12)
+    if (Code == nl::ui::ToggleSandbox)
         Sandbox();
-    if (Code == 13) {
+    if (Code == nl::ui::NextWeather) {
         if (!bSandbox) {
             Sandbox();
             if (!bSandbox)
@@ -270,36 +270,36 @@ void ANingliuMode::Act(int Code, bool FineLook) {
         WeatherMode = (WeatherMode + 1) % 4;
         Scene.Sound(TEXT("message"), 0.085 * SoundVolume);
     }
-    if (Code == 14) {
+    if (Code == nl::ui::TwoHoursLater) {
         if (bSandbox)
             Sim->skytime = WrapHour(Sim->skytime + 120);
     }
-    if (Code == 15) {
+    if (Code == nl::ui::TwoHoursEarlier) {
         if (bSandbox)
             Sim->skytime = WrapHour(Sim->skytime - 120);
     }
-    if (Code == 16) {
+    if (Code == nl::ui::NextQuality) {
         Quality = (Quality + 1) % 3;
         Scene.Quality(Quality);
     }
-    if (Code == 17) {
+    if (Code == nl::ui::NextVolume) {
         SoundVolume += 0.25;
         if (SoundVolume > 1.01)
             SoundVolume = 0;
         Scene.Sound(TEXT("message"), 0.52 * SoundVolume);
     }
-    if (Code == 18) {
+    if (Code == nl::ui::ToggleMusic) {
         bMusic = !bMusic;
     }
-    if (Code == 19)
+    if (Code == nl::ui::Album)
         Open(ENLPage::Album);
-    if (Code == 20)
+    if (Code == nl::ui::ToggleFullscreen)
         ToggleScreen();
-    if (Code == 22) {
+    if (Code == nl::ui::ClearMarker) {
         ClearPin();
         Note(TEXT("已清除目的地。"));
     }
-    if (Code == 23) {
+    if (Code == nl::ui::TeleportToMarker) {
         if (NeedsExit())
             return;
         if (!bSandbox) {
@@ -321,20 +321,20 @@ void ANingliuMode::Act(int Code, bool FineLook) {
                             : TEXT("已到达标记附近"),
              2.2);
     }
-    if (Code == 24) {
+    if (Code == nl::ui::ToggleGuide) {
         bGuide = !bGuide;
     }
-    if (Code == 25) {
+    if (Code == nl::ui::PauseClock) {
         if (bSandbox)
             Sim->clockRate = Sim->clockRate > 0 ? 0 : 0.1;
     }
-    if (Code == 26)
+    if (Code == nl::ui::PreviousPhoto)
         SelectPhoto(AlbumIndex - 1);
-    if (Code == 27)
+    if (Code == nl::ui::NextPhoto)
         SelectPhoto(AlbumIndex + 1);
-    if (Code == 28 && bSandbox)
+    if (Code == nl::ui::LeaveSandbox && bSandbox)
         Sandbox();
-    if (Code == 29) {
+    if (Code == nl::ui::StartRoaming) {
         // From the title, roam without writing or replacing either story save.
         bGameStarted = false;
         Start(true);
@@ -343,12 +343,12 @@ void ANingliuMode::Act(int Code, bool FineLook) {
         SendTo({-1171.4, 464.45}, -1.37);
         Note(TEXT("自由漫游  ·  Q 漫游面板    Z 自由飞行    M 传送    F5 返回旅程"), 6.2);
     }
-    if (Code == 30) {
+    if (Code == nl::ui::LeaveTrain) {
         Open(ENLPage::Play);
         if (bRide)
             Interact();
     }
-    if (Code == 31) {
+    if (Code == nl::ui::MarkAtCursor) {
         if (TrackingRecovery() && CanPauseRecovery())
             TrackRecovery(false);
         ClearPin();
@@ -387,45 +387,45 @@ void ANingliuMode::Act(int Code, bool FineLook) {
             Pin.Height = City.ground(Pin.Location).h;
         Note(FString(TEXT("目的地  ·  ")) + Pin.Label, 1.65);
     }
-    if (Code == 32)
+    if (Code == nl::ui::CloseMap)
         Open(ENLPage::Play);
-    if (Code == 33) {
+    if (Code == nl::ui::SpawnCar) {
         if (bSandbox)
             NewCar(0);
     }
-    if (Code == 34) {
+    if (Code == nl::ui::SpawnBus) {
         if (bSandbox)
             NewCar(1);
     }
-    if (Code == 35) {
+    if (Code == nl::ui::SpawnBike) {
         if (bSandbox)
             NewCar(2);
     }
-    if (Code == 36) {
+    if (Code == nl::ui::ToggleHUD) {
         bHUD = !bHUD;
     }
-    if (Code == 37)
+    if (Code == nl::ui::Pause)
         Open(ENLPage::Pause);
-    if (Code == 38) {
+    if (Code == nl::ui::CloseAlbum) {
         if (Page == ENLPage::Album) {
             if (bJournalAlbum)
-                JournalAction(600);
+                JournalAction(nl::ui::Journal);
             else
                 Open(ENLPage::Phone);
         } else
             Open(ENLPage::Play);
     }
-    if (Code >= 40 && Code <= 51)
+    if (Code >= nl::ui::Bikes && Code <= nl::ui::RecoveryMap)
         BikeAction(Code);
-    if (Code >= 100 && Code < 108)
-        Profile(Code - 100, 1);
-    if (Code >= 110 && Code < 118)
-        Profile(Code - 110, -1);
-    if (Code >= 200 && Code < 222)
-        Teleport(Code - 200);
-    if (Code >= 300 && Code < 310) {
+    if (Code >= nl::ui::ProfileNext && Code < 108)
+        Profile(Code - nl::ui::ProfileNext, 1);
+    if (Code >= nl::ui::ProfilePrevious && Code < 118)
+        Profile(Code - nl::ui::ProfilePrevious, -1);
+    if (Code >= nl::ui::FirstDestination && Code < 222)
+        Teleport(Code - nl::ui::FirstDestination);
+    if (Code >= nl::ui::FirstShortcut && Code < 310) {
         ClearPin();
-        Teleport(Code - 300);
+        Teleport(Code - nl::ui::FirstShortcut);
     }
 }
 
@@ -452,7 +452,7 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
         return;
     }
     if (press(EKeys::F10)) {
-        Act(3);
+        Act(nl::ui::QuitGame);
         return;
     }
     if (Page == ENLPage::Play && Sim && (Sim->traversal.active() || Sim->traversal.armed)) {
@@ -522,7 +522,7 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
     }
     const bool stow = press(EKeys::F4) && !hold(EKeys::LeftAlt) && !hold(EKeys::RightAlt);
     if ((Page == ENLPage::Play || Page == ENLPage::Phone) && press(EKeys::F3)) {
-        Act(900);
+        Act(nl::ui::Bag);
         return;
     }
     if (Page == ENLPage::Play && (stow || press(EKeys::F7) || press(EKeys::F8))) {
@@ -546,7 +546,7 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
         if (Page == ENLPage::Roam)
             Open(ENLPage::Play);
         else
-            FreeAction(400);
+            FreeAction(nl::ui::Roam);
         return;
     }
     if (Page != ENLPage::Play && Page != ENLPage::Photo) {
@@ -566,23 +566,23 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
         }
         if (Page == ENLPage::Story) {
             if (back || press(EKeys::B))
-                StoryAction(1701);
+                StoryAction(nl::ui::CloseLetters);
             else if (confirm || press(EKeys::F) || press(EKeys::SpaceBar))
-                StoryAction(1705);
+                StoryAction(nl::ui::ConfirmLetter);
             else if (press(EKeys::R))
-                StoryAction(1706);
+                StoryAction(nl::ui::ReplayEnding);
             else if (press(EKeys::P))
-                StoryAction(1714);
+                StoryAction(nl::ui::SaveIssue);
             else if (press(EKeys::T))
-                StoryAction(1707);
+                StoryAction(nl::ui::ChangeFieldSite);
             else if (press(EKeys::I) && !InFinale())
-                StoryAction(1708);
+                StoryAction(nl::ui::RereadLetters);
             else if (prev || up || scroll > 0)
-                StoryAction(1703);
+                StoryAction(nl::ui::PreviousLetter);
             else if (next || down || scroll < 0)
-                StoryAction(1704);
+                StoryAction(nl::ui::NextLetter);
             else if (press(EKeys::One))
-                StoryAction(1710);
+                StoryAction(nl::ui::FirstStoryChoice);
             else if (press(EKeys::Two))
                 StoryAction(1711);
             else if (press(EKeys::Three))
@@ -590,22 +590,22 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
             return;
         }
         if ((Page == ENLPage::Phone || Page == ENLPage::Map) && StoryLive() && press(EKeys::B)) {
-            StoryAction(1700);
+            StoryAction(nl::ui::Letters);
             return;
         }
         if (Page == ENLPage::Repairs) {
             if (back)
-                Act(1462);
+                Act(nl::ui::CloseRepairs);
             else if (confirm || press(EKeys::End))
-                Act(1461);
+                Act(nl::ui::RepairAll);
             else if (prev || up || scroll > 0)
-                Act(1463);
+                Act(nl::ui::PreviousRepair);
             else if (next || down || scroll < 0)
-                Act(1464);
+                Act(nl::ui::NextRepair);
             else if (press(EKeys::M))
-                Act(1465);
+                Act(nl::ui::LocateRepair);
             else if (press(EKeys::K))
-                Act(1466);
+                Act(nl::ui::ShowObstruction);
             else if (press(EKeys::F5))
                 Sandbox();
             return;
@@ -672,14 +672,14 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
         }
         if (Page == ENLPage::Journal) {
             if (back || press(EKeys::I))
-                JournalAction(601);
+                JournalAction(nl::ui::CloseJournal);
             else if (confirm)
-                JournalAction(602);
+                JournalAction(nl::ui::TrackJournal);
             else if (press(EKeys::G))
-                JournalAction(603);
+                JournalAction(nl::ui::JournalPhoto);
             else if (prev || next || up || down || scroll != 0) {
                 const int amount = prev || next ? ((JournalIndex & 1) ? -1 : 1) : up ? -2 : down ? 2 : -scroll;
-                JournalAction(610 +
+                JournalAction(nl::ui::FirstStamp +
                               (JournalIndex + amount + nl::CampusJournal::count) % nl::CampusJournal::count);
             }
             return;
@@ -691,17 +691,17 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
                 else if (press(EKeys::R))
                     LeaveSchool();
                 else if (StoryLive() && press(EKeys::B))
-                    StoryAction(1700);
+                    StoryAction(nl::ui::Letters);
                 return;
             }
             if (School.library() && School.card.panel != nl::library::Panel::Plan) {
                 auto& card = School.card;
                 if (back || press(EKeys::G)) {
-                    SchoolAction(587);
+                    SchoolAction(nl::ui::CloseReader);
                     return;
                 }
                 if (press(EKeys::Y)) {
-                    SchoolAction(588);
+                    SchoolAction(nl::ui::LibraryGuide);
                     return;
                 }
                 if (press(EKeys::F5)) {
@@ -718,20 +718,20 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
                 }
                 if (card.panel == nl::library::Panel::Reader) {
                     if (press(EKeys::F) || press(EKeys::C))
-                        SchoolAction(584);
+                        SchoolAction(nl::ui::LibraryCatalogue);
                     else if (prev || up || scroll > 0)
-                        SchoolAction(585);
+                        SchoolAction(nl::ui::PreviousPage);
                     else if (next || down || scroll < 0 || confirm)
-                        SchoolAction(586);
+                        SchoolAction(nl::ui::NextPage);
                 } else if (confirm || press(EKeys::F)) {
-                    SchoolAction(570 + card.cursor);
+                    SchoolAction(nl::ui::FirstBook + card.cursor);
                 } else if (up || down || prev || next || scroll != 0) {
                     card.moveCursor(prev || next ? ((card.cursor & 1) ? -1 : 1) : up ? -2 : down ? 2 : -scroll);
                 }
                 return;
             }
             if (School.library() && press(EKeys::G)) {
-                SchoolAction(584);
+                SchoolAction(nl::ui::LibraryCatalogue);
                 return;
             }
             if (back || press(EKeys::Y)) {
@@ -749,9 +749,9 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
                     if (School.active()) {
                         const int level = i + 1 - int(School.building().displayLevel(0));
                         if (level >= 0 && level < School.building().levels)
-                            SchoolAction(520 + level);
+                            SchoolAction(nl::ui::FirstFloor + level);
                     } else if (i < nl::directory::count)
-                        SchoolAction((bSandbox ? 500 : 560) + i);
+                        SchoolAction((bSandbox ? nl::ui::FirstBuilding : nl::ui::FirstEntrance) + i);
                     return;
                 }
             if (School.active() && press(EKeys::R)) {
@@ -762,7 +762,7 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
                 Act(Hover);
         } else if (Page == ENLPage::Roam) {
             if (press(EKeys::P) || (back && bFramePicker))
-                FreeAction(460);
+                FreeAction(nl::ui::Viewfinder);
             else if (back || confirm)
                 Open(ENLPage::Play);
             else if (press(EKeys::F5))
@@ -783,19 +783,19 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
                         return;
                     }
             } else if (press(EKeys::Y))
-                SchoolAction(510);
+                SchoolAction(nl::ui::Directory);
             else if (press(EKeys::K))
-                BikeAction(40);
+                BikeAction(nl::ui::Bikes);
             else if (press(EKeys::M))
                 Open(ENLPage::Map);
             else if (press(EKeys::Z))
                 ToggleFlight();
             else if (press(EKeys::T))
-                Act(shiftHeld ? 15 : 14);
+                Act(shiftHeld ? nl::ui::TwoHoursEarlier : nl::ui::TwoHoursLater);
             else if (press(EKeys::Zero))
-                Act(25);
+                Act(nl::ui::PauseClock);
             else if (press(EKeys::B))
-                Act(13);
+                Act(nl::ui::NextWeather);
             else if (press(EKeys::One))
                 NewCar(0);
             else if (press(EKeys::Two))
@@ -805,20 +805,20 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
             else if (press(EKeys::Five))
                 NewCar(3);
             else if (press(EKeys::Four))
-                FreeAction(414);
+                FreeAction(nl::ui::RideMetro);
             else if (press(EKeys::H))
-                FreeAction(453);
+                FreeAction(nl::ui::Basketball);
             else if (press(EKeys::U))
-                FreeAction(452);
+                FreeAction(nl::ui::Sparring);
         } else if (Page == ENLPage::Home) {
             if (press(EKeys::F5)) {
-                Act(29);
+                Act(nl::ui::StartRoaming);
                 return;
             }
-            TArray<int> Options{0};
+            TArray<int> Options{nl::ui::NewProfile};
             if (bHasSave)
-                Options.Insert(1, 0);
-            Options.Append({29, 2, 3});
+                Options.Insert(nl::ui::ContinueJourney, 0);
+            Options.Append({nl::ui::StartRoaming, nl::ui::Handbook, nl::ui::QuitGame});
             int i = Options.IndexOfByKey(PageChoice);
             if (down || next)
                 PageChoice = Options[(i + 1) % Options.Num()];
@@ -831,11 +831,12 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
         } else if (Page == ENLPage::Profile) {
             if (bConfirmJourney) {
                 if (back) {
-                    Act(52);
+                    Act(nl::ui::CancelRestart);
                     return;
                 }
                 if (prev || next || up || down)
-                    PageChoice = PageChoice == 52 ? 53 : 52;
+                    PageChoice =
+                        PageChoice == nl::ui::CancelRestart ? nl::ui::ConfirmRestart : nl::ui::CancelRestart;
                 if (confirm)
                     Act(PageChoice);
                 return;
@@ -855,14 +856,14 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
                 return;
             }
             if (confirm || press(EKeys::SpaceBar))
-                Act(8);
+                Act(nl::ui::BeginJourney);
         } else if (Page == ENLPage::TransitCard) {
             if (press(EKeys::R)) {
-                Act(58);
+                Act(nl::ui::TopUp);
                 return;
             }
             if (press(EKeys::F) || confirm) {
-                Act(59);
+                Act(nl::ui::TapFare);
                 return;
             }
             if (back && Previous == ENLPage::Phone)
@@ -873,11 +874,11 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
             if (back)
                 Open(ENLPage::Play);
             else if (press(EKeys::X))
-                Act(55);
+                Act(nl::ui::RushGate);
             else if (press(EKeys::G))
-                Act(60);
+                Act(nl::ui::ParkByGate);
             else if (confirm || press(EKeys::E))
-                Act(54);
+                Act(nl::ui::ConfirmInspection);
         } else if (Page == ENLPage::Bikes || Page == ENLPage::Scan) {
             if (press(EKeys::K) || press(EKeys::Tab)) {
                 ScanEnd = 0;
@@ -886,7 +887,7 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
             }
             if (back) {
                 if (Page == ENLPage::Scan)
-                    BikeAction(49);
+                    BikeAction(nl::ui::BackToBikes);
                 else
                     Open(ENLPage::Play);
                 return;
@@ -899,47 +900,48 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
                 if (prev || next)
                     BikeSelect = 1 - BikeSelect;
                 if (press(EKeys::X) && bSandbox) {
-                    Act(56);
+                    Act(nl::ui::GateChallenge);
                     return;
                 }
                 if (press(EKeys::R) && (bSandbox || Bikes.onQuest()) && BikeSelect == 0) {
-                    BikeAction(48);
+                    BikeAction(nl::ui::ToggleRecovery);
                     return;
                 }
                 if (confirm || press(EKeys::F)) {
                     const auto id = BikeSelect ? SharedChoice() : nl::BikeFleet::own;
-                    BikeAction(Sim->driving >= 0 && (!bSandbox || Sim->driving == id) ? 50 : 43);
+                    BikeAction(Sim->driving >= 0 && (!bSandbox || Sim->driving == id) ? nl::ui::Dismount
+                                                                                      : nl::ui::RideBike);
                 }
                 if (press(EKeys::G))
-                    BikeAction(44);
+                    BikeAction(nl::ui::LocateBike);
             } else if (confirm) {
                 if (ScanEnd > 0)
                     return;
                 if (Bikes.rented(ScanId) || (Bikes.scanned == ScanId && Bikes.charge(ScanId) <= 0))
-                    BikeAction(47);
+                    BikeAction(nl::ui::AnotherBike);
                 else
-                    BikeAction(Bikes.scanned == ScanId ? 46 : 45);
+                    BikeAction(Bikes.scanned == ScanId ? nl::ui::UnlockBike : nl::ui::ScanBike);
             }
         } else if (Page == ENLPage::Album) {
             if (back || press(EKeys::Tab)) {
-                Act(38);
+                Act(nl::ui::CloseAlbum);
                 return;
             }
             if (next || down || scroll < 0)
-                Act(27);
+                Act(nl::ui::NextPhoto);
             if (prev || up || scroll > 0)
-                Act(26);
+                Act(nl::ui::PreviousPhoto);
         } else if (Page == ENLPage::Pause) {
             if (prev || press(EKeys::Hyphen) || press(EKeys::Subtract)) {
-                Act(61, shiftHeld);
+                Act(nl::ui::LookSlower, shiftHeld);
                 return;
             }
             if (next || press(EKeys::Equals) || press(EKeys::Add)) {
-                Act(62, shiftHeld);
+                Act(nl::ui::LookFaster, shiftHeld);
                 return;
             }
             if (press(EKeys::End)) {
-                Act(1460);
+                Act(nl::ui::Repairs);
                 return;
             }
             if (press(EKeys::Home)) {
@@ -954,39 +956,39 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
                 Sandbox();
         } else if (Page == ENLPage::Phone) {
             if (press(EKeys::N)) {
-                ContactAction(800);
+                ContactAction(nl::ui::Contacts);
                 return;
             }
             if (press(EKeys::O)) {
-                ObserveAction(850);
+                ObserveAction(nl::ui::Observation);
                 return;
             }
             if (press(EKeys::Period) || press(EKeys::MiddleMouseButton)) {
-                PostureAction(940);
+                PostureAction(nl::ui::Postures);
                 return;
             }
             if (press(EKeys::I)) {
-                JournalAction(600);
+                JournalAction(nl::ui::Journal);
                 return;
             }
             if (press(EKeys::F6)) {
-                Act(11);
+                Act(nl::ui::SaveJourney);
                 return;
             }
             if (press(EKeys::C)) {
-                Act(57);
+                Act(nl::ui::TransitCard);
                 return;
             }
             if (press(EKeys::K)) {
-                BikeAction(40);
+                BikeAction(nl::ui::Bikes);
                 return;
             }
             if (press(EKeys::P)) {
-                Act(10);
+                Act(nl::ui::Camera);
                 return;
             }
             if (bSandbox && press(EKeys::Zero))
-                Act(25);
+                Act(nl::ui::PauseClock);
             if (back || press(EKeys::Tab))
                 Open(ENLPage::Play);
             if (press(EKeys::M))
@@ -996,9 +998,9 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
             if (press(EKeys::F5))
                 Sandbox();
             if (bSandbox && press(EKeys::T))
-                Act(shiftHeld ? 15 : 14);
+                Act(shiftHeld ? nl::ui::TwoHoursEarlier : nl::ui::TwoHoursLater);
             if (bSandbox && press(EKeys::B))
-                Act(13);
+                Act(nl::ui::NextWeather);
         } else if (Page == ENLPage::Map) {
             if (back || press(EKeys::M)) {
                 Open(ENLPage::Play);
@@ -1018,7 +1020,7 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
             if (press(EKeys::F5))
                 Sandbox();
             if (confirm && bSandbox)
-                Act(23);
+                Act(nl::ui::TeleportToMarker);
         }
         return;
     }
@@ -1074,7 +1076,7 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
         return;
     }
     if (press(EKeys::I)) {
-        JournalAction(600);
+        JournalAction(nl::ui::Journal);
         return;
     }
     if (press(EKeys::Tab)) {
@@ -1086,13 +1088,13 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
         return;
     }
     if (StoryLive() && press(EKeys::B)) {
-        StoryAction(1700);
+        StoryAction(nl::ui::Letters);
         return;
     }
 #include "PosturePlayKeys.inl"
     if (press(EKeys::O) && !Sports.active() && !School.active() && !bRide && !Line.state.aboard &&
         !Flight.flying && !Court.active() && !Track.active() && !Action.drill.active()) {
-        ObserveAction(850);
+        ObserveAction(nl::ui::Observation);
         return;
     }
     if (press(EKeys::N) && !Sports.active() && !Court.active() && !Track.active() && !Action.drill.active() &&
@@ -1101,11 +1103,11 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
         return;
     }
     if (press(EKeys::K)) {
-        BikeAction(40);
+        BikeAction(nl::ui::Bikes);
         return;
     }
     if (press(EKeys::C)) {
-        Act(57);
+        Act(nl::ui::TransitCard);
         return;
     }
     if (press(EKeys::J) && StationPath >= 0 && !bRide && Sim->driving < 0) {
@@ -1133,7 +1135,7 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
         return;
     }
     if (press(EKeys::P)) {
-        Act(10);
+        Act(nl::ui::Camera);
         return;
     }
     if (Sports.active()) {
@@ -1164,11 +1166,11 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
     }
     if (bSandbox) {
         if (press(EKeys::T))
-            Act(shiftHeld ? 15 : 14);
+            Act(shiftHeld ? nl::ui::TwoHoursEarlier : nl::ui::TwoHoursLater);
         if (press(EKeys::B))
-            Act(13);
+            Act(nl::ui::NextWeather);
         if (press(EKeys::Zero))
-            Act(25);
+            Act(nl::ui::PauseClock);
         if (press(EKeys::One)) {
             NewCar(0);
             return;
@@ -1182,7 +1184,7 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
             return;
         }
         if (press(EKeys::Four)) {
-            FreeAction(414);
+            FreeAction(nl::ui::RideMetro);
             return;
         }
         if (press(EKeys::Five)) {
@@ -1253,7 +1255,7 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
             Note(TEXT("主线中需面向近处的人并长按左键。动手会受到处理。"), 2.7);
     }
     if (press(EKeys::Y)) {
-        SchoolAction(510);
+        SchoolAction(nl::ui::Directory);
         return;
     }
     if (School.active()) {
@@ -1274,7 +1276,7 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
             return;
         }
         if (press(EKeys::O) && School.seat >= 0 && !School.library() && !School.social()) {
-            LessonAction(700);
+            LessonAction(nl::ui::FirstLessonAnswer);
             return;
         }
         if (School.seat >= 0 && (press(EKeys::A) || press(EKeys::D))) {

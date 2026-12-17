@@ -18,7 +18,7 @@
     const auto landing = towerWing.outside();
     constexpr int labCourse = nl::CampusLessons::chart;
     SendTo({-2045.964, 179.360}, landing.ang, 0.565);
-    Act(510);
+    Act(nl::ui::Directory);
     Act(568);
     UpdateMission();
     RouteUpdate();
@@ -46,7 +46,7 @@
                 return false;
             };
             const auto lab = School.rooms[1];
-            Act(510);
+            Act(nl::ui::Directory);
             Act(531);
             expectResult(GuidedRoom == 1 && toPoint({towerWing.axis, 0.0}) && toPoint({lab.door, 0.0}) &&
                              toPoint({lab.door, lab.center()}) && School.here() == 1 && GuidedRoom < 0,
@@ -73,7 +73,7 @@
                     Interact();
             }
             const int labSeat = School.seat, previousWeather = WeatherLessons.completed();
-            Act(700);
+            Act(nl::ui::FirstLessonAnswer);
             if (expectResult(labSeat >= 0 && Page == ENLPage::Lesson && WeatherClass.site() == labCourse,
                              TEXT("sit at a computer and open the hourly plot"))) {
                 Act(711);
@@ -96,7 +96,7 @@
                                  School.state(1).slide == 2 && School.state(1).dim &&
                                  WeatherLessons.entry(labCourse).answered() == 2,
                              TEXT("reload 202 seat, projector, lights and partial grade"));
-                Act(700);
+                Act(nl::ui::FirstLessonAnswer);
                 Act(704);
                 Act(701 + WeatherClass.question().correct);
                 expectResult(WeatherClass.index() == 2 && nl::chart::mean(ChartPoint) == 15.0,
@@ -119,7 +119,7 @@
                 Act(709);
                 Act(512);
             }
-            Act(511);
+            Act(nl::ui::LeaveBuilding);
             frame(0.04);
             expectResult(!School.active() && (Sim->player.p - landing.p).len() < 0.16 &&
                              std::abs(Sim->player.h - nl::changwang::landing) < 0.075 &&
@@ -129,13 +129,13 @@
     }
     Start(true);
     EnableFreedom();
-    Act(510);
+    Act(nl::ui::Directory);
     Act(508);
     expectResult(School.changwang() && School.shownLevel() == 2,
                  TEXT("directory key nine enters the information centre"));
-    Act(511);
-    Act(400);
-    FreeAction(460);
+    Act(nl::ui::LeaveBuilding);
+    Act(nl::ui::Roam);
+    FreeAction(nl::ui::Viewfinder);
     FreeAction(459);
     FreeAction(492); // page 3, Qinyuan Lane
     const auto atLane = Sim->focus();

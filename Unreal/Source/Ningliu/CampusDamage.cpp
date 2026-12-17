@@ -77,22 +77,22 @@ FString ANingliuMode::RepairPlace(int i) const {
 void ANingliuMode::RepairAction(int code) {
     if (!bGameStarted || !Sim)
         return;
-    if (code == 1460 || code == 1461) {
+    if (code == nl::ui::Repairs || code == nl::ui::RepairAll) {
         RepairSite();
         return;
     }
     if (Page != ENLPage::Repairs)
         return;
     const int n = int(Damage.sites.size());
-    if (!n || code == 1462) {
+    if (!n || code == nl::ui::CloseRepairs) {
         Open(Previous == ENLPage::Pause ? ENLPage::Pause : ENLPage::Play);
         return;
     }
-    if (code == 1463 || code == 1464) {
-        RepairIndex = (RepairIndex + (code == 1463 ? -1 : 1) + n) % n;
+    if (code == nl::ui::PreviousRepair || code == nl::ui::NextRepair) {
+        RepairIndex = (RepairIndex + (code == nl::ui::PreviousRepair ? -1 : 1) + n) % n;
         return;
     }
-    if (code == 1465) {
+    if (code == nl::ui::LocateRepair) {
         const auto& s = Damage.sites[RepairIndex];
         ClearPin();
         Pin = {s.point + s.normal * 3.25, FString(TEXT("维修地点  ·  ")) + RepairPlace(RepairIndex), s.base,
@@ -102,7 +102,7 @@ void ANingliuMode::RepairAction(int code) {
         MapSize = 605.0;
         return;
     }
-    if (code == 1466) {
+    if (code == nl::ui::ShowObstruction) {
         const int id = RepairVehicle();
         if (id < 0)
             return;

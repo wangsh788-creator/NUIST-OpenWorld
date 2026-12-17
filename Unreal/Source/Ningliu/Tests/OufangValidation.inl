@@ -7,7 +7,7 @@
     const auto porch = ouSite.outside();
     const auto approach = ouSite.outside(7.8);
     SendTo(approach.p, approach.ang, City.ground(approach.p).h);
-    Act(510);
+    Act(nl::ui::Directory);
     Act(567);
     UpdateMission();
     RouteUpdate();
@@ -61,7 +61,7 @@
                 Act(513);
                 Act(513);
                 const int weatherCredit = WeatherLessons.completed();
-                Act(700);
+                Act(nl::ui::FirstLessonAnswer);
                 if (expectResult(Page == ENLPage::Lesson && WeatherClass.site() == opticsCourse,
                                  TEXT("O opens the optics course in 201"))) {
                     Act(701 + WeatherClass.question().correct);
@@ -78,7 +78,7 @@
                                      School.state(0).dim && School.state(0).slide == 1 &&
                                      WeatherLessons.entry(opticsCourse) == submitted,
                                  TEXT("restore 201 light, slide, seat and in-progress answer"));
-                    Act(700);
+                    Act(nl::ui::FirstLessonAnswer);
                     expectResult(WeatherClass.index() == 0 && WeatherClass.view() == nl::LessonView::Feedback,
                                  TEXT("resume at last submitted answer"));
                     for (int n = 1; n <= 2; ++n) {
@@ -99,7 +99,7 @@
                                  TEXT("optics elective has no weather credit"));
                     Act(709);
                     Sandbox();
-                    Act(700);
+                    Act(nl::ui::FirstLessonAnswer);
                     expectResult(bSandbox && WeatherClass.practice() && WeatherClass.index() == 0,
                                  TEXT("optics practice uses a fresh sheet"));
                     Act(701);
@@ -116,7 +116,7 @@
             const FString groundSlot = SaveText();
             expectResult(LoadText(groundSlot) && School.oufang() && School.level == 0,
                          TEXT("restoring 1F must not take the default 2F arrival"));
-            Act(511);
+            Act(nl::ui::LeaveBuilding);
             frame(0.04);
             expectResult(!School.active() && (Sim->player.p - porch.p).len() < 0.16 &&
                              std::abs(Sim->player.h - porch.h) < 0.06 &&
@@ -126,16 +126,16 @@
     }
     Start(true);
     EnableFreedom();
-    Act(510);
+    Act(nl::ui::Directory);
     Act(506);
     expectResult(School.library() && nl::directory::course(School.site) < 0,
                  TEXT("directory key seven still opens the library"));
-    Act(511);
-    Act(510);
+    Act(nl::ui::LeaveBuilding);
+    Act(nl::ui::Directory);
     Act(507);
     expectResult(School.oufang() && School.shownLevel() == 2 && nl::commons::valid(7) &&
                      !nl::commons::valid(62),
                  TEXT("directory key eight is independent of legacy social sites"));
-    Act(511);
+    Act(nl::ui::LeaveBuilding);
     UE_LOG(LogTemp, Display, TEXT("N219 VERIFY Ou Fang west steps, 2F, 201 optics, free practice, 1F save"));
 }

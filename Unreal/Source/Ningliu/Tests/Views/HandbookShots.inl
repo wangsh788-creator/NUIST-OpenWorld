@@ -7,7 +7,7 @@ if (Shot.StartsWith(TEXT("manual"))) {
         MapCenter = {-1872.0, 337.0};
     } else if (Shot == TEXT("manual2")) {
         Open(ENLPage::Phone);
-        Act(800);
+        Act(nl::ui::Contacts);
         Act(801);
     } else if (Shot == TEXT("manual4"))
         SetTestShot(TEXT("observewind"));
@@ -55,7 +55,7 @@ if (Shot.StartsWith(TEXT("manual"))) {
     // Frame captures stage F1 after the underlying sky has settled.
     // In synchronous simulations F1 must open at this exact instant.
     if (!bStageOverlay) {
-        Act(2);
+        Act(nl::ui::Handbook);
         if (Shot == TEXT("manualaway"))
             Act(94);
     }

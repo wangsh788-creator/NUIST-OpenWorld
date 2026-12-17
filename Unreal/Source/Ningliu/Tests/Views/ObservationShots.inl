@@ -18,7 +18,7 @@ if (Shot.StartsWith(TEXT("observe"))) {
         ToastTime = 0.0;
         if (Shot.Contains(TEXT("hint")))
             return;
-        Act(850);
+        Act(nl::ui::Observation);
         if (Shot.Contains(TEXT("route")))
             return;
         if (Shot.Contains(TEXT("map"))) {

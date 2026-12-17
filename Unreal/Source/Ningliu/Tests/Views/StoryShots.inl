@@ -36,13 +36,13 @@ if (Shot.StartsWith(TEXT("issue"))) {
         return;
     }
     if (Shot == TEXT("issueletter")) {
-        Act(1700);
+        Act(nl::ui::Letters);
         return;
     }
     if (Shot.Contains(TEXT("keys"))) {
         enter(nl::commons::home, nl::commons::stop(1), 1.27);
         if (Shot.Contains(TEXT("plan")))
-            Act(510);
+            Act(nl::ui::Directory);
         else if (Shot.Contains(TEXT("offer")))
             Interact();
         return;
@@ -57,7 +57,7 @@ if (Shot.StartsWith(TEXT("issue"))) {
     if (Shot.Contains(TEXT("dish"))) {
         enter(nl::commons::dining, nl::commons::buy(2), 0.01);
         if (Shot.Contains(TEXT("plan")))
-            Act(510);
+            Act(nl::ui::Directory);
         else
             Interact();
         return;
@@ -66,7 +66,7 @@ if (Shot.StartsWith(TEXT("issue"))) {
     if (Shot.Contains(TEXT("table"))) {
         enter(nl::commons::dining, nl::commons::eat(), -0.13);
         if (Shot.Contains(TEXT("plan")))
-            Act(510);
+            Act(nl::ui::Directory);
         if (Shot.Contains(TEXT("sit")))
             Interact();
         return;
@@ -78,7 +78,7 @@ if (Shot.StartsWith(TEXT("issue"))) {
         if (Shot.Contains(TEXT("dim")))
             SchoolAction(514);
         if (Shot.Contains(TEXT("plan")))
-            Act(510);
+            Act(nl::ui::Directory);
         if (Shot.Contains(TEXT("confirm")))
             Interact();
         return;
@@ -97,29 +97,29 @@ if (Shot.StartsWith(TEXT("issue"))) {
         Weather = TargetWeather = 0.39;
         WeatherMode = 2;
         UpdateMission();
-        Act(850);
+        Act(nl::ui::Observation);
         Act(859);
         return;
     }
     if (Shot.Contains(TEXT("report"))) {
-        Act(1700);
+        Act(nl::ui::Letters);
         return;
     }
     Edition.gather({true, 4, temp, field});
     if (Shot.Contains(TEXT("copy"))) {
-        Act(1700);
+        Act(nl::ui::Letters);
         return;
     }
     Edition.choose(Edition.correct());
     if (Shot.Contains(TEXT("proof"))) {
-        Act(1700);
+        Act(nl::ui::Letters);
         if (Shot.Contains(TEXT("wrong")))
-            Act(1710 + (Edition.correct() + 1) % 3);
+            Act(nl::ui::FirstStoryChoice + (Edition.correct() + 1) % 3);
         return;
     }
     Edition.choose(Edition.correct());
     if (Shot == TEXT("issuetitle")) {
-        Act(1700);
+        Act(nl::ui::Letters);
         return;
     }
     Edition.choose(rainRun ? 1 : 0);
@@ -136,9 +136,9 @@ if (Shot.StartsWith(TEXT("issue"))) {
         enter(nl::commons::home, {0.278, -1.31}, 0.92);
         ViewPitch = -0.282;
     } else if (Shot.Contains(TEXT("archive"))) {
-        Act(1708);
-        Act(1703);
+        Act(nl::ui::RereadLetters);
+        Act(nl::ui::PreviousLetter);
     } else
-        Act(1700);
+        Act(nl::ui::Letters);
     return;
 }

@@ -256,7 +256,7 @@ if (page == ENLPage::Help) {
     word(TEXT("操作手册"), x + 64.0, head - 1.0, 35.0, Ivory, true);
     word(TEXT("宁六路 219 号"), x + 237.0, head + 1.0, 18.0, dim);
     const double closeX = rightEdge - 166.0;
-    const bool closing = zone(21, closeX, y + 2.0, 166.0, 50.0);
+    const bool closing = zone(nl::ui::CloseHandbook, closeX, y + 2.0, 166.0, 50.0);
     rect(closeX, y + 2.0, 166.0, 50.0, closing ? Ivory : paper);
     word(TEXT("返回"), closeX + 23.0, head, 20.0, closing ? Ink : Ivory, true);
     word(TEXT("Esc"), rightEdge - 20.0, head, 17.0, closing ? Ink : mint, true, 1.0);

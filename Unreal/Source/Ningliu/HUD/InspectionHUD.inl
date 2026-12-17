@@ -60,12 +60,12 @@ if (page == ENLPage::Inspection) {
     word(TEXT("值班保安"), x + 32, y + 286, 16, accent, true);
     word(a, x + 32, y + 327, 21, Ivory, true, 0, 1, false, 438);
     word(b, x + 32, y + 365, 18, Pale, false, 0, 1, false, 438);
-    button(54, x + 32, y + 408, (rush || parking) ? 252 : 438, 54,
+    button(nl::ui::ConfirmInspection, x + 32, y + 408, (rush || parking) ? 252 : 438, 54,
            eligible ? shared ? TEXT("核验还校") : TEXT("登记一次推行") : TEXT("我知道了"), TEXT("E"), true);
     if (rush)
-        button(55, x + 298, y + 408, 172, 54, TEXT("强行通过"), TEXT("X"));
+        button(nl::ui::RushGate, x + 298, y + 408, 172, 54, TEXT("强行通过"), TEXT("X"));
     else if (parking)
-        button(60, x + 298, y + 408, 172, 54, TEXT("导航停车"), TEXT("G"));
+        button(nl::ui::ParkByGate, x + 298, y + 408, 172, 54, TEXT("导航停车"), TEXT("G"));
     word(TEXT("Esc   取消查验"), x + 470, y + 484, 14, Pale, false, 1);
     toast();
     return;

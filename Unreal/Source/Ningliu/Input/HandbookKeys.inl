@@ -1,7 +1,7 @@
 // In ReadInput before the global F10, F11, Q, bus and equipment handlers.
 if (Page == ENLPage::Help) {
     auto selectManual = [&](int code) {
-        if (code == 21)
+        if (code == nl::ui::CloseHandbook)
             for (int i = 0; i < keyCount; ++i)
                 if (Controller->IsInputKeyDown(returningKeys[i]))
                     Handbook.release |= 1u << i;
@@ -50,6 +50,6 @@ if (Page == ENLPage::Help) {
     return;
 }
 if (press(EKeys::F1)) {
-    Act(2);
+    Act(nl::ui::Handbook);
     return;
 }

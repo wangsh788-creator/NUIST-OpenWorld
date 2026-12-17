@@ -162,7 +162,7 @@ void ANingliuMode::EndPlay(const EEndPlayReason::Type Reason) {
 
 void ANingliuMode::Open(ENLPage NewPage) {
     if (NewPage == ENLPage::Help) {
-        ManualAction(2);
+        ManualAction(nl::ui::Handbook);
         return;
     }
     if (bInputName)
@@ -228,7 +228,7 @@ void ANingliuMode::Open(ENLPage NewPage) {
         ApplyLook();
     }
     if (Page == ENLPage::Home)
-        PageChoice = bHasSave ? 1 : 0;
+        PageChoice = bHasSave ? nl::ui::ContinueJourney : nl::ui::NewProfile;
     MenuPointer();
 }
 
@@ -573,7 +573,7 @@ void ANingliuMode::Interact() {
         return;
     const int old = Sim->driving, nearId = was ? -1 : Bikes.interactionTarget(*Sim, TrackedBike);
     if (!was && CanMeetFriends() && (QuestStep < 3 || nearId < 0)) {
-        Act(10);
+        Act(nl::ui::Camera);
         return;
     }
     if (!was && Bikes.valid(nearId)) {

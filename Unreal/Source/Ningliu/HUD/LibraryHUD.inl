@@ -89,14 +89,15 @@ if (plan.library()) {
              L + 166, T + 28, 21, Ice, true);
         word(clockText, L + 662, T + 28, 18, Pale, true, 1.0);
         if (reading || list)
-            button(588, L + 696, T, 157, 52, TEXT("导览"), TEXT("Y"));
+            button(nl::ui::LibraryGuide, L + 696, T, 157, 52, TEXT("导览"), TEXT("Y"));
         else
-            button(511, L + 696, T, 157, 52, TEXT("离馆"), TEXT("R"));
+            button(nl::ui::LeaveBuilding, L + 696, T, 157, 52, TEXT("离馆"), TEXT("R"));
         if (!list)
-            button(584, L + 865, T, 154, 52, TEXT("目录"), reading ? TEXT("F") : TEXT("G"));
+            button(nl::ui::LibraryCatalogue, L + 865, T, 154, 52, TEXT("目录"),
+                   reading ? TEXT("F") : TEXT("G"));
         else
-            button(511, L + 865, T, 154, 52, TEXT("离馆"), TEXT("R"));
-        button(587, L + 1031, T, 155, 52, TEXT("返回"), TEXT("Esc"));
+            button(nl::ui::LeaveBuilding, L + 865, T, 154, 52, TEXT("离馆"), TEXT("R"));
+        button(nl::ui::CloseReader, L + 1031, T, 155, 52, TEXT("返回"), TEXT("Esc"));
         if (reading) {
             const int id = card.title, leaf = card.page();
             const double left = L + 349;
@@ -126,16 +127,16 @@ if (plan.library()) {
                  1.0);
             word(TEXT("方向键或滚轮翻页      /      F 目录      /      G 收起读物"), L, T + 683, 17, Pale);
             if (leaf)
-                button(585, L + 809, T + 653, 181, 54, TEXT("上一页"), TEXT("A"));
+                button(nl::ui::PreviousPage, L + 809, T + 653, 181, 54, TEXT("上一页"), TEXT("A"));
             if (!leaf)
-                button(586, L + 1005, T + 653, 181, 54, TEXT("下一页"), TEXT("D"), true);
+                button(nl::ui::NextPage, L + 1005, T + 653, 181, 54, TEXT("下一页"), TEXT("D"), true);
             else
-                button(584, L + 1005, T + 653, 181, 54, TEXT("再选一本"), TEXT("F"), true);
+                button(nl::ui::LibraryCatalogue, L + 1005, T + 653, 181, 54, TEXT("再选一本"), TEXT("F"), true);
         } else if (list) {
             int read = 0;
             for (int j = 0; j < nl::library::books; ++j) {
                 const double x = L + (j % 2) * 605, y = T + 93 + (j / 2) * 76;
-                const bool hot = zone(570 + j, x, y, 581, 69), chosen = card.cursor == j;
+                const bool hot = zone(nl::ui::FirstBook + j, x, y, 581, 69), chosen = card.cursor == j;
                 const bool finished = (card.finished & (1 << j)) != 0;
                 read += int(finished);
                 rect(x, y, 581, 69, hot ? 0x41605f : chosen ? 0x214953 : Ink);
@@ -166,7 +167,8 @@ if (plan.library()) {
             for (int i = 0; i < nl::library::floors; ++i) {
                 const auto label = FString::Printf(TEXT("%d F"), i + 1);
                 if (liftHere)
-                    button(520 + i, left + i * 94, T + 180, 85, 46, label, FString(), i == plan.level);
+                    button(nl::ui::FirstFloor + i, left + i * 94, T + 180, 85, 46, label, FString(),
+                           i == plan.level);
                 else
                     badge(label, left + i * 94, T + 180, 85, 46, i == plan.level ? Sun : Deep,
                           i == plan.level ? Ink : Pale);
@@ -175,7 +177,7 @@ if (plan.library()) {
             for (int col = 0; col < 2; ++col) {
                 const int id = plan.level * 2 + col;
                 const double x = left + col * 334, y = T + 306;
-                const bool hot = zone(570 + id, x, y, 319, 137);
+                const bool hot = zone(nl::ui::FirstBook + id, x, y, 319, 137);
                 rect(x, y, 319, 137, hot ? 0x32575b : Ink);
                 cover(id, x + 12, y + 10, 59, 117);
                 word(titleOf(id), x + 88, y + 35, 20, Ivory, true, 0.0, 1.0, false, 221.0);

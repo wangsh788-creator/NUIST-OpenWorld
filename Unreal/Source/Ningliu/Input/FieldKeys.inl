@@ -38,7 +38,7 @@ if (Page == ENLPage::Observation) {
     else if (receipt && press(EKeys::R))
         ObserveAction(859);
     else if (!receipt && number && number <= 6)
-        ObserveAction(850 + number);
+        ObserveAction(nl::ui::Observation + number);
     else if (!receipt && press(EKeys::T))
         ObserveAction(858);
     else if (!receipt && (prev || up || next || down || scroll))

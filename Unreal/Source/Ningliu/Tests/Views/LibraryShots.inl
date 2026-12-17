@@ -46,7 +46,7 @@ if (Shot.StartsWith(TEXT("lib05"))) {
             SchoolAction(514);
         if (Shot.Contains(TEXT("book"))) {
             SchoolAction(576);
-            SchoolAction(586);
+            SchoolAction(nl::ui::NextPage);
         }
     } else if (Shot.Contains(TEXT("shelf")))
         placeView({-3.97, -2.078}, 0.151, -0.092);
@@ -64,12 +64,12 @@ if (Shot.StartsWith(TEXT("lib05"))) {
     else
         placeView({0.0, 13.414}, 0.0, -0.011);
     if (Shot.Contains(TEXT("catalog"))) {
-        SchoolAction(570);
-        SchoolAction(586);
-        SchoolAction(584);
+        SchoolAction(nl::ui::FirstBook);
+        SchoolAction(nl::ui::NextPage);
+        SchoolAction(nl::ui::LibraryCatalogue);
     }
     if (Shot.Contains(TEXT("plan")))
-        SchoolAction(510);
+        SchoolAction(nl::ui::Directory);
     if (Shot.Contains(TEXT("reader")))
         SchoolAction(577);
     ToastTime = 0.0;

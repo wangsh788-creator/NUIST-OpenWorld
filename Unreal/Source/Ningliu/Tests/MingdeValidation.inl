@@ -51,7 +51,7 @@
         const auto west = SaveText();
         expectResult(LoadText(west) && School.northMingde && nl::mingde::inLink(School.pos),
                      TEXT("restore west link"));
-        Act(510);
+        Act(nl::ui::Directory);
         Act(530);
         expectResult(GuidedRoom == 0 && nl::mingde::inLink(School.pos),
                      TEXT("mark south room from west passage"));

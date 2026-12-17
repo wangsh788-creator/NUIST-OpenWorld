@@ -73,7 +73,7 @@
     expectResult(FieldAction(0) && Sports.mode == FMode::Free && Sports.field.site == nl::sports::Site::Main,
                  TEXT("main field shares a weather station"));
     Open(ENLPage::Phone);
-    Act(850);
+    Act(nl::ui::Observation);
     Act(856);
     Act(859);
     expectResult(Page == ENLPage::Observation && FieldUI.view() == nl::ObservationView::Route &&
@@ -81,7 +81,7 @@
                  TEXT("browse but do not collect during play"));
     Act(877);
     FieldAction(0);
-    Act(850);
+    Act(nl::ui::Observation);
     Act(859);
     expectResult(FieldUI.view() == nl::ObservationView::Measure && FieldUI.id() == 5,
                  TEXT("wind meter available after H"));
@@ -109,12 +109,12 @@
     EnableFreedom();
     Sports.records.restore(5.0, 4.0, 11.0, 12.0, 16.0);
     expectResult(!SaveText().Contains(TEXT("fengSprintPB")), TEXT("roam scores stay isolated"));
-    Act(220);
+    Act(nl::ui::FirstExtraDestination);
     expectResult(FieldAction(0) && Sports.mode == FMode::Free, TEXT("map football shortcut"));
-    FreeAction(414);
+    FreeAction(nl::ui::RideMetro);
     expectResult(bRide && !Sports.active() && Sports.records.sprint == 16.0,
                  TEXT("S8 ends sport without losing local records"));
-    Act(221);
+    Act(nl::ui::LastDestination);
     expectResult(FieldAction(0) && Sports.mode == FMode::Sprint && !bRide, TEXT("map sprint shortcut from S8"));
     EnterSchool(0);
     expectResult(!Sports.active() && School.active(), TEXT("direct classroom entry clears running state"));

@@ -2,7 +2,7 @@
 if (!Flight.flying && !bRide && !Line.state.aboard && Sim->driving < 0 && !Court.active() && !Sports.active() &&
     !Action.drill.active() && !Track.active()) {
     if (press(EKeys::Period) || press(EKeys::MiddleMouseButton)) {
-        PostureAction(940);
+        PostureAction(nl::ui::Postures);
         return;
     }
     if (School.seat < 0) {

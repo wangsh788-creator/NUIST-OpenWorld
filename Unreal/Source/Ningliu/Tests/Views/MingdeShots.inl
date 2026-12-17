@@ -62,7 +62,7 @@ if (Shot.StartsWith(TEXT("md05"))) {
         position({-18.924, 0.211}, -0.019, 0.083);
     if (Shot.Contains(TEXT("plan"))) {
         GuidedRoom = 8;
-        SchoolAction(510);
+        SchoolAction(nl::ui::Directory);
     }
     ToastTime = 0.0;
     return;

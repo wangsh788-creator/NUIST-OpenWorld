@@ -149,7 +149,7 @@ nl::handbook::Focus ANingliuMode::ManualFocus() const {
 void ANingliuMode::ManualAction(int code) {
     using namespace nl::handbook;
     if (Page != ENLPage::Help) {
-        if (code != 2 || bPhotoDelay || bInputName)
+        if (code != nl::ui::Handbook || bPhotoDelay || bInputName)
             return;
         if (Page == ENLPage::Play && Bikes.toss.active() && !Bikes.toss.released) {
             Note(TEXT("先按 Esc 放下车，再按 F1 查阅手册。"), 2.0);
@@ -172,7 +172,7 @@ void ANingliuMode::ManualAction(int code) {
         PageChoice = tip(Handbook.focus).page;
         PhaseSeconds = 0.0;
         MenuPointer();
-    } else if (code == 21) {
+    } else if (code == nl::ui::CloseHandbook) {
         Page = Handbook.from;
         PageChoice = Handbook.choice;
         PhaseSeconds = Handbook.phase;

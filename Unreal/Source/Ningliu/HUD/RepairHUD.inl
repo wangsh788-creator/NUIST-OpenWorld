@@ -17,7 +17,7 @@ if (page == ENLPage::Repairs && !M->Damage.sites.empty()) {
     word(TEXT("校园报修"), x + 37, y + 55, 33, Ivory, true);
     word(roam ? TEXT("自由漫游   /   临时场景") : TEXT("新生报到   /   维修结果保存到旅程"), x + 222, y + 58,
          17, Ice);
-    button(1462, x + 910, y + 29, 160, 48, TEXT("返回"), TEXT("Esc"));
+    button(nl::ui::CloseRepairs, x + 910, y + 29, 160, 48, TEXT("返回"), TEXT("Esc"));
     line(x + 36, y + 102, x + 1070, y + 102, Ice, 1.0, 0.31);
     const double left = x + 36.0, right = x + 616.0;
     const auto color = colors[type];
@@ -66,16 +66,16 @@ if (page == ENLPage::Repairs && !M->Damage.sites.empty()) {
         word(TEXT("留意树根和墙边，离开修复范围再报修。"), right, y + 476, 16, Pale);
     }
     if (count > 1) {
-        button(1463, left, y + 525, 151, 54, TEXT("上一处"), TEXT("A"));
-        button(1464, left + 164, y + 525, 151, 54, TEXT("下一处"), TEXT("D"));
+        button(nl::ui::PreviousRepair, left, y + 525, 151, 54, TEXT("上一处"), TEXT("A"));
+        button(nl::ui::NextRepair, left + 164, y + 525, 151, 54, TEXT("下一处"), TEXT("D"));
     } else
         word(TEXT("选中地点已在图中标出"), left, y + 551, 17, Pale);
-    button(1465, left + 329, y + 525, 215, 54, TEXT("地图定位"), TEXT("M"));
+    button(nl::ui::LocateRepair, left + 329, y + 525, 215, 54, TEXT("地图定位"), TEXT("M"));
     if (ready)
-        button(1461, right, y + 525, 454, 54, TEXT("确认修复全部地点"), TEXT("End"), true);
+        button(nl::ui::RepairAll, right, y + 525, 454, 54, TEXT("确认修复全部地点"), TEXT("End"), true);
     else if (vehicle >= 0)
-        button(1466, right, y + 525, 454, 54, TEXT("查看待移车辆"), TEXT("K"), true);
+        button(nl::ui::ShowObstruction, right, y + 525, 454, 54, TEXT("查看待移车辆"), TEXT("K"), true);
     else
-        button(4, right, y + 525, 454, 54, TEXT("返回校园"), TEXT("Esc"), true);
+        button(nl::ui::ResumePlay, right, y + 525, 454, 54, TEXT("返回校园"), TEXT("Esc"), true);
     return;
 }

@@ -1,3 +1,4 @@
+#include "Input/CampusCommands.h"
 // MSVC / GDI+ harness for the real HandbookHUD.inl canvas commands.
 // The optional --preview flag writes five PNGs to the working directory.
 #define UNICODE

@@ -36,8 +36,8 @@ if (School.library()) {
         Scene.Sound(TEXT("message"), 0.073 * SoundVolume);
         return;
     }
-    if (code >= 570 && code < 570 + books) {
-        card.open(code - 570);
+    if (code >= nl::ui::FirstBook && code < nl::ui::FirstBook + books) {
+        card.open(code - nl::ui::FirstBook);
         bElevator = false;
         if (Page != ENLPage::Directory)
             Open(ENLPage::Directory);
@@ -45,9 +45,9 @@ if (School.library()) {
         Scene.Sound(TEXT("step_alt"), 0.063 * SoundVolume);
         return;
     }
-    if (code == 584 || code == 588) {
-        card.panel = code == 584 ? Panel::Catalog : Panel::Plan;
-        if (code == 584)
+    if (code == nl::ui::LibraryCatalogue || code == nl::ui::LibraryGuide) {
+        card.panel = code == nl::ui::LibraryCatalogue ? Panel::Catalog : Panel::Plan;
+        if (code == nl::ui::LibraryCatalogue)
             card.cursor = card.title >= 0 ? card.title : School.level * 2;
         bElevator = false;
         if (Page != ENLPage::Directory)
@@ -55,8 +55,8 @@ if (School.library()) {
         ToastTime = 0.0;
         return;
     }
-    if (code == 585 || code == 586) {
-        if (card.turnPage(code == 585 ? -1 : 1)) {
+    if (code == nl::ui::PreviousPage || code == nl::ui::NextPage) {
+        if (card.turnPage(code == nl::ui::PreviousPage ? -1 : 1)) {
             Scene.Sound(TEXT("step_alt"), 0.067 * SoundVolume);
             const auto event =
                 card.page() == 1 ? Contacts.read(card.title, ContactContext()) : nl::ContactEvent::None;
@@ -68,7 +68,7 @@ if (School.library()) {
         }
         return;
     }
-    if (code == 587) {
+    if (code == nl::ui::CloseReader) {
         card.panel = Panel::Plan;
         Open(ENLPage::Play);
         ToastTime = 0.0;

@@ -348,7 +348,7 @@ void ANingliuMode::ValidateGameplay() {
     expectResult(Page == ENLPage::Scan && ScanId == 11 && Bikes.pending == 11 && Bikes.scanned == -1,
                  TEXT("no charge before scan"));
     auto scan = [&](int bike) {
-        BikeAction(45);
+        BikeAction(nl::ui::ScanBike);
         for (int i = 0; i < 20; ++i)
             frame(1.0 / 60);
         expectResult(ScanEnd > 0 && Bikes.scanned < 0 && Sim->driving == -1, TEXT("private while scanning"));
@@ -357,12 +357,12 @@ void ANingliuMode::ValidateGameplay() {
         expectResult(Bikes.scanned == bike && Sim->driving == -1 && ScanEnd == 0, TEXT("finished local scan"));
     };
     scan(11);
-    BikeAction(46);
+    BikeAction(nl::ui::UnlockBike);
     expectResult(Sim->driving == -1 && Bikes.charge(11) == 0, TEXT("empty scooter refused"));
-    BikeAction(47);
+    BikeAction(nl::ui::AnotherBike);
     expectResult(Bikes.pending == 12 && ScanId == 12 && Bikes.scanned == -1, TEXT("replacement is unscanned"));
     scan(12);
-    BikeAction(46);
+    BikeAction(nl::ui::UnlockBike);
     expectResult(Sim->driving == 12 && Page == ENLPage::Play && Bikes.charge(12) > 0,
                  TEXT("ride second scooter"));
     auto driving = SaveText();
@@ -374,8 +374,8 @@ void ANingliuMode::ValidateGameplay() {
                  TEXT("save while riding"));
     Sandbox();
     Teleport(2);
-    BikeAction(40);
-    BikeAction(48);
+    BikeAction(nl::ui::Bikes);
+    BikeAction(nl::ui::ToggleRecovery);
     UpdateMission();
     RouteUpdate();
     expectResult(Bikes.stage == 1 && Goal.IsSet && !City.inCampusAt(Goal.Location, Goal.Height) &&
@@ -401,7 +401,7 @@ void ANingliuMode::ValidateGameplay() {
                          TEXT("optional guard inspection"));
             Inspect(false);
             expectResult(Page == ENLPage::Inspection, TEXT("open inspection"));
-            Act(54);
+            Act(nl::ui::ConfirmInspection);
             ++registrations;
             expectResult(Sim->escort == post && Page == ENLPage::Play, TEXT("one time escort"));
         }
@@ -451,8 +451,8 @@ void ANingliuMode::ValidateGameplay() {
         Interact();
         expectResult(Page == ENLPage::TransitCard && !Sim->metro.live(),
                      TEXT("zero balance cannot arm turnstile"));
-        Act(58);
-        Act(59);
+        Act(nl::ui::TopUp);
+        Act(nl::ui::TapFare);
         expectResult(Page == ENLPage::Play && Sim->metro.balance == 20 && Sim->metro.live(),
                      TEXT("local card refill and gate tap"));
         for (int n = 0; n < 34; ++n)
@@ -489,14 +489,14 @@ void ANingliuMode::ValidateGameplay() {
     for (int shared : {0, 1}) {
         Start(true);
         SendTo({-1171.5, 464.6}, -1.42);
-        BikeAction(40);
-        BikeAction(41 + shared);
-        Act(56);
+        BikeAction(nl::ui::Bikes);
+        BikeAction(nl::ui::OwnBike + shared);
+        Act(nl::ui::GateChallenge);
         expectResult(Sim->returnBike < 0 && Sim->driving == -1, TEXT("no challenges outside sandbox"));
         Sandbox();
-        BikeAction(40);
-        BikeAction(41 + shared);
-        Act(56);
+        BikeAction(nl::ui::Bikes);
+        BikeAction(nl::ui::OwnBike + shared);
+        Act(nl::ui::GateChallenge);
         if (shared) {
             expectResult(Page == ENLPage::Play && Bikes.hasPermit(Sim->driving),
                          TEXT("sandbox immediately rides a shared bicycle"));
@@ -504,7 +504,7 @@ void ANingliuMode::ValidateGameplay() {
         expectResult(Sim->driving >= 0 && Sim->driving == Sim->returnBike && !Bikes.pushing(*Sim),
                      TEXT("gate challenge started"));
         Inspect(false);
-        Act(55);
+        Act(nl::ui::RushGate);
         expectResult(Page == ENLPage::Play && Sim->forcing, TEXT("choose rush"));
         for (int n = 0; n < 180; ++n)
             frame(1.0 / 60);
@@ -576,15 +576,15 @@ void ANingliuMode::ValidateGameplay() {
         SendTo({-1171.5, 464.6}, -1.42);
         Sandbox();
         const auto prior = Sim->cars;
-        BikeAction(40);
-        BikeAction(41 + shared);
-        Act(56);
+        BikeAction(nl::ui::Bikes);
+        BikeAction(nl::ui::OwnBike + shared);
+        Act(nl::ui::GateChallenge);
         const int id = Sim->returnBike;
         if (!expectResult(Bikes.valid(id), TEXT("cancel test setup")))
             continue;
         const auto delivery = Sim->cars[id].pose;
         Inspect(false);
-        Act(54);
+        Act(nl::ui::ConfirmInspection);
         expectResult(Sim->escort >= 0 && !Bikes.canRush(*Sim, Sim->escort, true),
                      TEXT("push and rush are exclusive"));
         Interact();
@@ -617,7 +617,7 @@ void ANingliuMode::ValidateGameplay() {
             Inspect(false);
             expectResult(Page == ENLPage::Inspection && CanMarkBay(i) && GuardHere() == i,
                          TEXT("gate parking choice"));
-            Act(60);
+            Act(nl::ui::ParkByGate);
             expectResult(Page == ENLPage::Play && Pin.ParkingPost == i && Route.size() >= 2 &&
                              (Route.back() - g.bay).len() < 0.1 && RouteLength < 79.0,
                          TEXT("reachable parking on same side"));
@@ -698,9 +698,9 @@ void ANingliuMode::ValidateGameplay() {
     VerificationSlots = TestDir / TEXT("TemporarySaves") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
     bHasSave = false;
     expectResult(!HasSavedJourney(), TEXT("clean verification slot"));
-    Act(0);
+    Act(nl::ui::NewProfile);
     Person.Name = TEXT("小南");
-    Act(8);
+    Act(nl::ui::BeginJourney);
     expectResult(bRide && bHasSave && HasSavedJourney() && Page == ENLPage::Play, TEXT("initial save"));
     SendTo({-1359.0, 365.0}, 0.3, 0.07);
     nl::Commands leap;
@@ -766,23 +766,23 @@ void ANingliuMode::ValidateGameplay() {
                      TEXT("invalid snapshot preserves all three good slots"));
         expectResult(LoadText(retained) && !School.active() && !bRide, TEXT("valid frame remains resumable"));
     }
-    Act(7);
+    Act(nl::ui::SaveAndGoHome);
     const FString beforeNew = SaveText();
-    Act(0);
-    Act(8);
+    Act(nl::ui::NewProfile);
+    Act(nl::ui::BeginJourney);
     expectResult(bConfirmJourney && Page == ENLPage::Profile && PageChoice == 52,
                  TEXT("default protect previous journey"));
-    Act(52);
+    Act(nl::ui::CancelRestart);
     expectResult(!bConfirmJourney && fileMatches(TEXT("Arrival.json"), beforeNew),
                  TEXT("cancel keeps exact bytes"));
     Person.Name = TEXT("小北");
-    Act(8);
-    Act(53);
+    Act(nl::ui::BeginJourney);
+    Act(nl::ui::ConfirmRestart);
     expectResult(!bConfirmJourney && bRide && bGameStarted &&
                      fileMatches(TEXT("PreviousJourney.json"), beforeNew),
                  TEXT("new journey protected"));
-    Act(7);
-    Act(29);
+    Act(nl::ui::SaveAndGoHome);
+    Act(nl::ui::StartRoaming);
     Teleport(12);
     Sandbox();
     expectResult(!bSandbox && bRide && Person.Name == TEXT("小北"), TEXT("quick roam back to existing slot"));
@@ -818,7 +818,7 @@ void ANingliuMode::ValidateGameplay() {
                    bytes.Num() == utf8.Length() &&
                    FMemory::Memcmp(bytes.GetData(), utf8.Get(), bytes.Num()) == 0;
         };
-        Act(0);
+        Act(nl::ui::NewProfile);
         Person.Name = TEXT("迁移样例");
         Start(true);
         const FString trainSeed = SaveText();
@@ -866,29 +866,29 @@ void ANingliuMode::ValidateGameplay() {
             const FString archive = encodeFixture(fields);
             if (version == 3)
                 legacyV3 = archive;
-            Act(7);
+            Act(nl::ui::SaveAndGoHome);
             if (!expectResult(writeFixture(TEXT("Arrival.json"), archive) &&
                                   writeFixture(TEXT("LastGood.json"), archive) &&
                                   writeFixture(TEXT("BeforeSandbox.json"), archive),
                               TEXT("seed legacy test slots")))
                 continue;
             // A title-screen excursion must leave even the old schema untouched.
-            Act(29);
-            Act(401);
-            Act(411);
-            Act(433);
-            Act(11);
+            Act(nl::ui::StartRoaming);
+            Act(nl::ui::ToggleFlight);
+            Act(nl::ui::RoamBus);
+            Act(nl::ui::LastWeather);
+            Act(nl::ui::SaveJourney);
             Seconds += 35.0;
             frame(1.0 / 60);
             expectResult(bSandbox && Flight.flying && Sim->unrestricted && Sim->metro.express &&
                              Sim->driving == 2 && WeatherMode == 3 && !Save(false),
                          TEXT("title roam rejects manual save after autosave interval"));
-            Act(7);
+            Act(nl::ui::SaveAndGoHome);
             expectResult(sameBytes(TEXT("Arrival.json"), archive) &&
                              sameBytes(TEXT("LastGood.json"), archive) &&
                              sameBytes(TEXT("BeforeSandbox.json"), archive),
                          TEXT("title roam preserves original legacy bytes"));
-            Act(1);
+            Act(nl::ui::ContinueJourney);
             const auto restoredBike = [&]() {
                 return bGameStarted && !bSandbox && !Sim->unrestricted && !Sim->metro.express &&
                        !Flight.flying && !bRide && !School.active() && !Record.count() &&
@@ -903,12 +903,12 @@ void ANingliuMode::ValidateGameplay() {
                                                            : TEXT("resume pre-interior v3 bike from disk")))
                 continue;
             const FString migrated = SaveText();
-            Act(12);
-            Act(401);
-            Act(412);
-            Act(425);
-            Act(433);
-            Act(11);
+            Act(nl::ui::ToggleSandbox);
+            Act(nl::ui::ToggleFlight);
+            Act(nl::ui::RoamOwnBike);
+            Act(nl::ui::LastTime);
+            Act(nl::ui::LastWeather);
+            Act(nl::ui::SaveJourney);
             Seconds += 35.0;
             frame(1.0 / 60);
             expectResult(bSandbox && Flight.flying && Sim->driving == nl::BikeFleet::own && WeatherMode == 3 &&
@@ -917,7 +917,7 @@ void ANingliuMode::ValidateGameplay() {
                              sameBytes(TEXT("BeforeSandbox.json"), migrated),
                          TEXT("no flight or weather in any story slot"));
             StoryBackup.Empty();
-            Act(12);
+            Act(nl::ui::ToggleSandbox);
             expectResult(restoredBike(), TEXT("F5 restores migrated journey without in-memory snapshot"));
         }
         TSharedPtr<FJsonObject> railFields;
@@ -971,14 +971,14 @@ void ANingliuMode::ValidateGameplay() {
             // check of the fleet can distinguish it from a usable backup.
             bayFields->SetStringField(TEXT("bikeFleet"), TEXT("1 58"));
             const FString incomplete = encodeFixture(bayFields);
-            Act(7);
+            Act(nl::ui::SaveAndGoHome);
             if (expectResult(!LoadText(incomplete, true) && writeFixture(TEXT("Arrival.json"), incomplete) &&
                                  writeFixture(TEXT("LastGood.json"), legacyV3),
                              TEXT("damaged primary beside usable mirror"))) {
-                Act(0);
+                Act(nl::ui::NewProfile);
                 Person.Name = TEXT("新旅程");
-                Act(8);
-                Act(53);
+                Act(nl::ui::BeginJourney);
+                Act(nl::ui::ConfirmRestart);
                 expectResult(bRide && Person.Name == TEXT("新旅程") &&
                                  sameBytes(TEXT("PreviousJourney.json"), legacyV3) && Resume() && bRide &&
                                  Person.Name == TEXT("新旅程"),
@@ -986,7 +986,7 @@ void ANingliuMode::ValidateGameplay() {
             }
         }
         // Keep a UTF-8 BOM and a distinct payload per slot to catch text re-encoding.
-        Act(7);
+        Act(nl::ui::SaveAndGoHome);
         const TCHAR* damagedNames[] = {TEXT("Arrival.json"), TEXT("LastGood.json"), TEXT("BeforeSandbox.json"),
                                        TEXT("PreviousJourney.json")};
         TArray<uint8> damagedBytes[4];
@@ -998,14 +998,14 @@ void ANingliuMode::ValidateGameplay() {
         }
         if (expectResult(prepared && !Resume(), TEXT("four unreadable slots cannot resume"))) {
             bHasSave = true;
-            Act(29);
+            Act(nl::ui::StartRoaming);
             Sandbox();
             expectResult(!bSandbox && !bGameStarted && Page == ENLPage::Home && Toast.Contains(TEXT("读取")),
                          TEXT("damaged slots cannot trap title-screen free roam"));
-            Act(0);
+            Act(nl::ui::NewProfile);
             Person.Name = TEXT("重新报到");
-            Act(8);
-            Act(53);
+            Act(nl::ui::BeginJourney);
+            Act(nl::ui::ConfirmRestart);
             TArray<FString> folders;
             IFileManager::Get().FindFiles(folders, *(VerificationSlots / TEXT("Unrecognized-*")), false, true);
             bool preserved = folders.Num() == 1;

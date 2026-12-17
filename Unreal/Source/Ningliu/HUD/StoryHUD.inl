@@ -85,7 +85,7 @@ if (page == ENLPage::Story) {
                  Ivory, true, 0, alpha, true, W * 0.56);
             word(TEXT("谢谢你陪我们走完这两天。"), W * 0.095, H * 0.67, 24, Ice, true, 0, alpha, true);
         }
-        zone(1705, W - 258, H - 65, 232, 60);
+        zone(nl::ui::ConfirmLetter, W - 258, H - 65, 232, 60);
         word(TEXT("翻阅创刊号     Enter"), W - 48, H - 32, 16, Pale, true, 1.0);
         return;
     }
@@ -153,10 +153,10 @@ if (page == ENLPage::Story) {
             return;
         if (!M->PhotoProblem.IsEmpty())
             word(M->PhotoProblem, C, t - 32, 17, Sun, true, 0.5, 1.0, true, 950.0);
-        button(1714, l + 454, t + 675, 248, 51, TEXT("存入校园相册"), TEXT("P"));
-        button(1708, l, t + 675, 205, 51, TEXT("重读来信"), TEXT("I"));
-        button(1706, l + 221, t + 675, 214, 51, TEXT("重看片尾"), TEXT("R"));
-        button(1701, l + 958, t + 675, 290, 51, TEXT("继续校园生活"), TEXT("Enter"), true);
+        button(nl::ui::SaveIssue, l + 454, t + 675, 248, 51, TEXT("存入校园相册"), TEXT("P"));
+        button(nl::ui::RereadLetters, l, t + 675, 205, 51, TEXT("重读来信"), TEXT("I"));
+        button(nl::ui::ReplayEnding, l + 221, t + 675, 214, 51, TEXT("重看片尾"), TEXT("R"));
+        button(nl::ui::CloseLetters, l + 958, t + 675, 290, 51, TEXT("继续校园生活"), TEXT("Enter"), true);
         toast();
         return;
     }
@@ -219,7 +219,7 @@ if (page == ENLPage::Story) {
     word(choosing ? TEXT("下一笔") : TEXT("室友来信"), a, t + 53, 20, Ice, true);
     word(FString::Printf(TEXT("%02d    /    %02d"), selected + 1, nl::story::steps), a + 126, t + 54, 16, Pale,
          true);
-    button(1701, l + 1056, t + 33, 148, 42, TEXT("收起"), TEXT("Esc"));
+    button(nl::ui::CloseLetters, l + 1056, t + 33, 148, 42, TEXT("收起"), TEXT("Esc"));
     word(txt(note.title), a, t + 142, 39, Ivory, true, 0, 1.0, false, 594.0);
     word(txt(letter.speaker()) + TEXT("     /     四人小群"), a, t + 210, 18, Sun, true);
     inkLines(txt(letter.text()), a, t + 260, 26, 36.0, 22.0, Ivory);
@@ -239,7 +239,7 @@ if (page == ENLPage::Story) {
                  a, t + 396, 19, Ice, true);
         for (int i = 0; i < count; ++i) {
             const double y = t + 443.0 + i * 69.0;
-            const bool hot = zone(1710 + i, a, y, 616.0, 56.0) || i == M->StoryCursor;
+            const bool hot = zone(nl::ui::FirstStoryChoice + i, a, y, 616.0, 56.0) || i == M->StoryCursor;
             rect(a, y, 616.0, 56.0, hot ? Sun : 0x153d4b);
             word(FString::FromInt(i + 1), a + 26, y + 27, 17, hot ? Ink : Ice, true, 0.5);
             word(M->StoryChoice(i), a + 63, y + 27, 21, hot ? Ink : Ivory, true, 0, 1.0, false, 497.0);
@@ -251,13 +251,13 @@ if (page == ENLPage::Story) {
         word(latest ? TEXT("接下来") : TEXT("当时的约定"), a, t + 398, 18, Ice, true);
         inkLines(txt(note.guide), a, t + 450, 28, 34.0, 20.0, Ivory);
         if (issue.beat == Beat::Report && latest)
-            button(1707, a, t + 535, 337, 45, issue.rain() ? TEXT("改去主田径场测风") : TEXT("改去图书馆记雨"),
-                   TEXT("T"));
+            button(nl::ui::ChangeFieldSite, a, t + 535, 337, 45,
+                   issue.rain() ? TEXT("改去主田径场测风") : TEXT("改去图书馆记雨"), TEXT("T"));
         if (current > 0) {
-            button(1703, a, t + 608, 150, 53, TEXT("上一封"), TEXT("←"));
-            button(1704, a + 160, t + 608, 150, 53, TEXT("下一封"), TEXT("→"));
+            button(nl::ui::PreviousLetter, a, t + 608, 150, 53, TEXT("上一封"), TEXT("←"));
+            button(nl::ui::NextLetter, a + 160, t + 608, 150, 53, TEXT("下一封"), TEXT("→"));
         }
-        button(1702, a + 340, t + 608, 276, 53,
+        button(nl::ui::ReadIssue, a + 340, t + 608, 276, 53,
                issue.done()      ? TEXT("翻阅创刊号")
                : issue.editing() ? TEXT("回到排字台")
                                  : TEXT("跟随主线"),

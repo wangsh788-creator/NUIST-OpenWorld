@@ -168,13 +168,15 @@ void ANingliuMode::BikeAction(int Id) {
         Note(TEXT("下车后可使用电动车。"), 1.7);
         return;
     }
-    if (Sports.active() && !bSandbox && (Id == 43 || Id == 45 || Id == 46 || Id == 47)) {
+    if (Sports.active() && !bSandbox &&
+        (Id == nl::ui::RideBike || Id == nl::ui::ScanBike || Id == nl::ui::UnlockBike ||
+         Id == nl::ui::AnotherBike)) {
         Note(TEXT("先回到场地按 H 结束运动，再使用电动车。"), 2.4);
         return;
     }
     if (!Sim)
         return;
-    if (Id == 48 && !bSandbox) {
+    if (Id == nl::ui::ToggleRecovery && !bSandbox) {
         if (CanPauseRecovery()) {
             TrackRecovery(bReturnLater);
             Open(ENLPage::Play);
@@ -185,12 +187,13 @@ void ANingliuMode::BikeAction(int Id) {
             Note(TEXT("先按 F 放下车，再切换取车路线。"));
         return;
     }
-    if (School.active() && (Id == 43 || Id == 45 || Id == 46 || Id == 47 || Id == 48)) {
+    if (School.active() && (Id == nl::ui::RideBike || Id == nl::ui::ScanBike || Id == nl::ui::UnlockBike ||
+                            Id == nl::ui::AnotherBike || Id == nl::ui::ToggleRecovery)) {
         if (bSandbox) {
-            if (Id == 48)
+            if (Id == nl::ui::ToggleRecovery)
                 LeaveSchool();
             else {
-                NewCar(Id == 47 || BikeSelect ? 3 : 2);
+                NewCar(Id == nl::ui::AnotherBike || BikeSelect ? 3 : 2);
                 return;
             }
         } else {
@@ -203,18 +206,18 @@ void ANingliuMode::BikeAction(int Id) {
         return BikeSelect == 0 ? nl::BikeFleet::own : SharedChoice();
     };
     switch (Id) {
-        case 40:
+        case nl::ui::Bikes:
             Open(ENLPage::Bikes);
             ScanEnd = 0;
             ToastTime = 0;
             return;
-        case 41:
-        case 42:
-            BikeSelect = Id - 41;
+        case nl::ui::OwnBike:
+        case nl::ui::SharedBike:
+            BikeSelect = Id - nl::ui::OwnBike;
             return;
-        case 43:
-        case 47:
-            if (Id == 47)
+        case nl::ui::RideBike:
+        case nl::ui::AnotherBike:
+            if (Id == nl::ui::AnotherBike)
                 BikeSelect = 1;
             if (bSandbox && (!Bikes.onQuest() || BikeSelect != 0)) {
                 NewCar(2 + BikeSelect);
@@ -226,7 +229,7 @@ void ANingliuMode::BikeAction(int Id) {
                 MarkBike(selected());
                 return;
             }
-            if (Id == 47) {
+            if (Id == nl::ui::AnotherBike) {
                 int alternative = Bikes.nearest(*Sim, ScanId);
                 if (alternative < 0) {
                     Note(TEXT("附近暂时没有别的共享车。"));
@@ -240,10 +243,10 @@ void ANingliuMode::BikeAction(int Id) {
             } else
                 BikeResult(Bikes.choose(*Sim, BikeSelect, bSandbox, ViewYaw, selected()));
             return;
-        case 44:
+        case nl::ui::LocateBike:
             MarkBike(selected());
             return;
-        case 45:
+        case nl::ui::ScanBike:
             if (ScanEnd > 0 || !Bikes.valid(ScanId) || Sim->driving >= 0 || bRide)
                 return;
             if (Bikes.rented(ScanId)) {
@@ -252,12 +255,12 @@ void ANingliuMode::BikeAction(int Id) {
             }
             ScanEnd = Seconds + 0.73;
             return;
-        case 46:
+        case nl::ui::UnlockBike:
             if (ScanEnd > 0 || bRide)
                 return;
             BikeResult(Bikes.scan(*Sim, ScanId, true));
             return;
-        case 48:
+        case nl::ui::ToggleRecovery:
             if (bSandbox) {
                 if (Bikes.onQuest()) {
                     ResetChallenge();
@@ -275,18 +278,18 @@ void ANingliuMode::BikeAction(int Id) {
                 }
             }
             return;
-        case 49:
+        case nl::ui::BackToBikes:
             Open(ENLPage::Bikes);
             BikeSelect = 1;
             ScanEnd = 0;
             return;
-        case 50:
+        case nl::ui::Dismount:
             if (Sim->driving >= 0) {
                 Open(ENLPage::Play);
                 Interact();
             }
             return;
-        case 51:
+        case nl::ui::RecoveryMap:
             if (bReturnLater)
                 TrackRecovery(true);
             Open(ENLPage::Map);

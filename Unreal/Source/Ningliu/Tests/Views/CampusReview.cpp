@@ -33,10 +33,10 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
         Shot[6] < '1' + nl::frames::pages) {
         const int sheet = int(Shot[6] - '1');
         EnableFreedom();
-        FreeAction(400);
+        FreeAction(nl::ui::Roam);
         if (Shot == TEXT("frame11roam"))
             return;
-        FreeAction(460);
+        FreeAction(nl::ui::Viewfinder);
         FreeAction(nl::frames::tab + sheet);
         if (!bFramePicker || FramePage != sheet)
             UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD camera page %d"), sheet);
@@ -157,7 +157,7 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
         }
         if (Shot == TEXT("journalroam"))
             bSandbox = true;
-        JournalAction(600);
+        JournalAction(nl::ui::Journal);
         if (Shot == TEXT("journalall"))
             JournalAction(625);
         else if (Shot == TEXT("journalcover") || Shot == TEXT("journalphoto"))
@@ -165,9 +165,9 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
         else if (Shot != TEXT("journalempty"))
             JournalAction(622);
         if (Shot == TEXT("journalphoto"))
-            JournalAction(603);
+            JournalAction(nl::ui::JournalPhoto);
         if (Shot == TEXT("journalmap"))
-            JournalAction(602);
+            JournalAction(nl::ui::TrackJournal);
         return;
     }
     if (Shot.StartsWith(TEXT("impact"))) {
@@ -282,7 +282,7 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
             SendTo({-1525.18, 258.84}, -0.42, 0.068);
             QuestStep = 3;
             PassedGate = 1;
-            Act(10);
+            Act(nl::ui::Camera);
             if (Shot.Contains(TEXT("fail")))
                 PhotoProblem = TEXT("未能保存图片，请检查剩余空间后重试。");
         } else if (Shot.Contains(TEXT("pause")) || Shot.Contains(TEXT("later"))) {
@@ -294,8 +294,8 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
             if (Shot.Contains(TEXT("later")))
                 TrackRecovery(false);
             UpdateMission();
-            BikeAction(40);
-            BikeAction(41);
+            BikeAction(nl::ui::Bikes);
+            BikeAction(nl::ui::OwnBike);
         } else if (Shot.Contains(TEXT("pair"))) {
             const auto first = Sim->cars[12].pose;
             SendTo(first.p + nl::front(first.ang) * 1.42, nl::turn(first.ang + nl::halfTurn), first.h);
@@ -352,7 +352,7 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
         Sim->skytime = which.Contains(TEXT("night")) ? 1230.0 : which.Contains(TEXT("dusk")) ? 1074.0 : 878.0;
         if (which.StartsWith(TEXT("guide"))) {
             Teleport(2);
-            SchoolAction(510);
+            SchoolAction(nl::ui::Directory);
             return;
         }
         if (which.Contains(TEXT("door"))) {
@@ -363,7 +363,7 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
             ToastTime = 0;
             return;
         }
-        SchoolAction(500 + id);
+        SchoolAction(nl::ui::FirstBuilding + id);
         const auto& b = School.building();
         ToastTime = 0;
         auto put = [&](nl::V local, double yaw, double pitch, bool fp) {
@@ -398,11 +398,11 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
             return;
         }
         if (which.Contains(TEXT("menu"))) {
-            SchoolAction(510);
+            SchoolAction(nl::ui::Directory);
             return;
         }
         if (which.Contains(TEXT("high")))
-            SchoolAction(520 + b.levels - 1);
+            SchoolAction(nl::ui::FirstFloor + b.levels - 1);
         if (which.Contains(TEXT("room")) || which.Contains(TEXT("seat")) || which.Contains(TEXT("slide")) ||
             which.Contains(TEXT("board"))) {
             SchoolAction(530);
@@ -464,13 +464,13 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
         Shot == TEXT("nightfly") || Shot == TEXT("beyond")) {
         EnableFreedom();
         if (Shot == TEXT("freegate")) {
-            FreeAction(450);
+            FreeAction(nl::ui::UniversityStation);
             ViewPitch = -0.073;
             return;
         }
         if (Shot == TEXT("roam")) {
             Teleport(2);
-            FreeAction(400);
+            FreeAction(nl::ui::Roam);
             return;
         }
         if (Shot == TEXT("beyond")) {
@@ -496,7 +496,7 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
         bHasSave = true;
         bGameStarted = false;
         Open(ENLPage::Profile);
-        Act(8);
+        Act(nl::ui::BeginJourney);
         return;
     }
     if (Shot == TEXT("student") || Shot == TEXT("profile")) {
@@ -552,7 +552,7 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
             Sim->metro.lastOrigin = 2;
             Sim->metro.lastExit = 0;
         }
-        Act(57);
+        Act(nl::ui::TransitCard);
         return;
     }
     if (Shot.StartsWith(TEXT("turn"))) {
@@ -640,7 +640,7 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
             if (bike != nl::BikeFleet::own)
                 Bikes.scanned = bike;
             Inspect(false);
-            Act(60);
+            Act(nl::ui::ParkByGate);
             if (Shot != TEXT("findparking"))
                 v.pose.p = g.bay + side * 0.706;
             ViewYaw = Shot == TEXT("findparking") ? (g.bay - v.pose.p).yaw() : dir.yaw() + 0.606;
@@ -729,20 +729,20 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
                     Inspect(false);
             } else {
                 EnableFreedom();
-                BikeAction(40);
+                BikeAction(nl::ui::Bikes);
                 const bool shared = Shot == TEXT("permit") || Shot == TEXT("handoff");
                 BikeAction(shared ? 42 : 41);
                 if (Shot != TEXT("challengemenu")) {
                     GateChallenge();
                     if (shared && ScanId >= 0) {
                         BikeResult(Bikes.scan(*Sim, ScanId, false));
-                        BikeAction(46);
+                        BikeAction(nl::ui::UnlockBike);
                     }
                     if (Shot == TEXT("permit") || Shot == TEXT("checkpoint"))
                         Inspect(false);
                     if (Shot == TEXT("pushpass")) {
                         Inspect(false);
-                        Act(54);
+                        Act(nl::ui::ConfirmInspection);
                         ViewYaw += 1.34;
                         ViewPitch = -0.17;
                     }
@@ -831,9 +831,9 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
             bFirst = true;
             ViewPitch = -0.22;
         } else if (menu) {
-            BikeAction(40);
+            BikeAction(nl::ui::Bikes);
             if (Shot == TEXT("shared"))
-                BikeAction(42);
+                BikeAction(nl::ui::SharedBike);
         } else {
             BikeResult(Bikes.interact(*Sim, id));
             if (Shot == TEXT("lost")) {
@@ -842,16 +842,16 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
             } else if (Shot != TEXT("scan")) {
                 BikeResult(Bikes.scan(*Sim, id, false));
                 if (Shot == TEXT("rental"))
-                    BikeAction(46);
+                    BikeAction(nl::ui::UnlockBike);
             }
         }
     } else if (Shot == TEXT("tow") || Shot == TEXT("push") || Shot == TEXT("pushside") ||
                Shot == TEXT("towmap")) {
         EnableFreedom();
         SendTo({-1360.0, 386.4}, 2.88, 0.08);
-        BikeAction(48);
+        BikeAction(nl::ui::ToggleRecovery);
         if (Shot == TEXT("towmap"))
-            BikeAction(51);
+            BikeAction(nl::ui::RecoveryMap);
         if (Shot.StartsWith(TEXT("push"))) {
             auto p = Sim->cars[nl::BikeFleet::own].pose;
             SendTo(p.p - nl::front(p.ang) * 1.6, p.ang, p.h);
@@ -937,7 +937,7 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
             MapSize = 2460.0;
         }
         if (Shot == TEXT("help") && !bStageOverlay)
-            Act(2);
+            Act(nl::ui::Handbook);
         if (Shot == TEXT("pause"))
             Open(ENLPage::Pause);
         if (Shot == TEXT("phone"))
@@ -948,13 +948,13 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
         }
         if (Shot == TEXT("memories")) {
             Open(ENLPage::Phone);
-            Act(19);
+            Act(nl::ui::Album);
             if (AlbumFiles.IsEmpty() || !PersonalPhoto) {
                 UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD gallery import"));
             } else {
-                Act(26);
+                Act(nl::ui::PreviousPhoto);
                 const bool last = AlbumIndex == AlbumTotal() - 1 && !PersonalPhoto && AerialPhoto;
-                Act(27);
+                Act(nl::ui::NextPhoto);
                 if (!last || AlbumIndex != 0 || !PersonalPhoto) {
                     UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD gallery wrap"));
                 } else {
@@ -1012,7 +1012,7 @@ void ANingliuMode::AutomatedTest() {
                 return;
             }
             Open(ENLPage::Phone);
-            Act(19);
+            Act(nl::ui::Album);
             if (!PersonalPhoto || AlbumFiles.IsEmpty() || !AlbumFiles[0].EndsWith(TEXT("-friends.png"))) {
                 UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD companions album reopen"));
                 return;
@@ -1048,7 +1048,7 @@ void ANingliuMode::AutomatedTest() {
                 UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD missing first edition"));
                 return;
             }
-            StoryAction(1700);
+            StoryAction(nl::ui::Letters);
             TestFrame = 14;
             return;
         }
@@ -1057,7 +1057,7 @@ void ANingliuMode::AutomatedTest() {
                 return;
             if (!PrintPhoto)
                 UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD photo not decoded on press"));
-            StoryAction(1714);
+            StoryAction(nl::ui::SaveIssue);
             return;
         }
         if (ViewingIssue()) {
@@ -1099,7 +1099,7 @@ void ANingliuMode::AutomatedTest() {
         const bool showGuide = Scenario.StartsWith(TEXT("manual")) || Scenario == TEXT("help") ||
                                Scenario == TEXT("pose06help") || Scenario == TEXT("pose06helpmore");
         if (showGuide && Page != ENLPage::Help) {
-            Act(2);
+            Act(nl::ui::Handbook);
             if (Scenario == TEXT("manualaway"))
                 Act(94);
             if (Scenario == TEXT("pose06helpmore"))

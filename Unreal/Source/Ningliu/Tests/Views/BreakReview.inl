@@ -90,9 +90,9 @@ void ANingliuMode::BreakShot(const FString& which) {
         if (which.Contains(TEXT("summary")))
             RepairIndex = 0;
         if (which.Contains(TEXT("pin")))
-            Act(1465);
+            Act(nl::ui::LocateRepair);
         if (which.Contains(TEXT("tow")))
-            Act(1466);
+            Act(nl::ui::ShowObstruction);
         return;
     }
     if (which.Contains(TEXT("pause"))) {

@@ -243,17 +243,17 @@ void ANingliuMode::FilmTest() {
     bCourtHeld = bCourtTap = false;
     if (Scenario == TEXT("turnauto")) {
         if (local == 15)
-            Act(57); // C opens the actual transit card.
+            Act(nl::ui::TransitCard); // C opens the actual transit card.
         if (local == 77)
-            Act(59); // Tap. J waits for green.
+            Act(nl::ui::TapFare); // Tap. J waits for green.
     }
     if (Scenario == TEXT("challengemenu")) {
         if (local == 48)
-            Act(56); // Deliver the selected private bike.
+            Act(nl::ui::GateChallenge); // Deliver the selected private bike.
         if (local == 76)
             Inspect(false); // E, then choose X at the guard.
         if (local == 168)
-            Act(55);
+            Act(nl::ui::RushGate);
         if (local >= 239) {
             cmd.throttle = 0.31;
             ViewIdle = 3.0;
@@ -269,13 +269,13 @@ void ANingliuMode::FilmTest() {
     }
     if (Scenario == TEXT("scan")) {
         if (local == 19)
-            BikeAction(45);
+            BikeAction(nl::ui::ScanBike);
         if (local == 83)
-            BikeAction(47);
+            BikeAction(nl::ui::AnotherBike);
         if (local == 101)
-            BikeAction(45);
+            BikeAction(nl::ui::ScanBike);
         if (local == 160) {
-            BikeAction(46);
+            BikeAction(nl::ui::UnlockBike);
             ToastTime = 0.0;
         }
         if (local > 160) {

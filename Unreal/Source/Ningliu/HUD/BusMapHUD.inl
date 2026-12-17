@@ -1,5 +1,5 @@
 // Inside localMap, after the player arrow, before the north marker and credit.
-// Full-map controls register after the generic zone(31) so clicks go to the
+// Full-map controls register after the generic zone(nl::ui::MarkAtCursor) so clicks go to the
 // visible station or drawer. The minimap never registers a hotspot.
 if (hasLine) {
     using LoopBox = nl::busui::Box;

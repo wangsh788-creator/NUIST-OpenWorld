@@ -8,7 +8,7 @@
         Start(true);
         EnableFreedom();
         SendTo({floor07.x, floor07.z}, 0.0, floor07.h);
-        ContactAction(800);
+        ContactAction(nl::ui::Contacts);
         ContactAction(802);
         ContactAction(813);
         ContactAction(814);
@@ -85,7 +85,7 @@
     // Prove progression gates and the F5 boundary on the serialized journey.
     Start(true);
     SendTo({-2514.7084, 644.74}, 3.015, 0.055);
-    Act(10);
+    Act(nl::ui::Camera);
     SelectCompany(4);
     expectResult(!PortraitFriends.choice && !PortraitHint.IsEmpty() && !bPausedStory,
                  TEXT("roster unlock is not a story photo"));
@@ -108,7 +108,7 @@
                  TEXT("three earned invitations round trip"));
     const auto position07 = Sim->player;
     for (int pick = 1; pick <= 4; ++pick) {
-        Act(10);
+        Act(nl::ui::Camera);
         SelectCompany(pick);
         expectResult(Portrait() && PortraitFriends.choice == pick,
                      TEXT("eligible companion appears in normal journey"));

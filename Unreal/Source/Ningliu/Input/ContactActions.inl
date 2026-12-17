@@ -129,7 +129,7 @@ void ANingliuMode::ContactMeet() {
     const auto pos = ContactHere();
     const int who = Contacts.nearby(pos);
     if (who < 0) {
-        ContactAction(800);
+        ContactAction(nl::ui::Contacts);
         return;
     }
     const auto context = ContactContext();

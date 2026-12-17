@@ -24,7 +24,8 @@ if (page == ENLPage::Journal) {
          Pale, false, 1.0);
     for (int i = 0; i < 16; ++i) {
         const double a = left + 36 + (i % 2) * 277.0, b = top + 183 + (i / 2) * 57.0;
-        const bool selected = i == index, seen = notes.entry(i).unlocked(), hot = zone(610 + i, a, b, 266, 49);
+        const bool selected = i == index, seen = notes.entry(i).unlocked(),
+                   hot = zone(nl::ui::FirstStamp + i, a, b, 266, 49);
         const uint32 ink = selected ? BlueBlack : seen ? Ivory : Pale;
         rect(a, b, 266, 49, selected ? Sun : hot ? 0x30596a : seen ? 0x164454 : 0x123545);
         word(FString::Printf(TEXT("%02d"), i + 1), a + 17, b + 24, 16,
@@ -44,7 +45,7 @@ if (page == ENLPage::Journal) {
             rect(a + 234, b + 22, 5, 5, Pale, 0.4);
     }
     word(TEXT("方向键 / 滚轮   翻页"), left + 37, top + 684, 17, Pale);
-    button(601, left + 395, top + 659, 183, 48, TEXT("合上手记"), TEXT("Esc"));
+    button(nl::ui::CloseJournal, left + 395, top + 659, 183, 48, TEXT("合上手记"), TEXT("Esc"));
     const double px = mid + 34.0, py = top + 87.0, pw = 597.0, ph = 310.0;
     word(FString::Printf(TEXT("宁六路 219 号     /     第 %02d 页"), index + 1), px, top + 48, 18, smoke, true);
     word(FString::Printf(TEXT("校园实拍    %02d"), M->JournalImage() + 1), right - 34, top + 48, 17, smoke,
@@ -100,8 +101,8 @@ if (page == ENLPage::Journal) {
     const FString action = index == 15   ? (M->Bikes.onQuest() ? TEXT("查看取车路线") : TEXT("查看我的车"))
                            : index == 14 ? (M->Sim->driving >= 0 ? TEXT("回到车上") : TEXT("找共享车"))
                                          : TEXT("在地图上标记");
-    button(603, px, top + 652, 236, 55, TEXT("翻看实拍"), TEXT("G"));
-    button(602, px + 250, top + 652, pw - 250, 55, action, TEXT("Enter"), true);
+    button(nl::ui::JournalPhoto, px, top + 652, 236, 55, TEXT("翻看实拍"), TEXT("G"));
+    button(nl::ui::TrackJournal, px + 250, top + 652, pw - 250, 55, action, TEXT("Enter"), true);
     if (M->ToastTime > 0.0 && !M->Toast.IsEmpty()) {
         rect(C - 475, top - 49, 950, 40, Deep, 0.99);
         word(M->Toast, C, top - 29, 18, Ivory, true, 0.5, 1.0, false, 925.0);

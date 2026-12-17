@@ -11,7 +11,7 @@ if (bTest && Shot.StartsWith(TEXT("changwang"))) {
     bViewSet = false;
     ViewPitch = -0.022;
     if (Shot.Contains(TEXT("map"))) {
-        SchoolAction(510);
+        SchoolAction(nl::ui::Directory);
     } else if (Shot.Contains(TEXT("hall"))) {
         ViewPitch = 0.014;
         if (Shot.Contains(TEXT("tower")) || Shot.Contains(TEXT("door"))) {

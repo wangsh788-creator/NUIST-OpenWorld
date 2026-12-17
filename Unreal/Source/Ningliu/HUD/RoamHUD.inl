@@ -9,8 +9,8 @@ if (page == ENLPage::Roam && roam) {
     word(TEXT("Q   /   收起面板"), x + 208, y + 46, 16, Ice, true);
     word(M->Clock() + TEXT("     ·     ") + M->AreaName(), x + 808, y + 47, 19, Pale, true, 1.0, 1.0, false,
          425.0);
-    button(12, x + 852, y + 17, 182, 53, TEXT("返回旅程"), TEXT("F5"));
-    button(4, x + 1046, y + 17, 183, 53, TEXT("继续游玩"), TEXT("Q"), true);
+    button(nl::ui::ToggleSandbox, x + 852, y + 17, 182, 53, TEXT("返回旅程"), TEXT("F5"));
+    button(nl::ui::ResumePlay, x + 1046, y + 17, 183, 53, TEXT("继续游玩"), TEXT("Q"), true);
     line(x + 18, y + 93, x + 1228, y + 93, Pale, 1.0, 0.33);
     auto row = [&](double left, double top, const TCHAR* n, const TCHAR* label) {
         word(n, left, top, 16, Ice, true);
@@ -33,7 +33,7 @@ if (page == ENLPage::Roam && roam) {
         tile(nl::frames::tab + 1, L + 340, y + 110, 183, 48, TEXT("东苑与文达桥"), sheet == 1);
         tile(nl::frames::tab + 2, L + 533, y + 110, 180, 48, TEXT("中苑与西苑"), sheet == 2);
         word(TEXT("Tab  /  方向键换页"), L + 750, y + 135, 17, Pale, true);
-        button(460, R + 362, y + 112, 198, 46, TEXT("漫游面板"), TEXT("P"));
+        button(nl::ui::Viewfinder, R + 362, y + 112, 198, 46, TEXT("漫游面板"), TEXT("P"));
         auto* thumbs = M->Scene.Texture(TEXT("viewfinder"));
         for (int j = 0; j < nl::frames::perPage; ++j) {
             const int index = nl::frames::slot(sheet, j);
@@ -68,39 +68,41 @@ if (page == ENLPage::Roam && roam) {
     }
     line(x + 628, y + 117, x + 628, y + 690, Ice, 1.0, 0.22);
     row(L, y + 134, TEXT("01"), TEXT("出行方式"));
-    button(401, L, y + 166, 269, 52, sky.flying ? TEXT("落回地面") : TEXT("自由飞行"), TEXT("Z"), true);
-    button(5, L + 281, y + 166, 285, 52, TEXT("地图传送"), TEXT("M"));
-    tile(403, L, y + 230, 134, 47, TEXT("步行"), !sky.flying && driving < 0 && !M->bRide);
-    tile(410, L + 144, y + 230, 134, 47, TEXT("1   轿车"),
+    button(nl::ui::ToggleFlight, L, y + 166, 269, 52, sky.flying ? TEXT("落回地面") : TEXT("自由飞行"),
+           TEXT("Z"), true);
+    button(nl::ui::OpenMap, L + 281, y + 166, 285, 52, TEXT("地图传送"), TEXT("M"));
+    tile(nl::ui::ReturnOnFoot, L, y + 230, 134, 47, TEXT("步行"), !sky.flying && driving < 0 && !M->bRide);
+    tile(nl::ui::RoamCar, L + 144, y + 230, 134, 47, TEXT("1   轿车"),
          driving >= 0 && M->Sim->cars[driving].type == nl::Type::Sedan);
-    tile(411, L + 288, y + 230, 134, 47, TEXT("2   小公交"),
+    tile(nl::ui::RoamBus, L + 288, y + 230, 134, 47, TEXT("2   小公交"),
          driving >= 0 && M->Sim->cars[driving].type == nl::Type::Shuttle);
-    tile(414, L + 432, y + 230, 134, 47, TEXT("4   乘地铁"), M->bRide);
-    tile(412, L, y + 288, 184, 47, TEXT("3   自有电动车"), driving == nl::BikeFleet::own);
-    tile(413, L + 194, y + 288, 184, 47, TEXT("5   共享电动车"), M->Bikes.hasPermit(driving));
-    tile(40, L + 388, y + 288, 178, 47, TEXT("K   校门挑战"));
-    tile(402, L, y + 346, 231, 43, M->bCarry ? TEXT("传送时携带载具   开") : TEXT("传送时携带载具   关"),
-         M->bCarry);
+    tile(nl::ui::RideMetro, L + 432, y + 230, 134, 47, TEXT("4   乘地铁"), M->bRide);
+    tile(nl::ui::RoamOwnBike, L, y + 288, 184, 47, TEXT("3   自有电动车"), driving == nl::BikeFleet::own);
+    tile(nl::ui::RoamSharedBike, L + 194, y + 288, 184, 47, TEXT("5   共享电动车"),
+         M->Bikes.hasPermit(driving));
+    tile(nl::ui::Bikes, L + 388, y + 288, 178, 47, TEXT("K   校门挑战"));
+    tile(nl::ui::CarryVehicle, L, y + 346, 231, 43,
+         M->bCarry ? TEXT("传送时携带载具   开") : TEXT("传送时携带载具   关"), M->bCarry);
     const TCHAR* speeds[] = {TEXT("慢飞"), TEXT("巡航"), TEXT("疾速")};
     for (int j = 0; j < 3; ++j)
-        tile(440 + j, L + 243 + 111 * j, y + 346, 101, 43, speeds[j],
+        tile(nl::ui::FirstFlightSpeed + j, L + 243 + 111 * j, y + 346, 101, 43, speeds[j],
              (sky.speed < 8.0    ? 0
               : sky.speed < 26.0 ? 1
                                  : 2) == j);
     word(TEXT("飞行时用空格和 Ctrl 升降。滚轮调速，按住 Shift 加速。"), L, y + 418, 16, Pale, false, 0, 1.0,
          false, 564.0);
     row(L, y + 472, TEXT("02"), TEXT("教学楼和图书馆"));
-    tile(510, L + 384, y + 451, 182, 41, TEXT("Y   室内导览"));
+    tile(nl::ui::Directory, L + 384, y + 451, 182, 41, TEXT("Y   室内导览"));
     for (int j = 0; j < nl::directory::count; ++j)
-        button(500 + j, L + (j % 3) * 192, y + 501 + (j / 3) * 39, 182, 34,
+        button(nl::ui::FirstBuilding + j, L + (j % 3) * 192, y + 501 + (j / 3) * 39, 182, 34,
                M->SchoolName(nl::directory::site(j)));
-    button(452, L, y + 624, 278, 45, TEXT("体育馆   ·   徒手陪练"), TEXT("U"));
-    button(453, L + 288, y + 624, 278, 45, TEXT("体育馆   ·   投篮练习"), TEXT("H"));
+    button(nl::ui::Sparring, L, y + 624, 278, 45, TEXT("体育馆   ·   徒手陪练"), TEXT("U"));
+    button(nl::ui::Basketball, L + 288, y + 624, 278, 45, TEXT("体育馆   ·   投篮练习"), TEXT("H"));
     word(TEXT("步行时左键攻击，右键防守，右键加空格闪避。"), L, y + 694, 16, Ice);
     row(R, y + 134, TEXT("03"), TEXT("时间与天气"));
     const TCHAR* times[] = {TEXT("拂晓"), TEXT("清晨"), TEXT("正午"), TEXT("午后"), TEXT("傍晚"), TEXT("夜晚")};
     for (int j = 0; j < 6; ++j)
-        tile(420 + j, R + 95 * j, y + 166, 85, 48, times[j]);
+        tile(nl::ui::FirstTime + j, R + 95 * j, y + 166, 85, 48, times[j]);
     const double hr = M->CurrentTime() / 1440.0;
     rect(R, y + 242, 560, 3, Pale, 0.27);
     rect(R, y + 242, 560 * hr, 3, Sun);
@@ -108,30 +110,30 @@ if (page == ENLPage::Roam && roam) {
         rect(R + 560.0 * j / 24.0, y + (j % 6 ? 240.0 : 236.0), 1.0, j % 6 ? 7.0 : 15.0, Ice, 0.62);
     diamond(R + 560 * hr, y + 243, 7.0, Sun);
     const double rate = M->Sim->clockRate;
-    tile(434, R, y + 271, 117, 46, TEXT("−15 分钟"));
-    tile(435, R + 127, y + 271, 117, 46, TEXT("+15 分钟"));
-    tile(436, R + 254, y + 271, 168, 46,
+    tile(nl::ui::QuarterEarlier, R, y + 271, 117, 46, TEXT("−15 分钟"));
+    tile(nl::ui::QuarterLater, R + 127, y + 271, 117, 46, TEXT("+15 分钟"));
+    tile(nl::ui::NextClockRate, R + 254, y + 271, 168, 46,
          rate < 0.001  ? TEXT("时间已停")
          : rate < 0.5  ? TEXT("正常流速")
          : rate <= 2.0 ? TEXT("20 倍速")
                        : TEXT("120 倍速"),
          rate != 0.1);
-    tile(25, R + 432, y + 271, 128, 46, rate > 0.0 ? TEXT("0   定格") : TEXT("0   恢复"));
+    tile(nl::ui::PauseClock, R + 432, y + 271, 128, 46, rate > 0.0 ? TEXT("0   定格") : TEXT("0   恢复"));
     for (int j = 0; j < 4; ++j)
-        tile(430 + j, R + 142 * j, y + 330, 134, 50, WeatherLabel(j), M->WeatherMode == j);
+        tile(nl::ui::FirstWeather + j, R + 142 * j, y + 330, 134, 50, WeatherLabel(j), M->WeatherMode == j);
     word(TEXT("T 快进两小时，Shift + T 倒退两小时。B 切换天气。"), R, y + 416, 16, Pale);
     row(R, y + 472, TEXT("04"), TEXT("校园与地铁"));
-    button(460, R + 363, y + 451, 197, 41, TEXT("校园取景"), TEXT("P"), true);
-    button(202, R, y + 504, 178, 50, TEXT("气象楼广场"));
-    button(203, R + 191, y + 504, 178, 50, TEXT("图书馆"));
-    button(212, R + 382, y + 504, 178, 50, TEXT("行政楼车库"));
-    button(214, R, y + 564, 178, 50, TEXT("东苑体育馆"));
-    button(215, R + 191, y + 564, 178, 50, TEXT("中国气象谷"));
-    button(210, R + 382, y + 564, 178, 50, TEXT("中苑老校门"));
-    button(216, R, y + 624, 122, 45, TEXT("文畅楼梯"));
-    button(217, R + 132, y + 624, 122, 45, TEXT("文畅车道"));
-    button(450, R + 264, y + 624, 168, 45, TEXT("信息工程大学站"));
-    button(451, R + 442, y + 624, 118, 45, TEXT("卸甲甸站"));
+    button(nl::ui::Viewfinder, R + 363, y + 451, 197, 41, TEXT("校园取景"), TEXT("P"), true);
+    button(nl::ui::WeatherPlaza, R, y + 504, 178, 50, TEXT("气象楼广场"));
+    button(nl::ui::Library, R + 191, y + 504, 178, 50, TEXT("图书馆"));
+    button(nl::ui::Garage, R + 382, y + 504, 178, 50, TEXT("行政楼车库"));
+    button(nl::ui::Gym, R, y + 564, 178, 50, TEXT("东苑体育馆"));
+    button(nl::ui::WeatherValley, R + 191, y + 564, 178, 50, TEXT("中国气象谷"));
+    button(nl::ui::OldGate, R + 382, y + 564, 178, 50, TEXT("中苑老校门"));
+    button(nl::ui::WenchangStairs, R, y + 624, 122, 45, TEXT("文畅楼梯"));
+    button(nl::ui::WenchangDrive, R + 132, y + 624, 122, 45, TEXT("文畅车道"));
+    button(nl::ui::UniversityStation, R + 264, y + 624, 168, 45, TEXT("信息工程大学站"));
+    button(nl::ui::XiejiadianStation, R + 442, y + 624, 118, 45, TEXT("卸甲甸站"));
     word(TEXT("校门可双向骑行，闸机自动开启。漫游不写入主线存档。"), R, y + 694, 16, Ice, false, 0, 1.0, false,
          559.0);
     toast();

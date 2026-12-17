@@ -41,7 +41,7 @@ if (Shot.StartsWith(TEXT("room219")) || Shot.StartsWith(TEXT("noodle")) || Shot.
             ViewPitch = -0.114;
         }
         if (Shot.Contains(TEXT("plan")))
-            SchoolAction(510);
+            SchoolAction(nl::ui::Directory);
         bFirst = Shot.Contains(TEXT("first"));
     }
     Sim->skytime = Shot.Contains(TEXT("night")) ? 1252.0 : Shot.Contains(TEXT("glow")) ? 1069.0 : 801.0;

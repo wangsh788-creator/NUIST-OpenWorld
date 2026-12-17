@@ -40,7 +40,7 @@ if (bTest && Shot.StartsWith(TEXT("oufang"))) {
         placeOu({nl::oufang::axis, 39.21}, 0.0, 0.018);
     }
     if (Shot.Contains(TEXT("map")))
-        SchoolAction(510);
+        SchoolAction(nl::ui::Directory);
     ToastTime = 0.0;
     return;
 }

@@ -8,8 +8,8 @@
         ApplyLook();
         for (int id = 1; id <= 8; ++id)
             for (int mode : {1, 2}) {
-                Act(900);
-                Act(900 + id);
+                Act(nl::ui::Bag);
+                Act(nl::ui::Bag + id);
                 Act(909 + mode);
                 Act(926);
                 Act(922);
@@ -31,7 +31,7 @@
         Bag.equip(4, 1);
         Bag.assign(1, {4, 1});
         const auto saved = Bag.values();
-        Act(900);
+        Act(nl::ui::Bag);
         Act(908);
         Act(921);
         expectResult(Bag.values() == saved && Page == ENLPage::Play,
@@ -102,8 +102,8 @@
             const int fareBeforeRide = Sim->metro.balance;
             Sandbox();
             if (i % 2)
-                Act(400);
-            Act(414);
+                Act(nl::ui::Roam);
+            Act(nl::ui::RideMetro);
             frame(0.05);
             expectResult(bSandbox && Page == ENLPage::Play && bRide && !Line.state.aboard &&
                              !Line.state.requested && Line.state.waiting < 0 && Sim->metro.inside() &&
@@ -125,8 +125,8 @@
             expectResult(Line.state.waiting == dest && LoadText(waiting) && Line.state.waiting == dest,
                          TEXT("queue restored at right platform"));
             Sandbox();
-            Act(400);
-            Act(414);
+            Act(nl::ui::Roam);
+            Act(nl::ui::RideMetro);
             expectResult(bRide && Line.state.waiting < 0 && !Line.state.aboard,
                          TEXT("rail transfer cancels E1 queue immediately"));
             Sandbox();
@@ -163,8 +163,8 @@
     Act(943);
     frame(0.05);
     expectResult(Sim->posture.active(), TEXT("low stance before roaming panel"));
-    Act(400);
-    Act(414);
+    Act(nl::ui::Roam);
+    Act(nl::ui::RideMetro);
     expectResult(bRide && !Line.state.aboard && !Sim->posture.active(),
                  TEXT("rail transfer clears a low stance"));
 

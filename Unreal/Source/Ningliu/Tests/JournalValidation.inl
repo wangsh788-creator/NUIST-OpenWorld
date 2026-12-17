@@ -58,7 +58,7 @@
                 return Scene.Camera &&
                        std::abs(Scene.Camera->GetCameraComponent()->FieldOfView - degrees) < 0.01;
             };
-            Act(10);
+            Act(nl::ui::Camera);
             for (const double zoom : {20.0, 24.0, 89.0, 95.0}) {
                 PhotoFov = zoom;
                 expectResult(Page == ENLPage::Photo && matchesRailFov(zoom),
@@ -131,16 +131,16 @@
                      TEXT("photo fine aim ratio retained"));
     }
     Open(ENLPage::Pause);
-    Act(62);
+    Act(nl::ui::LookFaster);
     expectResult(LookPercent == 300, TEXT("sensitivity high stop"));
     for (int i = 0; i < 14; ++i)
-        Act(61);
+        Act(nl::ui::LookSlower);
     expectResult(LookPercent == 50, TEXT("sensitivity low stop"));
-    Act(63);
+    Act(nl::ui::ResetLook);
     expectResult(LookPercent == 100, TEXT("restore default camera"));
-    Act(62, true);
+    Act(nl::ui::LookFaster, true);
     expectResult(LookPercent == 105, TEXT("shift plus moves by five points"));
-    Act(61, true);
+    Act(nl::ui::LookSlower, true);
     expectResult(LookPercent == 100, TEXT("shift minus moves by five points"));
     const FString lookFile = VerificationSlots / TEXT("NingliuLook.txt");
     const bool oldMax = FFileHelper::SaveStringToFile(TEXT("300"), *lookFile);
@@ -158,33 +158,33 @@
     }
     VerificationSlots.Reset();
     Open(ENLPage::Play);
-    Act(600);
+    Act(nl::ui::Journal);
     expectResult(Page == ENLPage::Journal && Journal.unlocked() == 0 && JournalIndex == 0 && AerialPhoto,
                  TEXT("open journal at first page"));
     for (int i = 0; i < 16; ++i) {
-        Act(610 + i);
+        Act(nl::ui::FirstStamp + i);
         expectResult(JournalIndex == i && AerialPhoto && JournalImage() >= 0 && JournalImage() < AerialCount,
                      TEXT("all journal interludes exist"));
     }
     Act(611);
-    Act(603);
+    Act(nl::ui::JournalPhoto);
     expectResult(Page == ENLPage::Album && AlbumIndex == AlbumFiles.Num() + 6 && AerialPhoto,
                  TEXT("journal opens exact aerial"));
-    Act(27);
-    Act(38);
+    Act(nl::ui::NextPhoto);
+    Act(nl::ui::CloseAlbum);
     expectResult(Page == ENLPage::Journal && JournalIndex == 1 && AerialPhoto,
                  TEXT("Esc in linked album returns to journal"));
-    Act(601);
+    Act(nl::ui::CloseJournal);
     expectResult(Page == ENLPage::Play && !AerialPhoto, TEXT("closing journal releases photo reference"));
     Open(ENLPage::Phone);
-    Act(600);
-    Act(601);
+    Act(nl::ui::Journal);
+    Act(nl::ui::CloseJournal);
     expectResult(Page == ENLPage::Phone, TEXT("journal preserves phone navigation"));
     Open(ENLPage::Play);
     for (int i = 0; i < 14; ++i) {
-        Act(600);
-        Act(610 + i);
-        Act(602);
+        Act(nl::ui::Journal);
+        Act(nl::ui::FirstStamp + i);
+        Act(nl::ui::TrackJournal);
         UpdateMission();
         RouteUpdate();
         expectResult(Page == ENLPage::Map && Pin.IsSet && Pin.Location.size2() > 100.0,
@@ -197,16 +197,16 @@
         ClearPin();
         Open(ENLPage::Play);
     }
-    Act(600);
+    Act(nl::ui::Journal);
     Act(624);
-    Act(602);
+    Act(nl::ui::TrackJournal);
     expectResult(Page == ENLPage::Map && TrackedBike >= 0 && Bikes.hasPermit(TrackedBike),
                  TEXT("journal links directly to a shared bicycle"));
     ClearPin();
     Open(ENLPage::Play);
-    Act(600);
+    Act(nl::ui::Journal);
     Act(625);
-    Act(602);
+    Act(nl::ui::TrackJournal);
     expectResult(Page == ENLPage::Bikes && BikeSelect == 0,
                  TEXT("recovery page shows own vehicle without triggering an incident"));
     Start(true);
@@ -221,9 +221,9 @@
     ToastTime = 0.0;
     JournalStep();
     expectResult(JournalAlert == int(JMark::Library) && Journal.pending() == 1, TEXT("first discovery queue"));
-    Act(600);
+    Act(nl::ui::Journal);
     expectResult(JournalIndex == int(JMark::Library) && Journal.pending() == 0, TEXT("open stamp from notice"));
-    Act(601);
+    Act(nl::ui::CloseJournal);
     const FString notesSave = SaveText();
     Start(true);
     expectResult(Journal.unlocked() == 0 && LoadText(notesSave) && Journal.unlocked() == 2 &&
@@ -266,7 +266,7 @@
     }
     SetTestShot(TEXT("waypair"));
     BikeResult(Bikes.scan(*Sim, ScanId, false));
-    BikeAction(46);
+    BikeAction(nl::ui::UnlockBike);
     ViewYaw = ViewPitch = 0.0;
     TurnView(60.0, -30.0, 1.0 / 60.0);
     expectResult(Sim->driving == 12 && LookPercent == 100 && std::abs(ViewYaw - 0.459) < 1.0e-7 &&

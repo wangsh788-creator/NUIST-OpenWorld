@@ -32,7 +32,7 @@ void ANingliuMode::JournalAction(int Code) {
     using F = nl::Footprint;
     if (!bGameStarted || !Sim)
         return;
-    if (Code == 600) {
+    if (Code == nl::ui::Journal) {
         if (Page != ENLPage::Play && Page != ENLPage::Phone && !(Page == ENLPage::Album && bJournalAlbum))
             return;
         if (Page != ENLPage::Album) {
@@ -52,18 +52,18 @@ void ANingliuMode::JournalAction(int Code) {
     }
     if (Page != ENLPage::Journal)
         return;
-    if (Code == 601) {
+    if (Code == nl::ui::CloseJournal) {
         Open(bJournalPhone ? ENLPage::Phone : ENLPage::Play);
         return;
     }
-    if (Code == 603 || Code == 604) {
+    if (Code == nl::ui::JournalPhoto || Code == 604) {
         bJournalAlbum = true;
         Open(ENLPage::Album);
         SelectPhoto(AlbumFiles.Num() + JournalImage());
         return;
     }
-    if (nl::CampusJournal::valid(Code - 610)) {
-        const int i = Code - 610;
+    if (nl::CampusJournal::valid(Code - nl::ui::FirstStamp)) {
+        const int i = Code - nl::ui::FirstStamp;
         if (JournalIndex == i && AerialPhoto)
             return;
         JournalIndex = i;
@@ -72,14 +72,14 @@ void ANingliuMode::JournalAction(int Code) {
         AerialPhoto = FImageUtils::ImportFileAsTexture2D(file);
         return;
     }
-    if (Code != 602 || !nl::CampusJournal::valid(JournalIndex))
+    if (Code != nl::ui::TrackJournal || !nl::CampusJournal::valid(JournalIndex))
         return;
     const F mark = F(JournalIndex);
     if (mark == F::BikeRecovered) {
         if (Bikes.onQuest())
-            BikeAction(51);
+            BikeAction(nl::ui::RecoveryMap);
         else {
-            BikeAction(40);
+            BikeAction(nl::ui::Bikes);
             BikeSelect = 0;
         }
         return;

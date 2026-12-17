@@ -62,12 +62,13 @@ if (page == ENLPage::TransitCard) {
                           : TEXT("靠近站厅闸机可直接按 F 刷码。"),
          x, y + 508, 17, pass.funded() ? Pale : 0xff927f, false, 0, 1.0, false, 412.0);
     if (here && (roam || pass.funded()) && !pass.live()) {
-        button(59, x, y + 542, 200, 53, pass.inside() ? TEXT("刷码出站") : TEXT("刷码进站"), TEXT("F"), true);
-        button(58, x + 212, y + 542, 200, 53, TEXT("充值 20 元"), TEXT("R"));
+        button(nl::ui::TapFare, x, y + 542, 200, 53, pass.inside() ? TEXT("刷码出站") : TEXT("刷码进站"),
+               TEXT("F"), true);
+        button(nl::ui::TopUp, x + 212, y + 542, 200, 53, TEXT("充值 20 元"), TEXT("R"));
     } else
-        button(58, x, y + 542, 412, 53, TEXT("模拟充值    +20 元"), TEXT("R"), !pass.funded());
+        button(nl::ui::TopUp, x, y + 542, 412, 53, TEXT("模拟充值    +20 元"), TEXT("R"), !pass.funded());
     word(TEXT("金额均为游戏数值，不涉及真实支付。"), x, y + 624, 15, Pale);
-    button(4, x, y + 655, 412, 53, TEXT("收起手机"), TEXT("C"));
+    button(nl::ui::ResumePlay, x, y + 655, 412, 53, TEXT("收起手机"), TEXT("C"));
     toast();
     return;
 }

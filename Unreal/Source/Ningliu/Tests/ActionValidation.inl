@@ -155,7 +155,7 @@
     expectResult((sceneBefore.p - Sim->player.p).len() < 0.001, TEXT("original scene after police form"));
     Start(false);
     EnableFreedom();
-    FreeAction(452);
+    FreeAction(nl::ui::Sparring);
     show();
     expectResult(Action.drill.active() && !Court.active() && Partner.Root && Partner.Root->IsVisible(),
                  TEXT("practice partner on court"));
@@ -177,7 +177,7 @@
                  TEXT("live sparring loss leaves no record"));
     for (int gender = 0; gender < 2; ++gender) {
         Person.Gender = gender;
-        FreeAction(453);
+        FreeAction(nl::ui::Basketball);
         show();
         DrawCourt();
         expectResult(Court.active() && !Action.drill.active() && !ActionsAllowed() && CourtBall &&
@@ -203,12 +203,12 @@
         expectResult(DisplayedScore.points == 2 && DisplayedScore.streak == 1 && DisplayedScore.made == 1 &&
                          DisplayedScore.attempts == 1 && DisplayedScore.minute == int(CurrentTime()) % 1440,
                      TEXT("LED results agree with the court and campus time"));
-        FreeAction(452);
+        FreeAction(nl::ui::Sparring);
         DrawCourt();
         expectResult(!DisplayedScore.active(), TEXT("LED idle after leaving practice"));
         expectResult(!Court.active() && Action.drill.active(), TEXT("swap from basketball to sparring"));
     }
-    FreeAction(453);
+    FreeAction(nl::ui::Basketball);
     ToggleFlight();
     show();
     DrawCourt();

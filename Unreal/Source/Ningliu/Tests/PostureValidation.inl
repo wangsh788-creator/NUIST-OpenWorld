@@ -19,7 +19,7 @@
     for (int gender : {0, 1})
         for (bool roam : {false, true}) {
             placeForPose(gender, roam);
-            Act(900);
+            Act(nl::ui::Bag);
             Act(904);
             Act(910);
             Act(912);
@@ -30,7 +30,7 @@
             expectResult(actor.HandPart && actor.PhotoHand && actor.RelaxedHand,
                          TEXT("pose photo fingers in real mesh"));
             for (int mode = 1; mode <= 7; ++mode) {
-                Act(940);
+                Act(nl::ui::Postures);
                 expectResult(Page == ENLPage::Postures, TEXT("open gesture palette"));
                 Act(941 + mode);
                 settle();
@@ -67,7 +67,7 @@
                                  TEXT("slow movement despite sprint key"));
                     settle();
                 }
-                Act(10);
+                Act(nl::ui::Camera);
                 UpdateVisuals(0.016);
                 UpdateCamera(0.016);
                 expectResult(Page == ENLPage::Photo && actor.Root->IsVisible() &&
@@ -128,7 +128,7 @@
             UpdateCamera(0.016);
             const auto desired = School.smoothHeight + Sim->posture.eye(1.652, false);
             expectResult(std::abs(SmoothEye.Z * 0.01 - desired) < 0.03, TEXT("indoor pose eye clears floor"));
-            Act(10);
+            Act(nl::ui::Camera);
             UpdateVisuals(0.016);
             UpdateCamera(0.016);
             expectResult(Portrait() && !SmoothEye.ContainsNaN() && People[0].Root->IsVisible(),
