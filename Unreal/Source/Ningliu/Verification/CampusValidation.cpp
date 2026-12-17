@@ -329,6 +329,27 @@ void ANingliuMode::ValidateGameplay() {
     const FString slot = SaveText();
     expectResult(!LoadText(TEXT("{\"version\":3}")) && SaveText() == slot,
                  TEXT("bad slot leaves world unchanged"));
+    // 这里已坐上 S8。候选坏档即使通过了碰撞和车辆检查，也不能把当前行程换掉。
+    {
+        const auto* liveRun = Sim.Get();
+        const auto* liveDamage = City.damage;
+        const auto unchanged = [&]() {
+            return Sim.Get() == liveRun && City.damage == liveDamage && SaveText() == slot;
+        };
+        expectResult(LoadText(slot, true) && unchanged(), TEXT("valid preview keeps the live journey"));
+        const auto badNumber = [&](const TCHAR* key, double value) {
+            TSharedPtr<FJsonObject> bad;
+            if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(slot), bad) || !bad)
+                return false;
+            bad->SetNumberField(key, value);
+            FString json;
+            FJsonSerializer::Serialize(bad.ToSharedRef(), TJsonWriterFactory<>::Create(&json));
+            return !LoadText(json, true) && unchanged() && !LoadText(json) && unchanged();
+        };
+        expectResult(badNumber(TEXT("ride"), 0.5), TEXT("reject fractional rail occupancy"));
+        expectResult(badNumber(TEXT("libraryNorth"), 1), TEXT("reject library floor while aboard"));
+        expectResult(badNumber(TEXT("conduct"), 1.25), TEXT("reject malformed conduct after cabin checks"));
+    }
     TSharedPtr<FJsonObject> obj;
     if (FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(slot), obj) && obj.IsValid()) {
         auto cars = obj->GetArrayField(TEXT("vehicles"));
@@ -772,7 +793,7 @@ void ANingliuMode::ValidateGameplay() {
     const FString beforeNew = SaveText();
     Act(nl::ui::NewProfile);
     Act(nl::ui::BeginJourney);
-    expectResult(bConfirmJourney && Page == ENLPage::Profile && PageChoice == 52,
+    expectResult(bConfirmJourney && Page == ENLPage::Profile && PageChoice == nl::ui::CancelRestart,
                  TEXT("default protect previous journey"));
     Act(nl::ui::CancelRestart);
     expectResult(!bConfirmJourney && fileMatches(TEXT("Arrival.json"), beforeNew),
