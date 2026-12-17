@@ -18,13 +18,13 @@
 | 功能 | 主要文件 | 独立测试 |
 | --- | --- | --- |
 | 地面、游泳、台阶、下穿通道 | `City.cpp`、`Movement.cpp`、`TunnelProfile.inl` | `sim`、`venues` |
-| 地图、寻路、行人和校内小公交 | `Pathfinder.cpp`、`CampusLife.cpp`、`HUD/CampusHUD.cpp` | `navigation`、`day` |
+| 地图、寻路、行人和校内小公交 | `Pathfinder.cpp`、`CampusLife.cpp`、`HUD/MapHUD.cpp` | `navigation`、`day` |
 | 校门、车位和地铁闸机 | `CampusAccess.cpp`、`CampusAccess.inl`、`AccessParking.inl`、`MetroAccess.inl` | `access` |
 | 共享车调度、取车和返校 | `BikeFleet.cpp`、`CampusCycling.cpp`、`ReturnTrip.inl` | `fleet`、`returns` |
 | 教学楼、教室和座位 | `TeachingPlan.cpp`、`TeachingScene.cpp`、`CampusTeaching.cpp` | `academy` |
 | 自由漫游和飞行 | `FreeTravel.h`、`CampusFreedom.cpp` | `roam` |
 | 步行和车辆碰撞反馈 | `Impact.inl`、`ImpactView.cpp` | `impact` |
-| 人物互动、练习和篮球 | `CampusAction.cpp`、`CampusConflict.cpp`、`CourtPlay.cpp`、`CampusBasketball.cpp` | `action`、`court`、`score`、`response` |
+| 人物互动、练习和篮球 | `CampusAction.cpp`、`CampusConflict.cpp`、`CampusResponse.cpp`、`CourtPlay.cpp`、`CampusBasketball.cpp` | `action`、`court`、`score`、`response` |
 | 风云赛场、主田径场 | `FengCourt.h`、`TrackTrial.h` | `feng`、`track` |
 | 图书馆、明德楼、课堂、手记 | `CampusTeaching.cpp`、`TeachingPlan.cpp`、`CampusJournal.cpp` | `library`、`mingde`、`lessons`、`journal`、`room_saves` |
 | 动作与人像 | `PostureState.h`、`AvatarPose.inl`、`PostureMenu.h`、`Input/PosturePlayKeys.inl` | `postures`、`pose`、`posture_hud`、`posture_input` |
@@ -40,9 +40,23 @@
 | 过障、攀爬、骑行时的手脚 | `TraversalState.inl`、`VaultPose.h`、`Movement.cpp` | `traversal`、`vault-pose`、`ride` |
 | 桥栏、驳岸和停车落脚 | `Movement.cpp`、`City.cpp` | `waterfront` |
 | 随场景切换的按键帮助 | `Verification/Views/HandbookShots.inl`、`Verification/HandbookValidation.inl` | `handbook` |
-| 行驶速度、脚步与提示音 | `Movement.cpp`、`SoundClock.h`、`Verification/CampusAudioProbe.cpp` | `speed`、`sync` |
+| 行驶速度、脚步与提示音 | `CampusAudio.cpp`、`SoundClock.h`、`Verification/CampusAudioProbe.cpp` | `speed`、`sync` |
 
-[CampusJourney.cpp](../Unreal/Source/Ningliu/CampusJourney.cpp) 推进主线，[CampusInput.cpp](../Unreal/Source/Ningliu/Input/CampusInput.cpp) 处理输入与拍照。[CampusSave.cpp](../Unreal/Source/Ningliu/Save/CampusSave.cpp) 按 `Arrival.json`、`LastGood.json`、`BeforeSandbox.json`、`PreviousJourney.json` 的顺序尝试恢复主线。自由漫游期间的进度不会写回主线。备份时请同时保留 `Saved/SaveGames` 和 `Saved/Photos`。
+### 改一次操作，要看哪几处
+
+用「命中路人之后会发生什么」来走一遍。
+
+1. [输入](../Unreal/Source/Ningliu/Input/CampusInput.cpp)读取本帧按键。`FrameInput.h` 把按下、按住和方向轴区分开。`MenuKeys.cpp` 处理菜单，`PlayKeys.cpp` 处理移动和交互，`PhotoControls.cpp` 处理拍照。按钮和快捷键共用 [CampusCommands.h](../Unreal/Source/Ningliu/Input/CampusCommands.h) 中的操作编号。
+2. [每帧更新](../Unreal/Source/Ningliu/CampusTick.cpp)先结算移动，再交给 `AdvanceResponse` 判断距离，最后处理这一帧新发生的接触。因此出警倒计时从命中的下一帧开始。要调到场时间、脱身距离或拦停条件，看 [CampusResponse.cpp](../Unreal/Source/Ningliu/CampusResponse.cpp) 和对应的头文件。运行 `.\tools\test-native.ps1 -Suite action,response` 检查边界。
+3. [主线](../Unreal/Source/Ningliu/CampusJourney.cpp)更新目的地，`CampusHints.cpp` 决定显示哪句提示。`CampusView.cpp` 更新人物和车，`CampusCamera.cpp` 更新镜头，`CampusAudio.cpp` 更新声音。`HUD/CampusHUD.cpp` 选择当前页面，追捕提示在 `HUD/ActionHUD.inl`，页面共用 `HUD/CampusHUDFrame.h` 的画布和点击区域。
+4. [存档槽](../Unreal/Source/Ningliu/Save/CampusSave.cpp)按 `Arrival.json`、`LastGood.json`、`BeforeSandbox.json`、`PreviousJourney.json` 的顺序尝试恢复。`JourneyWrite.cpp` 写字段，`JourneyRead.cpp` 校验整份候选存档，通过后才替换当前世界。`JourneyPursuit.inl` 负责恢复追捕。自由漫游期间的进度不会写回主线。备份时同时保留 `Saved/SaveGames` 和 `Saved/Photos`。
+
+打包后运行 `.\tools\review.ps1 -Directory $game -Suite Response`，按顺序看 `strikearrive`、`pursuit` 和 `pursuitescape`。实机断言在 [Verification](../Unreal/Source/Ningliu/Verification/)，截图场景在 `Verification/Views`。这部分会编入 Windows 开发版，保持目录名与打包规则一致。
+
+### 保持代码和存档兼容
+
+- C++ 沿用仓库根目录的 [clang-format 配置](../.clang-format)。UE 头文件依赖包含顺序，`.generated.h` 保持在最后。给按键加动作时先查已有编号，避免让界面和回放使用不同的值。
+- Python 按 [Ruff 配置](../ruff.toml)格式化改过的文件。修改 `navigation.py` 后先运行 `python -B tools/test_navigation.py`。`NL13` 障碍物的顺序会影响旧存档中的下标，追加新物件时保留已有顺序。
 
 ## 重建场景与模型
 
@@ -186,8 +200,8 @@ $take = 'film-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff')
 ```powershell
 node .\tools\verify-package.cjs --stage "--candidate=$game"
 if ($LASTEXITCODE) { throw '游戏包资源核验失败' }
-.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag v110
-.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag v110 -CheckOnly
+.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag localcheck
+.\tools\pack-native.ps1 -Directory $game -UseStagedHashes -Tag localcheck -CheckOnly
 ```
 
 ### 查看导览

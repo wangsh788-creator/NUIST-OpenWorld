@@ -37,26 +37,15 @@
 
 ## 运行独立模拟测试
 
-准备好资源、支持 C++20 的 MSVC x64、Windows SDK 和 Python 3，即可在安装 UE 之前运行下面的 65 组测试。下面的命令优先使用已设置的 `NINGLIU_VCVARS`。如果未设置，就用 Visual Studio 安装程序附带的 `vswhere.exe` 定位工具链。任一测试失败时循环会停止。
+准备好资源、支持 C++20 的 MSVC x64、Windows SDK 和 Python 3，即可在安装 UE 之前运行下面的 65 组测试。[编译环境脚本](../tools/compiler-env.cmd)优先使用 `NINGLIU_VCVARS` 指定的 `vcvars64.bat`，也能通过 `vswhere.exe` 查找本机的工具链。[测试入口](../tools/test-native.ps1)按固定顺序运行，遇到失败时会停在对应的脚本。
 
 ```powershell
 python -m pip install --target .work\py -r .\tools\requirements-build.txt
 if ($LASTEXITCODE -ne 0) { throw '安装河岸测试依赖失败' }
-if (!$env:NINGLIU_VCVARS) {
-    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-    if (!(Test-Path -LiteralPath $vswhere)) { throw '请将 NINGLIU_VCVARS 设为 vcvars64.bat 的完整路径' }
-    $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-    if (!$vs) { throw '未找到 MSVC x64 工具链' }
-    $env:NINGLIU_VCVARS = Join-Path $vs 'VC\Auxiliary\Build\vcvars64.bat'
-}
-if (!(Test-Path -LiteralPath $env:NINGLIU_VCVARS -PathType Leaf)) { throw '找不到 vcvars64.bat' }
-
-$tests = 'venues','academy','roam','access','sim','fleet','navigation','day','returns','action','court','impact','score','journal','library','lessons','track','response','mingde','speed','feng','sync','campusbus','busui','busdesign','bag','bag_hud','itemart','carry','pose','postures','posture_hud','posture_input','contacts','contacts_map','contact_actions','contact_hud','companions','bus_recovery','room_saves','break','breakcut','break-audio','break-archive','weather','precipitation','weather_observation','observation_map','field_actions','observation_hud','field-sports','transition','field-audio','handbook','ride','waterfront','story','commons','traversal','vault-pose','frames','drivecamera','people','lotus_walk','oufang'
-foreach ($test in $tests) {
-    & ".\tools\test-$test.cmd"
-    if ($LASTEXITCODE -ne 0) { throw "测试失败 $test" }
-}
+.\tools\test-native.ps1
 ```
+
+改动追捕逻辑时也可以只跑 `.\tools\test-native.ps1 -Suite action,response`。改动路线文件格式后，另跑 `python -B tools/test_navigation.py` 检查 `NL13` 的二进制布局和障碍物顺序。
 
 配置好工具链后可单独运行任一组。`.\tools\test-navigation.cmd` 会依次运行寻路和班车测试，`pose`、`carry`、`ride` 和 `vault-pose` 会从 `Unreal/Content/Campus/assets` 下的两套人物模型提取骨骼、网格和蒙皮信息。`waterfront` 和 `frames` 使用上述几何库检查河岸、宿舍连廊、立面和拍照视线。`lotus_walk` 和 `oufang` 补测两岸的栈道、室外楼梯、两座新开放教学楼及室内设施。`drivecamera` 与 `people` 分别覆盖跟车镜头和车辆与行人的连续接触。临时编译产物放在 `.work` 下。
 
