@@ -1,4 +1,4 @@
-// Included in DrawHUD. A conversation with one post pauses vehicle input.
+// A conversation with one post pauses vehicle input.
 if (page == ENLPage::Inspection) {
     const auto& sim = *M->Sim;
     const int post = M->GuardHere();

@@ -1,25 +1,3 @@
-// Purely decorative local codes. There is no URI, account ID, encoded
-// payload, camera access or network request behind these marks.
-auto token = [&](double x, double y, double unit, int seed) {
-    rect(x - 1.5 * unit, y - 1.5 * unit, 24 * unit, 24 * unit, White);
-    auto corner = [](int i, int j) {
-        return i == 0 || i == 6 || j == 0 || j == 6 || (i >= 2 && i <= 4 && j >= 2 && j <= 4);
-    };
-    for (int row = 0; row < 21; row++)
-        for (int col = 0; col < 21; col++) {
-            bool on = false;
-            if (row < 8 && col < 8)
-                on = row < 7 && col < 7 && corner(row, col);
-            else if (row < 8 && col > 12)
-                on = row < 7 && col > 13 && corner(row, col - 14);
-            else if (row > 12 && col < 8)
-                on = row > 13 && col < 7 && corner(row - 14, col);
-            else
-                on = ((col * 71 + row * 39 + col * row * 7 + seed * 19 + col * col + row * row * 3) % 53) < 25;
-            if (on)
-                rect(x + unit * col, y + unit * row, unit + 0.23, unit + 0.23, BlueBlack);
-        }
-};
 if (page == ENLPage::TransitCard) {
     const auto& pass = M->Sim->metro;
     const bool here = !M->bRide && driving < 0 && M->City.gateAt(pose) >= 0;

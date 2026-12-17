@@ -1,5 +1,4 @@
-// DrawHUD, before defining localMap. Both map and passenger HUD use the same
-// live boarding estimate and the same key decision as ReadInput.
+// 大地图、乘车浮层共用报站文字，按键与实际上下车逻辑一致。
 const auto& campusLine = M->Line;
 const bool hasLine = nl::busui::ready(campusLine);
 const bool linePassenger = hasLine && campusLine.state.aboard;

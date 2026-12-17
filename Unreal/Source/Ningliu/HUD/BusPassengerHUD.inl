@@ -1,5 +1,4 @@
-// DrawHUD, after CourtHUD.inl and before the S8 branch. Only the passenger
-// view replaces the normal navigation layer. At a curb the rest is unchanged.
+// Riding replaces navigation. Waiting at a stop leaves it visible.
 if (hasLine && (linePassenger || nl::busui::valid(loopContext.stop) || campusLine.state.waiting >= 0)) {
     const nl::busui::RideLayout seatHUD(W, H, margin);
     const auto& lineState = campusLine.state;

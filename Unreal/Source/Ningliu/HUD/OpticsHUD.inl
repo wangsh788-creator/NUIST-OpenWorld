@@ -24,10 +24,10 @@ auto lightPath = [&](double degrees, double side, double up, uint32 tint, bool i
     stroke(cx + offset, cy, u, v, tint, 3.7);
     const double q = incoming ? 0.68 : 0.62;
     const double tipX = cx + dx * length * q + offset, tipY = cy + dy * length * q;
-    for (double s : {-1.0, 1.0}) {
+    for (double wing : {-1.0, 1.0}) {
         const double dir = incoming ? 1.0 : -1.0;
-        stroke(tipX, tipY, tipX + dir * dx * 13.0 + s * dy * 7.0, tipY + dir * dy * 13.0 - s * dx * 7.0, tint,
-               3.0);
+        stroke(tipX, tipY, tipX + dir * dx * 13.0 + wing * dy * 7.0, tipY + dir * dy * 13.0 - wing * dx * 7.0,
+               tint, 3.0);
     }
     for (int j = 0; j < 18; ++j) {
         const double a = rad * j / 18.0, b = rad * (j + 1) / 18.0;

@@ -1,5 +1,4 @@
-// Inside ANingliuHUD::DrawHUD, immediately after PassHUD.inl. Mode holds
-// nl::TrackTrial Track and ticks it off the same clock used for movement.
+// TrackTrial uses the same clock as movement.
 if (!M->bRide && !M->Flight.flying && driving < 0 && !M->School.active() && !M->Bikes.toss.active()) {
     const auto& trial = M->Track;
     using TrackEvent = nl::TrackTrial::Event;

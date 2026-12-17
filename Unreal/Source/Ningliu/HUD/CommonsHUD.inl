@@ -1,5 +1,4 @@
-// Include in ANingliuHUD::DrawHUD before TeachingHUD.inl. All coordinates
-// come from the active TeachingPlan. The doorway is at the foot of the plan.
+// The TeachingPlan uses the doorway at the foot of the plan.
 if (M->School.social() && (page == ENLPage::Directory || (page == ENLPage::Play && M->bHUD))) {
     const auto& room = M->School;
     const auto& issue = M->Edition;
