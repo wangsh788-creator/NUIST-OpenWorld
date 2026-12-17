@@ -77,6 +77,8 @@ $env:PYTHONUTF8 = '1'
 
 外立面来自[随库保存的 11 张 CC0 材质](../Models/Surfaces/README.md)。[逐楼清单](coverage.csv)记录建筑名、模型及外墙分配，[补拍说明](Facades.md)区分实拍参考和推定部分。重建共用教室图集可运行 `& $py tools/study_atlas.py`。修改 `CommonsSites.inl` 中的楼名后请再运行 `& $py tools/commons_atlas.py`。气象楼北面的灯带在 `TowerLamps.inl` 中按太阳高度更新。
 
+复现 v1.2.2 发布版时，请保留仓库里的 `Play/assets/transit.bin`，运行 [prepare-source.ps1](../tools/prepare-source.ps1) 即可。重新生成地铁模型会使用[后来调整的站房外墙和招牌](../tools/metro_front.py)，信息工程大学站会多出 6,800 个三角面。两版的站台、出入口和通行数据相同。
+
 以下命令读取模型 JSON，生成校园、地铁、地图和标牌，并检查道路与车站。请保留 `build.py` 后面的参数，以便沿用仓库内已有的纹理和影像。
 
 ```powershell
