@@ -63,6 +63,8 @@ void FFrame::draw() {
             return drawInspection();
         case ENLPage::Story:
             return drawStory();
+        case ENLPage::Semester:
+            return drawSemester();
         case ENLPage::TransitCard:
             return drawTransitCard();
         case ENLPage::Help:

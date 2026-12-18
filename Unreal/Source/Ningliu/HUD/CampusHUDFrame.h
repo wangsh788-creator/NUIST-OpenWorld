@@ -67,6 +67,9 @@ private:
     void drawInspection();
     void drawRoam();
     void drawStory();
+    void drawSemester();
+    void drawSemesterHint();
+    friend class SemesterPage;
     void drawTransitCard();
     void drawHelp();
 };

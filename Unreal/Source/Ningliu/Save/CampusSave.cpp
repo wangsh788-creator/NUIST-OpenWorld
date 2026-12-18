@@ -112,6 +112,11 @@ bool ANingliuMode::Save(bool bFeedback) {
             Note(TEXT("自由漫游不会写入主线存档。"));
         return false;
     }
+    SyncTermClock();
+    if (!Semester.valid(int(CurrentTime()))) {
+        Note(TEXT("学期记录异常，已保留原存档。"), 4.0);
+        return false;
+    }
     // Validate exactly what will reach both slots before replacing either one.
     const FString candidate = SaveText();
     if (!LoadText(candidate, true)) {

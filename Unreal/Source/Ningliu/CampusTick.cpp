@@ -145,7 +145,8 @@ void ANingliuMode::AdvanceTrack(double delta) {
         Scene.Sound(TEXT("message"), 0.35 * SoundVolume, 1.0 + 0.08 * Track.completed);
     if (lap == Lap::Finish) {
         Scene.Sound(TEXT("stamp"), 0.62 * SoundVolume);
-        if (!bSandbox && Track.record)
+        const bool attended = ClubResult(1);
+        if (!bSandbox && (Track.record || attended))
             Save(false);
     }
 }
@@ -200,6 +201,7 @@ void ANingliuMode::AdvanceGameplay(double delta, nl::Commands cmd) {
                 StoreKit();
             Kit.step(*Sim, cmd, ViewPitch, delta);
         }
+        SyncTermClock();
         ResolveMovement(delta, acting);
         AdvanceTrack(delta);
         Bikes.tick(*Sim, delta, bRide || Line.state.aboard);

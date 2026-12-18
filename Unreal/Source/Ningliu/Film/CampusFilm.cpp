@@ -14,6 +14,7 @@
 #include "Input/FrameInput.h"
 #include "KitFilm.inl"
 #include "Tour.h"
+#include "Term/Finals.h"
 #include "TourFilm.inl"
 #include "BreakFilm.inl"
 #include "TrailerFilm.inl"

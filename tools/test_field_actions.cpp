@@ -103,6 +103,12 @@ struct ANingliuMode {
     void FieldRoute();
     void FieldTrackContact(int);
 
+    int creditEvents = 0;
+    void ClubResult(int club) {
+        REQUIRE(club == 2);
+        ++creditEvents;
+    }
+
     struct {
         bool flying = false;
     } Flight;
@@ -328,11 +334,13 @@ void runSuite(nl::Run& sim, bool sandbox) {
         game.Line.state.aboard = true;
         game.key(Key::Enter);
         REQUIRE(ui.view() == Panel::Measure && !book.entry(i).seen());
+        REQUIRE(game.creditEvents == book.completed());
         game.Line.state.aboard = false;
         game.WorldTime += 177.;
         game.saveOK = i != 4;
         game.key(Key::Enter);
         REQUIRE(ui.view() == Panel::Receipt && book.entry(i).latest == first);
+        REQUIRE(game.creditEvents == book.completed());
         if (i == 4 && !sandbox)
             REQUIRE(game.Toast.find("F6") != std::string::npos);
         REQUIRE(game.Contacts.active() == 1);

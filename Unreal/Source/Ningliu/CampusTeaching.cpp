@@ -555,6 +555,8 @@ void ANingliuMode::LessonAction(int Code) {
         change = WeatherClass.choose(WeatherLessons, Code - nl::ui::FirstLessonAnswer);
         if (change) {
             Scene.Sound(WeatherClass.correct() ? TEXT("stamp") : TEXT("step_alt"), 0.33 * SoundVolume);
+            if (WeatherClass.index() == 2)
+                Semester.studies.practice(WeatherClass.site(), AcademicTime(), WeatherClass.score());
             const auto event = !School.elective() && WeatherClass.index() == 2
                                    ? Contacts.study(WeatherClass.site(), ContactContext())
                                    : nl::ContactEvent::None;

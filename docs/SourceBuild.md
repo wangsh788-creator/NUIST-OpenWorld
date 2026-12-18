@@ -37,7 +37,7 @@
 
 ## 运行独立模拟测试
 
-准备好资源、支持 C++20 的 MSVC x64、Windows SDK 和 Python 3，即可在安装 UE 之前运行下面的 65 组测试。[编译环境脚本](../tools/compiler-env.cmd)优先使用 `NINGLIU_VCVARS` 指定的 `vcvars64.bat`，也能通过 `vswhere.exe` 查找本机的工具链。[测试入口](../tools/test-native.ps1)按固定顺序运行，遇到失败时会停在对应的脚本。
+准备好资源、支持 C++20 的 MSVC x64、Windows SDK 和 Python 3，即可在安装 UE 之前运行下面的 67 组测试。[编译环境脚本](../tools/compiler-env.cmd)优先使用 `NINGLIU_VCVARS` 指定的 `vcvars64.bat`，也能通过 `vswhere.exe` 查找本机的工具链。[测试入口](../tools/test-native.ps1)按固定顺序运行，遇到失败时会停在对应的脚本。
 
 ```powershell
 python -m pip install --target .work\py -r .\tools\requirements-build.txt
@@ -54,17 +54,17 @@ if ($LASTEXITCODE -ne 0) { throw '安装河岸测试依赖失败' }
 完成编辑器目标编译后，执行以下命令。`package` 包含烘焙步骤，单独烘焙可用 `-Task cook`。两种任务开始前都会执行 `prepare-source.ps1 -CheckOnly`。若副本与源文件不同，先重新同步。
 
 ```powershell
-.\tools\ue.ps1 -Task package -Tag v120 -SeparateArchive
+.\tools\ue.ps1 -Task package -Tag v140 -SeparateArchive
 ```
 
 打包成功后，在 `N219 ARCHIVE` 输出的目录中打开 `Windows\Ningliu.exe`。这是独立的 Win64 Development 版本。请保留完整的 `Windows` 目录。`-SeparateArchive` 每次在 `artifacts/rebuilds` 下创建新目录，方便保留旧版本及其存档。
 
-以下命令选取最近生成的 `v120` 包，离屏运行内置检查并核对 12 张截图。请在打包成功后执行。
+以下命令选取最近生成的 `v140` 包，离屏运行内置检查并核对 12 张截图。请在打包成功后执行。
 
 ```powershell
-$archive = Get-ChildItem -LiteralPath .\artifacts\rebuilds -Directory -Filter 'v120-*' |
+$archive = Get-ChildItem -LiteralPath .\artifacts\rebuilds -Directory -Filter 'v140-*' |
     Sort-Object Name -Descending | Select-Object -First 1
-if (!$archive) { throw '找不到 v120 打包目录，请核对 N219 ARCHIVE 输出' }
+if (!$archive) { throw '找不到 v140 打包目录，请核对 N219 ARCHIVE 输出' }
 $game = Join-Path $archive.FullName 'Windows'
 .\tools\review.ps1 -Directory $game -Suite Smoke
 ```
@@ -93,3 +93,17 @@ python -B tools/tour_encode.py tour01 --ffmpeg ffmpeg.exe
 ```
 
 原始文件在 `.work/tour-tour01-1` 到 `.work/tour-tour01-7`。录制中断后可指定缺少的组，例如 `-Reel 3,4`。已有的组不会被覆盖。剪辑脚本按 [镜头表](../Unreal/Source/Ningliu/Film/Tour.h) 读取 58 段画面，门岗的三个镜头合成等宽三分屏，其他镜头顺序剪辑。[配乐](../Music/CampusTour/score.py) 由程序合成。导出文件为 `.work/tour-edit-tour01/Ningliu219-v1.3.1-Gameplay.mp4`。加 `--verify` 可单独执行音画检查，包括逐帧解码、章节、响度和峰值。
+
+## 录制 v1.4.0 我的学期
+
+沿用上面的 Python 和 FFmpeg 依赖。先按前文取得 `$game`，这次只录第七、八组。建议在同一个 NTFS 分区保留 10 GB 以上空间。剪辑脚本在 `.work` 里用硬链接排列原始帧，游戏包里不会增加素材。游戏包的压缩、解压和游玩不需要这些依赖。
+
+```powershell
+.\tools\review.ps1 -Directory $game -Suite Semester
+.\tools\review.ps1 -Directory $game -Suite Arcade
+.\tools\tour-record.ps1 -GameDir $game -Tag term01 -Reel 7,8
+python -B tools/semester_encode.py term01 --ffmpeg ffmpeg.exe --out .work/term01.mp4
+python -B tools/semester_encode.py term01 --ffmpeg ffmpeg.exe --out .work/term01.mp4 --verify
+```
+
+[学期镜头](../Unreal/Source/Ningliu/Film/TourSemester.inl)用独立的场景起点跳过长距离移动和周次等待，选课、交易、答题走游戏原有操作。[装备镜头](../Unreal/Source/Ningliu/Film/TourRange.inl)使用实际碰撞判定。成片剪接了多个游戏时刻，包括一份示例成绩单。[剪辑脚本](../tools/semester_encode.py)保留游戏声，叠加[原创配乐](../Music/Semester/score.py)、按键与章节标记，导出 60 秒 1080p30 立体声 MP4。重复拍摄请换编号。只跑验证时不要求保留帧文件。

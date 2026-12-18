@@ -226,6 +226,7 @@ if (page == ENLPage::Directory || (page == ENLPage::Play && M->bHUD && M->School
     rect(W - x - 156, y, 156, 46, BlueBlack, 0.84);
     word(clockText, W - x - 136, y + 23, 20, Ivory, true);
     word(weather(), W - x - 16, y + 23, 15, Ice, false, 1.0);
+    drawSemesterHint();
     if (M->bGuide) {
         const double my = H - 198;
         rect(x, my, 306, 160, BlueBlack, 0.876);

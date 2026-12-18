@@ -19,6 +19,16 @@
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 查看室内导览，K 找电动车。地图从默认比例放大三档后能直接点宿舍楼名，导航到入口。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
 
+## v1.4.0 · 我的学期
+
+[**下载 Windows 游戏包**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.4.0/Ningliu219-v1.4.0-Win64.zip)　·　[**一分钟实机演示**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.4.0/Ningliu219-v1.4.0-Gameplay.mp4)　·　[第一节课和第一笔报酬](docs/Semester.md)　·　[录制方法](docs/SourceBuild.md#录制-v140-我的学期)
+
+[![打开我的学期，点击看实机](Review/Semester/termweek.png)](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.4.0/Ningliu219-v1.4.0-Gameplay.mp4)
+
+出了地铁按 **=**，或从 **Tab** 手机打开「我的学期」。去气象楼南广场报个社团，带着 88 元校园卡到红星小屋点餐。下午顺路送一单去图书馆，进门整理四本书，晚上去尚贤楼听「风向与风速」。按 **T** 可以在课表里等到上课，按 **M** 标记楼门。第 17 周交卷后能看到自己的加权绩点。
+
+**自由漫游仍保留全部五种装备。** 户外按 **F5** 切换模式，按 **Q** 打开面板。主键盘 **6** 手枪、**7** 自动步枪、**8** RPG、**9** 坦克、**-** 直升机。左键开火，右键瞄准，**G** 练浮靶，**End** 查看和修复场地。视频从 00:33 起演示武器、命中、坍塌和修复。
+
 ## v1.3.1 · 全玩法实机演示
 
 [![三种电动车进校方式，点击下载实机短片](Review/CampusTour/ThreeWays.jpg)](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.3.1/Ningliu219-v1.3.1-Gameplay.mp4)
@@ -49,7 +59,7 @@
 
 站在主路上，面对明德楼正门往右看。沿着南翼走到外楼梯旁，就能看到德克士小屋的红星和两把蓝伞。这里在尚贤楼东北侧，过斑马线就到往昔园。旧址已恢复为步道。
 
-自由漫游中按 **M**，放大明德楼东侧，点「德克士」标记店门，再按 **Enter** 直接到门外。也可以从南气园沿主路向西走。小屋目前开放外部区域。
+自由漫游中按 **M**，放大明德楼东侧，点「德克士」标记店门，再按 **Enter** 直接到门外。也可以从南气园沿主路向西走。v1.4.0 中可以下车走到店前按 **=** 点餐或取件。
 
 ![明德楼东侧实机画面，白墙红星、三段店招和路边的蓝伞](Review/EastCampus/mingde-shop.webp)
 

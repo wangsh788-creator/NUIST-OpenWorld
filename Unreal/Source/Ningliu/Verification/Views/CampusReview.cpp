@@ -1,4 +1,5 @@
 #include "NingliuMode.h"
+#include "Term/Finals.h"
 #include "CampusFrames.h"
 #include "Input/FrameInput.h"
 #include "Engine/Engine.h"
@@ -28,6 +29,7 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
     Weather = 0;
     WeatherMode = 0;
     Start(false);
+#include "SemesterShots.inl"
 #include "KitShots.inl"
 #include "CrossingShots.inl"
 #include "GardenShots.inl"

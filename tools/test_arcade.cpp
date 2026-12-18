@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <string_view>
 using namespace nl;
 
 namespace {
@@ -280,6 +281,12 @@ void interactions() {
             ready(50);
             shoot(bullet ? 4 : 1);
             check(field.down(0), "trunk across frame rates");
+            ready(0);
+            kit.traffic = {{{{-5., 0.}, .055, .64}, .92, 2.1, 2.12}};
+            shoot(1);
+            check(kit.sight.hull == 0 && kit.confirmation > 0 && std::string_view(kit.feedback) == "车辆受击" &&
+                      field.sites.empty(),
+                  "vehicle intercepts the shot before the wall");
         }
     }
 
@@ -299,6 +306,60 @@ void interactions() {
     check(field.sites.empty() && kit.chips.size() == 1 && kit.chips.front().count == 1, "old chips expire");
     kit.clearEffects();
     check(kit.chips.empty() && kit.touches.empty() && !kit.confirmation, "clear session feedback");
+}
+
+// Find a clear approach to a destructible stretch of the actual perimeter.
+// Use the real campus grid and repair code so an invisible wall after a
+// break or a missing collider after repair cannot pass this test.
+void perimeter(City& c, Run& sim, DamageField& field) {
+    sim.cars.clear();
+    for (int i = 0; i < int(c.fences.size()); ++i) {
+        const auto& f = c.fences[i];
+        if ((f.b - f.a).len() < 12.)
+            continue;
+        const V target = (f.a + f.b) * .5;
+        const V toward = (f.b - f.a).unit().cw();
+        const V start = target - toward * 22.;
+        const auto floor = c.ground(start);
+        if (floor.wet || std::abs(floor.h) > .1 || c.blocked(start, floor.h, 2., 3.))
+            continue;
+        auto blocked = [&]() {
+            const auto hit = c.traceShot({start, 1.35}, {target + toward, 1.35});
+            return hit.kind == ImpactKind::Fence && hit.index == i;
+        };
+        const auto hit = c.traceShot({start, 1.35}, {target + toward, 1.35});
+        if (!blocked() || c.blast(hit, .94) < 0)
+            continue;
+        field.clear();
+        Commands cmd;
+        cmd.view = toward.yaw();
+        for (Gear gear : {Gear::Pistol, Gear::Carbine, Gear::Launcher, Gear::Tank, Gear::Heli}) {
+            for (int rate : {30, 60, 120}) {
+                FreeKit kit;
+                sim.place(start, cmd.view, floor.h);
+                kit.select(gear, cmd.view);
+                kit.scope = kit.mounted();
+                const double pitch = kit.tank() ? -.062 : -.017;
+                for (int j = 0; j < rate / 2; ++j)
+                    kit.step(sim, cmd, pitch, 1. / rate);
+                check(kit.sight.kind == ImpactKind::Fence && kit.sight.index == i, "fence sight");
+                int shots = kits[int(gear)].speed ? 1 : 5;
+                for (int j = 0; j < 3 * rate; ++j) {
+                    if (shots && kit.rest <= 0) {
+                        kit.input.press = true;
+                        --shots;
+                    }
+                    kit.step(sim, cmd, pitch, 1. / rate);
+                }
+                check(!blocked() && field.sites.size() == 1 && field.sites[0].kind == ImpactKind::Fence,
+                      "clear line through the broken fence");
+                field.clear();
+                check(blocked(), "restored fence stops shots");
+            }
+        }
+        return;
+    }
+    check(false, "find a clear approach to the perimeter");
 }
 
 void realCampus() {
@@ -334,6 +395,7 @@ void realCampus() {
     }
     std::cout << "real roofs " << targets << "\n";
     check(targets >= 40, "campus coverage");
+    perimeter(c, sim, field);
 }
 }
 int main() {

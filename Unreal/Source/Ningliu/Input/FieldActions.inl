@@ -61,6 +61,9 @@ void ANingliuMode::ObserveAction(int code) {
         Open(ENLPage::Play);
         return;
     }
+    // Enter and the submit button share the receipt transition, not a command id.
+    if (result == Result::Save && FieldUI.view() == nl::ObservationView::Receipt)
+        ClubResult(2);
     if (result == Result::Save || result == Result::Go) {
         Scene.Sound(TEXT("stamp"), 0.27 * SoundVolume);
         if (!bSandbox && !Save(false))

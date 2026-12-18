@@ -71,6 +71,8 @@ void ANingliuMode::TourFilm() {
             verifyCut(Court.made > 0, TEXT("basket did not score"));
     } else if (TourReel == 2) {
 #include "TourGate.inl"
+    } else if (TourReel == 8) {
+#include "TourSemester.inl"
     } else if (TourReel == 6) {
 #include "TourChase.inl"
     } else if (TourReel == 7 && beat != Beat::Loadout) {

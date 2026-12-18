@@ -4,7 +4,7 @@ param(
         'Smoke', 'Full', 'Access', 'Posts', 'Academy', 'Library', 'Handbook', 'Traversal',
         'Commons', 'Story', 'Soccer', 'Weather', 'Skies', 'Contacts', 'Postures', 'Carry',
         'Circulator', 'Feng', 'Mingde', 'Lessons', 'Response', 'Oval', 'Roam', 'Architecture',
-        'Passages', 'Activities', 'Impacts', 'Breaks', 'Arcade', 'Wayfinding', 'Journal', 'Frames', 'Driving', 'Film'
+        'Passages', 'Activities', 'Impacts', 'Breaks', 'Arcade', 'Semester', 'Wayfinding', 'Journal', 'Frames', 'Driving', 'Film'
     )]
     [string]$Suite = 'Smoke',
     [ValidatePattern('^[A-Za-z0-9_-]+$')]
@@ -113,6 +113,16 @@ foreach ($hz in 30, 60, 90, 144) {
         if ($content -notmatch "N219 CHASE hz=$hz boost=$boost [^\r\n]* jumps=0 ") {
             throw "Missing smooth chase at $hz Hz, boost $boost"
         }
+    }
+}
+if ($Suite -eq 'Semester') {
+    foreach ($shot in $names) {
+        if ($shot.StartsWith('term') -and !$content.Contains("N219 TERM $shot ")) {
+            throw "Missing semester view $shot"
+        }
+    }
+    if (!$content.Contains('N219 VERIFY semester: schedule, exams, shifts, delivery, clubs and migration')) {
+        throw 'Missing semester round-trip checks'
     }
 }
 if ($Suite -eq 'Arcade') {

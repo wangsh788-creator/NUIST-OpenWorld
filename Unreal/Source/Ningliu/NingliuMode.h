@@ -23,6 +23,7 @@
 #include "FieldSportsView.h"
 #include "CampusLessons.h"
 #include "CampusDirectory.h"
+#include "Term/Desk.h"
 #include "OpticsBench.h"
 #include "ChartBench.h"
 #include "CampusStory.h"
@@ -72,7 +73,8 @@ enum class ENLPage : uint8 {
     Postures,
     Contacts,
     Observation,
-    Story
+    Story,
+    Semester
 };
 
 struct FNLCameraSubject;
@@ -128,6 +130,27 @@ public:
     nl::PostureAccess PostureStatus(int Mode) const;
     bool LeavePosture();
     void PostureAction(int Code);
+    nl::term::Semester Semester;
+    nl::desk::View Desk;
+    int AcademicMinute = -1;
+    FString DeskMessage;
+    bool bDeskError = false;
+    nl::term::Moment AcademicTime() const { return Semester.at(int(CurrentTime())); }
+    int SeatedCourse() const;
+    nl::term::Stop CampusStop() const;
+    bool MayWait() const;
+    void SyncTermClock(bool NextDay = false);
+    bool ClubResult(int Club);
+    void OpenSemester();
+    void SemesterAction(int Code);
+    void ReadSemesterKeys(const FNLInputFrame& Keys);
+    void DeskNote(const FString& Message, bool Error = false);
+    void SaveSemester(const FString& Message);
+    void MarkDestination(nl::term::Stop Stop, int Course = -1);
+    void StudyAtDesk(int Code);
+    void WorkAtDesk(int Code);
+    void FriendsAtDesk(int Code);
+    void ChangeDate(int Code);
     nl::CampusContacts Contacts;
     nl::ContactSession ContactUI;
     double ContactFarewell[3] = {};

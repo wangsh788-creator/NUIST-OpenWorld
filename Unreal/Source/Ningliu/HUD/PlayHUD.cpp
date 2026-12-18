@@ -26,6 +26,7 @@ void FFrame::drawPlay() {
     word(weather(), W - margin - 112, margin + 24, 17, Pale, true, 0.5);
     line(W - margin - 75, margin + 13, W - margin - 75, margin + 38, Pale, 1, 0.4);
     word(TEXT("Tab"), W - margin - 38, margin + 24, 16, Ivory, true, 0.5);
+    drawSemesterHint();
 #include "PassHUD.inl"
 #include "TrackHUD.inl"
 #include "FieldInvite.inl"

@@ -717,6 +717,7 @@ void ANingliuMode::ValidateGameplay() {
 #include "StoryValidation.inl"
 #include "ContactValidation.inl"
 #include "InputValidation.inl"
+#include "SemesterValidation.inl"
     // Exercise the on-disk path with a unique QA directory only.
     VerificationSlots = TestDir / TEXT("TemporarySaves") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
     bHasSave = false;

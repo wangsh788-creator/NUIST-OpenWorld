@@ -235,6 +235,7 @@ struct Geometry {
 #include "SchoolRooms.inl"
 #include "SchoolHall.inl"
 #include "LibraryScene.inl"
+#include "Term/CoffeeWindow.inl"
 #include "CommonsScene.inl"
 }
 }
@@ -297,9 +298,10 @@ void FNLSchoolScene::Init(FNLScene& scene) {
         nl::TeachingPlan p;
         p.site = i;
         Geometry door(i);
-        if (p.library())
+        if (p.library()) {
             libraryMesh::headers(door);
-        else
+            libraryMesh::coffeeWindow(door);
+        } else
             entrance(door, p, true);
         if (p.mingde())
             entrance(door, p, true, true);

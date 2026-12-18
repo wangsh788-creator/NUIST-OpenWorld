@@ -12,6 +12,8 @@ void ANingliuMode::Act(int Code, bool FineLook) {
     // 帮助手册覆盖当前页面。关闭前，方向键和数字键只用于翻页。
     if (Code == nl::ui::Handbook || Page == ENLPage::Help)
         return ManualAction(Code);
+    if (Code >= nl::desk::Open && Code < nl::desk::Last)
+        return SemesterAction(Code);
     if (nl::busui::code(Code))
         return BusAction(Code);
     if (Code >= nl::ui::Letters && Code < 1720)

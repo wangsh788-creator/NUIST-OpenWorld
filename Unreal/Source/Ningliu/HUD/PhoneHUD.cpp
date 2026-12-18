@@ -68,11 +68,16 @@ void FFrame::drawPhoneOrPause() {
                                      : FString::Printf(TEXT("今天已拍 %d 张照片"), M->PhotoCount),
                  x, y + 561, 17, Pale, false, 0, 1.0, false, 376.0);
         }
+        button(nl::desk::Open, x + 195, y + 596, 181, 37, TEXT("我的学期"), TEXT("="), true);
         if (!roam && M->Record.count()) {
-            word(FString::Printf(TEXT("警告处分 %d 次   ·   派出所笔录 %d 次   ·   最近 %02d:%02d"),
-                                 M->Record.school, M->Record.visits, int(M->Record.when) / 60,
+            word(FString::Printf(TEXT("警告 %d 次    笔录 %d 次"), M->Record.school, M->Record.visits), x,
+                 y + 604, 15, Amber, true, 0, 1.0, false, 181.0);
+            word(FString::Printf(TEXT("最近一次    %02d:%02d"), int(M->Record.when) / 60,
                                  int(M->Record.when) % 60),
-                 x, y + 602, 16, Amber, true, 0, 1.0, false, 376.0);
+                 x, y + 623, 14, Pale);
+        } else {
+            word(FString::Printf(TEXT("校园卡  ¥%.2f"), M->Semester.card.balance / 100.0), x, y + 615, 17, Ice,
+                 true, 0, 1.0, false, 181.0);
         }
         button(nl::ui::TransitCard, x, y + 640, 106, 56, TEXT("交通卡"));
         button(nl::ui::Bag, x + 117, y + 640, 147, 56, TEXT("随身物品"), TEXT("F3"));

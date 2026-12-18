@@ -61,7 +61,25 @@ enum Beat {
     Facade,
     Rocket,
     Armor,
-    Fly
+    Fly,
+    // Semester update
+    FairOpen,
+    NewMember,
+    ClubLap,
+    RedStar,
+    Lunch,
+    Courier,
+    Takeout,
+    Handoff,
+    CoffeeBar,
+    Latte,
+    Shelving,
+    Corridor,
+    SemesterPlan,
+    Attend,
+    Exam,
+    Marks,
+    Yearbook
 };
 struct Cut {
     int reel;
@@ -128,7 +146,24 @@ constexpr Cut list[] = {{1, Welcome, 61, TEXT("title")},
                         {7, Facade, 73, TEXT("gate")},
                         {7, Rocket, 170, TEXT("gate")},
                         {7, Armor, 115, TEXT("gate")},
-                        {7, Fly, 167, TEXT("gate")}};
+                        {7, Fly, 167, TEXT("gate")},
+                        {8, FairOpen, 60, TEXT("termcampus"), true},
+                        {8, NewMember, 90, TEXT("termphone")},
+                        {8, ClubLap, 45, TEXT("tracklap"), true},
+                        {8, RedStar, 45, TEXT("termmealplace"), true},
+                        {8, Lunch, 60, TEXT("termmealplace")},
+                        {8, Courier, 60, TEXT("termcard")},
+                        {8, Takeout, 45, TEXT("leanstraight"), true},
+                        {8, Handoff, 75, TEXT("termpick")},
+                        {8, CoffeeBar, 45, TEXT("termcoffeeplace"), true},
+                        {8, Latte, 45, TEXT("termdrop")},
+                        {8, Shelving, 90, TEXT("termcoffee")},
+                        {8, Corridor, 45, TEXT("md05linkfp"), true},
+                        {8, SemesterPlan, 75, TEXT("termweek")},
+                        {8, Attend, 75, TEXT("termseat")},
+                        {8, Exam, 105, TEXT("termpaper")},
+                        {8, Marks, 60, TEXT("termgrades")},
+                        {8, Yearbook, 60, TEXT("group074vee"), true}};
 
 constexpr int frames(int reel) {
     int total = 0;

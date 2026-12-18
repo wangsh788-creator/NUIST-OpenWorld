@@ -36,6 +36,8 @@ CUTS = [{} for _ in range(8)]
 LENGTH = [0] * 8
 for n, name, count, scene in re.findall(r'\{(\d), (\w+), (\d+), TEXT\("(.*?)"\)', SCRIPT):
     i = int(n)
+    if i >= len(CUTS):  # Later update reels have their own edit.
+        continue
     CUTS[i][name] = (LENGTH[i], LENGTH[i] + int(count), scene)
     LENGTH[i] += int(count)
 lengths = LENGTH[1:]

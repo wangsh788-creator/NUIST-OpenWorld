@@ -71,6 +71,8 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
             return ReadTossKeys(Keys);
     }
 
+    if ((Page == ENLPage::Play || Page == ENLPage::Phone) && press(EKeys::Equals))
+        return OpenSemester();
     if ((Page == ENLPage::Play || Page == ENLPage::Phone) && press(EKeys::F3)) {
         Act(nl::ui::Bag);
         return;
@@ -82,7 +84,7 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
     if (!Kit.active()) {
 #include "BusKeys.inl"
     }
-    if (bSandbox && bGameStarted && Page != ENLPage::Photo && Page != ENLPage::Bag &&
+    if (bSandbox && bGameStarted && Page != ENLPage::Semester && Page != ENLPage::Photo && Page != ENLPage::Bag &&
         Page != ENLPage::Postures && Page != ENLPage::Contacts && Page != ENLPage::Observation &&
         press(EKeys::Q)) {
         if (Page == ENLPage::Roam)

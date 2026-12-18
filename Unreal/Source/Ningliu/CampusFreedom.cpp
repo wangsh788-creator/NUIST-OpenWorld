@@ -18,6 +18,8 @@ void ANingliuMode::EnableFreedom() {
         }
     }
     ResetContactUI();
+    Desk = {};
+    AcademicMinute = -1;
     FieldUI.reset();
     if (Sim->posture.active()) {
         if (!School.active())

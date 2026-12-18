@@ -325,6 +325,10 @@ void ANingliuMode::Start(bool bSkip) {
     BusRelief.reset();
     WeatherLessons.reset();
     WeatherClass.close();
+    Semester = {};
+    AcademicMinute = -1;
+    Desk = {};
+    DeskMessage.Reset();
     Contacts.reset();
     ResetContactUI();
     FieldBook.reset();

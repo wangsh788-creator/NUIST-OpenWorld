@@ -5,6 +5,13 @@
         'photo', 'shutter', 'memories'
     )
 
+    Semester = @(
+        'termweek', 'termconflict', 'termcard', 'termcoffee', 'termcoffeeplace', 'termmealplace'
+        'termpick', 'termdrop', 'termbooks', 'termpaid', 'termclubs', 'termletter'
+        'termphone', 'termcampus', 'termseat', 'termpresent', 'termprompt', 'termpaper'
+        'termcheck', 'termgrades', 'termmap', 'shutter', 'memories'
+    )
+
     Arcade = @(
         'kitmenu', 'kitpistol', 'kitcarbine', 'kitcarbineaim', 'kittarget', 'kitrocket', 'kitwall'
         'kitbreach', 'kitcollapsefalling', 'kitcollapse', 'kitrestore', 'kittank', 'kittankfire'

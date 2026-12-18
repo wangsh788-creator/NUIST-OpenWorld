@@ -14,7 +14,7 @@ $all = @(
     'break', 'breakcut', 'break-audio', 'break-archive', 'weather', 'precipitation'
     'weather_observation', 'observation_map', 'field_actions', 'observation_hud', 'field-sports'
     'transition', 'field-audio', 'handbook', 'ride', 'waterfront', 'story', 'commons', 'traversal'
-    'vault-pose', 'frames', 'drivecamera', 'people', 'lotus_walk', 'oufang', 'arcade'
+    'vault-pose', 'frames', 'drivecamera', 'people', 'lotus_walk', 'oufang', 'arcade', 'term'
 )
 if (!$PSBoundParameters.ContainsKey('Suite')) {
     $Suite = $all

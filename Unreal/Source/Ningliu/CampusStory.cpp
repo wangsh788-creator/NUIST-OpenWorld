@@ -340,6 +340,7 @@ void ANingliuMode::StoryAction(int code) {
             if (!Edition.wake(bed))
                 return;
             Sim->skytime = 462.0;
+            SyncTermClock(true);
             School.commonRoom.dim = false;
             StoryGather();
         } else

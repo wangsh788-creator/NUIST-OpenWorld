@@ -4,6 +4,8 @@
 
 void ANingliuMode::ReadMenuKeys(const FNLInputFrame& Keys, double Dt) {
     switch (Page) {
+        case ENLPage::Semester:
+            return ReadSemesterKeys(Keys);
         case ENLPage::Bag:
             return ReadBagKeys(Keys);
         case ENLPage::Lesson:

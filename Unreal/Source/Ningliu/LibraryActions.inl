@@ -58,6 +58,8 @@ if (School.library()) {
     if (code == nl::ui::PreviousPage || code == nl::ui::NextPage) {
         if (card.turnPage(code == nl::ui::PreviousPage ? -1 : 1)) {
             Scene.Sound(TEXT("step_alt"), 0.067 * SoundVolume);
+            if (card.page() == 1)
+                ClubResult(0);
             const auto event =
                 card.page() == 1 ? Contacts.read(card.title, ContactContext()) : nl::ContactEvent::None;
             if (nl::CampusContacts::changed(event)) {

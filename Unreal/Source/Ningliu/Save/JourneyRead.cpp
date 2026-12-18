@@ -3,6 +3,7 @@
 #include "MingdeReturn.h"
 #include "JourneyBag.inl"
 #include "JourneyLearning.inl"
+#include "JourneyTerm.inl"
 #include "JourneyContacts.inl"
 #include "JourneyField.inl"
 #include "JourneyBreaks.inl"
@@ -461,6 +462,11 @@ struct FJourneyReader {
         Mode.JournalUntil = 0.0;
         nl::study_save::Read(*Root, Mode.QuestStep >= 3, Mode.Sim->metro.journeys, Mode.Journal,
                              Mode.WeatherLessons);
+        Mode.Desk = {};
+        Mode.DeskMessage.Reset();
+        Mode.AcademicMinute = int(Mode.Sim->skytime);
+        if (!nl::term_save::Read(*Root, Mode.AcademicMinute, Mode.Semester))
+            UE_LOG(LogTemp, Warning, TEXT("N219 invalid semester data, continuing journey with a new term"));
         nl::contact_save::Read(*Root, Mode.Contacts);
         Mode.ResetContactUI();
         nl::field_save::Read(*Root, Mode.FieldBook);

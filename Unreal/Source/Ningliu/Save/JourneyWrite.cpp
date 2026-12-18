@@ -1,6 +1,7 @@
 #include "NingliuMode.h"
 #include "JourneyBag.inl"
 #include "JourneyLearning.inl"
+#include "JourneyTerm.inl"
 #include "JourneyContacts.inl"
 #include "JourneyField.inl"
 #include "JourneyBreaks.inl"
@@ -236,6 +237,7 @@ struct FJourneyWriter {
             Root->SetArrayField(TEXT("eastLoop"), MoveTemp(bus));
         }
         nl::study_save::Write(*Root, Mode.Journal, Mode.WeatherLessons);
+        nl::term_save::Write(*Root, Mode.Semester);
         nl::contact_save::Write(*Root, Mode.Contacts);
         nl::field_save::Write(*Root, Mode.FieldBook);
         if (Mode.QuestStep >= 3 && Mode.Edition.valid()) {

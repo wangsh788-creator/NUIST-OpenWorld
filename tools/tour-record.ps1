@@ -5,7 +5,7 @@
 param(
     [Parameter(Mandatory)][string]$GameDir,
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Tag = 'tour01',
-    [ValidateRange(1, 7)][int[]]$Reel = (1..7)
+    [ValidateRange(1, 8)][int[]]$Reel = (1..7)
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
