@@ -172,6 +172,7 @@ struct Action {
     }
 
     void stop();
+    void advanceReactions(double dt);
     void before(const Run& run, const TeachingPlan& plan, double dt, const ActionInput& input, Commands& cmd);
     void after(Run& run, TeachingPlan& plan, double dt);
 

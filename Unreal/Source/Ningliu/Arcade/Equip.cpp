@@ -1,5 +1,36 @@
 #include "NingliuMode.h"
 #include "Input/FrameInput.h"
+#include "PeopleSweep.h"
+
+void ANingliuMode::ResolveKitContacts() {
+    bool dispatched = false;
+    for (const auto& hit : Kit.touches) {
+        const auto& who = hit.who;
+        bool mobile = false;
+        if (Life && (who.role == nl::Role::Student || who.role == nl::Role::Rider)) {
+            for (auto& npc : Life->actors) {
+                if (npc.id != who.id || !nl::people::target(npc.kind))
+                    continue;
+                if (!npc.reaction.active)
+                    nl::people::launch(npc, hit.direction, hit.direction * hit.impulse, {});
+                mobile = true;
+                break;
+            }
+        }
+        if (!mobile) {
+            // A guard or a story character keeps their station after recovering.
+            auto& list = Action.responses;
+            std::erase_if(list, [&](const nl::Reaction& r) { return r.key == who.key(); });
+            list.push_back({who.key(), 0, nl::turn(hit.direction.yaw() + nl::halfTurn), who.id & 1u ? -1. : 1.,
+                            1, hit.impulse > 4.5 && !who.seated()});
+        }
+        dispatched |= Response.dispatch(*Sim, School, Action, who, ViewYaw);
+    }
+    Scene.Sound(TEXT("touch"), .42 * SoundVolume);
+    if (dispatched)
+        Scene.Sound(TEXT("message"), .33 * SoundVolume, .88);
+    Kit.touches.clear();
+}
 
 void ANingliuMode::StoreKit() {
     if (Kit.active()) {

@@ -8,7 +8,12 @@ void FFrame::drawKit() {
     const bool cool = k.reload > 0;
     constexpr double margin = 39;
     drawNavigation(margin);
-    const uint32 colour = k.hitMarker > 0 ? Sun : k.sight.kind == nl::ImpactKind::Vehicle ? Ice : Ivory;
+    const uint32 colour = k.hitMarker > 0                                                  ? Sun
+                          : k.sight.kind == nl::ImpactKind::Vehicle || k.sight.person >= 0 ? Ice
+                                                                                           : Ivory;
+    if (k.confirmation > 0 && k.contest <= 0)
+        word(UTF8_TO_TCHAR(k.feedback), C, Y - 48, 16, Amber, true, .5, nl::clamp(k.confirmation * 5, 0, 1),
+             true);
     const bool ready = !k.tank() || std::abs(nl::turn(M->ViewYaw - rig.turret)) < .09;
     const double gap = (k.mounted() ? 12. : 8.) + k.recoil * 10. - k.zoom * 2;
     rect(C - 2, Y - 2, 4, 4, colour);

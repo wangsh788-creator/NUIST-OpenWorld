@@ -10,16 +10,20 @@ void ANingliuHUD::DrawHUD() {
     if (!M || !Canvas || Canvas->SizeX < 128 || Canvas->SizeY < 100)
         return;
     M->Clicks.Reset();
-    if ((M->bPhotoDelay && !M->ViewingIssue()) || (M->bFilm && M->bFilmHide))
+    if ((M->bPhotoDelay && !M->ViewingIssue()) || (M->bFilm && M->bFilmHide && !M->TourPanel))
         return;
     if (!RuntimeFont) {
         RuntimeFont = NewObject<UFont>(this);
         RuntimeFont->FontCacheType = EFontCacheType::Runtime;
     }
-    NingliuUI::FFrame(*this, Canvas, M).draw();
+    NingliuUI::FFrame frame(*this, Canvas, M);
+    if (M->TourPanel)
+        return frame.drawTourGate();
+    frame.draw();
 }
 
 namespace NingliuUI {
+#include "TourGate.inl"
 void FFrame::draw() {
     if (!M->bReady) {
         rect(0, 0, W, H, BlueBlack);

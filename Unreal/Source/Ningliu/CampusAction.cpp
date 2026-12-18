@@ -454,6 +454,14 @@ void Action::before(const Run& run, const TeachingPlan& plan, double dt, const A
     }
 }
 
+void Action::advanceReactions(double dt) {
+    for (auto& r : responses)
+        r.age += dt;
+    responses.erase(
+        std::remove_if(responses.begin(), responses.end(), [](auto& r) { return r.age > r.duration(); }),
+        responses.end());
+}
+
 void Action::after(Run& run, TeachingPlan& plan, double dt) {
     auto down = [dt](double& t) {
         t = std::max(0.0, t - dt);
@@ -472,11 +480,7 @@ void Action::after(Run& run, TeachingPlan& plan, double dt) {
         stance = approach(stance, 0.0, dt * 4.6);
     if (tint <= 0.0)
         feedback = Result::None;
-    for (auto& r : responses)
-        r.age += dt;
-    responses.erase(
-        std::remove_if(responses.begin(), responses.end(), [](auto& r) { return r.age > r.duration(); }),
-        responses.end());
+    advanceReactions(dt);
     if (drill.active()) {
         const int past = drill.against, missed = drill.evades;
         const bool held = drill.blocked > 0.0;

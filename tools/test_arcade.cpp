@@ -112,6 +112,9 @@ void equipment() {
     for (int j = 0; j < 120; j++)
         kit.step(sim, keys, 0, 1. / 60);
     check(kit.ammo() == 30 && kit.fills == 1 && kit.bursts.size() < 160, "reload");
+    check(field.sites.size() == 3 && field.sites.front().kind == ImpactKind::Building, "sustained fire cuts");
+    field.clear();
+    kit.clearEffects();
     kit.camera(sim, keys.view, 0);
     kit.challenge(sim);
     check(!kit.kites.empty() && kit.contest == 45, "targets");
@@ -168,6 +171,136 @@ void equipment() {
     }
 }
 
+void interactions() {
+    City c;
+    check(Block{}.load(c), "contact scene");
+    DamageField field;
+    c.damage = &field;
+    Run sim(c);
+    sim.cars.clear();
+    sim.enableRoam();
+    field.allowFence = true;
+    Commands keys;
+    keys.view = tau / 4;
+    FreeKit kit;
+    auto fire = [&](Gear gear, double pitch = 0., int frames = 60) {
+        kit.select(gear, keys.view);
+        kit.input.press = true;
+        for (int i = 0; i < frames; ++i)
+            kit.step(sim, keys, pitch, 1. / 60);
+    };
+    sim.place({-25, 0}, keys.view, .055);
+    kit.people = {{Role::Student, 52, {{-7, 0}, .055}}, {Role::Rider, 42, {{-13, 0}, .055}}};
+    fire(Gear::Pistol, -.03, 1);
+    check(kit.touches.size() == 1 && kit.touches[0].who.id == 42 && kit.points == 0, "nearest actor only");
+    check(kit.touches.size() == 1 && kit.touches[0].impulse < 4.5 && kit.hitMarker > 0, "pistol feedback");
+    kit.step(sim, keys, 0, .01);
+    check(kit.touches.empty(), "contact consumed exactly once");
+    kit.people.pop_back();
+    fire(Gear::Carbine, -.03, 1);
+    check(kit.touches.size() == 1 && kit.touches[0].who.id == 52 && kit.touches[0].impulse > 4.5, "carbine");
+    kit.traffic = {{{{-12, 0}, .055}, .91, 2.3, 1.52}};
+    fire(Gear::Carbine, -.03, 1);
+    check(kit.touches.empty() && kit.sight.hull == 0, "car blocks shot");
+    kit.traffic.clear();
+    kit.people = {{Role::Guard, 7, {{14.1, 0}, .055}}};
+    fire(Gear::Pistol, -.01, 1);
+    check(kit.touches.empty() && kit.sight.kind == ImpactKind::Building, "opaque wall");
+    for (auto weapon : {Gear::Launcher, Gear::Tank}) {
+        kit.clearEffects();
+        field.clear();
+        kit.people = {{Role::Friend, 11, {{-7, 0}, .055}},
+                      {Role::Student, 8, {{-8, 1.3}, .055}},
+                      {Role::Guard, 1, {{-6, 8}, .055}}};
+        const int prior = kit.impacts;
+        kit.select(weapon, keys.view);
+        if (kit.tank())
+            kit.scope = true;
+        const double angle = kit.tank() ? -.092 : -.03;
+        for (int j = 0; j < 20; j++)
+            kit.step(sim, keys, angle, .016);
+        kit.input.press = true;
+        for (int j = 0; j < 50; j++)
+            kit.step(sim, keys, angle, j % 2 ? .017 : .04);
+        check(kit.impacts == prior + 2 && field.sites.empty(), "swept round and bounded splash");
+    }
+    kit.clearEffects();
+    kit.people = {{Role::Student, 7, {{-8, 0}, .055}}};
+    kit.select(Gear::Pistol, keys.view);
+    kit.camera(sim, keys.view, 0);
+    kit.challenge(sim);
+    kit.input.press = true;
+    kit.step(sim, keys, 0, .016);
+    check(kit.touches.empty() && kit.points == 100, "floating exercise is separate");
+    kit.clearEffects();
+    sim.place({-22, 50}, keys.view, .055);
+    for (int i = 0; i < 3; ++i)
+        fire(Gear::Pistol);
+    check(!field.down(0), "tree survives three");
+    fire(Gear::Pistol);
+    check(field.down(0), "sustained pistol breaks tree");
+    field.clear();
+    kit = {};
+    fire(Gear::Tank, -.05);
+    check(field.down(0), "tank breaks tree");
+
+    // A new scene for each cell keeps magazines, aim and damage independent.
+    for (Gear g : {Gear::Pistol, Gear::Carbine, Gear::Launcher, Gear::Tank, Gear::Heli}) {
+        for (int hz : {30, 60, 120}) {
+            const bool bullet = !kits[int(g)].speed;
+            const double pitch = g == Gear::Tank ? -.048 : -.016;
+            auto ready = [&](double z) {
+                field.clear();
+                kit = {};
+                sim.place({-22., z}, keys.view, .055);
+                kit.select(g, keys.view);
+                kit.scope = kit.mounted();
+                for (int j = 0; j < hz / 3; ++j)
+                    kit.step(sim, keys, pitch, 1. / hz);
+            };
+            auto shoot = [&](int n) {
+                for (int j = 0; j < 5 * hz && n > 0; ++j) {
+                    if (kit.rest <= 0) {
+                        kit.input.press = true;
+                        --n;
+                    }
+                    kit.step(sim, keys, pitch, 1. / hz);
+                }
+                for (int j = 0; j < hz / 2; ++j)
+                    kit.step(sim, keys, pitch, 1. / hz);
+            };
+            ready(0);
+            kit.people = {{Role::Friend, 14, {{-5., 0.}, .055}}};
+            shoot(1);
+            check(kit.impacts == 1 && field.sites.empty(), "live actor across frame rates");
+            ready(0);
+            shoot(bullet ? 10 : 1);
+            check(!field.sites.empty() && field.sites.front().kind == ImpactKind::Building,
+                  "wall across frame rates");
+            ready(50);
+            shoot(bullet ? 4 : 1);
+            check(field.down(0), "trunk across frame rates");
+        }
+    }
+
+    // Hits on one stretch of wall must not damage distant panels.
+    kit = {};
+    field.clear();
+    sim.place({-22, 0}, keys.view, .055);
+    for (int i = 0; i < 9; ++i)
+        fire(Gear::Carbine);
+    sim.place({-22, 6}, keys.view, .055);
+    fire(Gear::Carbine);
+    check(field.sites.empty() && kit.chips.size() == 2, "separate panels");
+    sim.place({-22, 0}, keys.view, .055);
+    for (int i = 0; i < 130; ++i)
+        kit.step(sim, keys, 0., .1);
+    fire(Gear::Carbine);
+    check(field.sites.empty() && kit.chips.size() == 1 && kit.chips.front().count == 1, "old chips expire");
+    kit.clearEffects();
+    check(kit.chips.empty() && kit.touches.empty() && !kit.confirmation, "clear session feedback");
+}
+
 void realCampus() {
     std::ifstream file("Unreal/Content/Campus/assets/routes.dat", std::ios::binary);
     std::vector<uint8_t> data{std::istreambuf_iterator<char>(file), {}};
@@ -206,6 +339,7 @@ void realCampus() {
 int main() {
     geometry();
     equipment();
+    interactions();
     realCampus();
     std::cout << tests << " checks, " << failures << " failures\n";
     return failures ? 1 : 0;

@@ -82,3 +82,14 @@ $game = Join-Path $archive.FullName 'Windows'
 ```
 
 每次换一个拍摄编号。原始帧和音轨在 `.work/kitfilm-take01` 下，导出文件为 `Review/Ningliu219-v1.3.0-Gameplay.mp4`。已有成片需自行改名保留。检查脚本会对照发射、命中和坍塌日志核对声音，再逐帧解码成片，检查画幅、帧数、时长、声音与七个章节。
+
+## 录制 v1.3.1 全玩法演示
+
+用 v1.3.1 独立版和该标签的录制工具。七组镜头使用游戏内的预设起点和操作，每秒取 30 帧，同时记录游戏原声。录制在后台运行，独立于玩家的旅程。建议预留 25 GB 磁盘空间，准备 Python 3.10 或更新版本、NumPy、SciPy、微软雅黑，以及支持 libass、libx264 和 AAC 的 FFmpeg。
+
+```powershell
+.\tools\tour-record.ps1 -GameDir $game -Tag tour01
+python -B tools/tour_encode.py tour01 --ffmpeg ffmpeg.exe
+```
+
+原始文件在 `.work/tour-tour01-1` 到 `.work/tour-tour01-7`。录制中断后可指定缺少的组，例如 `-Reel 3,4`。已有的组不会被覆盖。剪辑脚本按 [镜头表](../Unreal/Source/Ningliu/Film/Tour.h) 读取 58 段画面，门岗的三个镜头合成等宽三分屏，其他镜头顺序剪辑。[配乐](../Music/CampusTour/score.py) 由程序合成。导出文件为 `.work/tour-edit-tour01/Ningliu219-v1.3.1-Gameplay.mp4`。加 `--verify` 可单独执行音画检查，包括逐帧解码、章节、响度和峰值。

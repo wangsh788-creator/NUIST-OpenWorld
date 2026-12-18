@@ -544,9 +544,15 @@ void ANingliuMode::UpdateVisuals(double Dt) {
     bool menu = Page == ENLPage::Profile;
     const bool meeting = Record.inside() && bGameStarted && !menu && Page != ENLPage::Home;
     Action.people.clear();
+    Kit.people.clear();
+    Kit.traffic.clear();
     const bool indoor = School.active() && !menu && Page != ENLPage::Home && bGameStarted && !meeting;
     Lessons.Draw(*this, indoor);
     BusLook.Update(Line, WorldTime, Scene.Solar, Line.state.aboard && bFirst);
+    if (bSandbox && (Kit.active() || !Kit.rounds.empty()) && Line.ready()) {
+        const auto& bus = Line.vehicle();
+        Kit.traffic.push_back({bus.pose, bus.halfWidth(), bus.halfLength(), bus.height()});
+    }
     FActorFrame{*this, menu, meeting, indoor}.Draw(Dt);
 }
 
@@ -650,6 +656,8 @@ void ANingliuMode::Ambient(double Dt) {
                 if (distance > (Quality == 0 ? 125 : 210))
                     continue;
                 bool bus = A.kind == nl::LifeKind::Shuttle;
+                if (bSandbox && (Kit.active() || !Kit.rounds.empty()))
+                    Kit.traffic.push_back({A.pose, bus ? .99 : .94, bus ? 2.91 : 2.31, bus ? 2.76 : 1.45});
                 FString key = bus ? TEXT("bus") : TEXT("car");
                 auto& R = Get(key, key, FString());
                 const uint32 shades[] = {0x546779, 0x955244, 0x333838, 0xa7b4bd,

@@ -20,6 +20,11 @@ Pose Kite::position(double time) const {
 }
 
 void FreeKit::clearEffects() {
+    touches.clear();
+    chips.clear();
+    people.clear();
+    traffic.clear();
+    confirmation = 0;
     rounds.clear();
     bursts.clear();
     kites.clear();
@@ -61,6 +66,7 @@ void FreeKit::camera(const Run& sim, double yaw, double tilt) {
         }
     }
     sight = sim.city->traceShot(eye, along(eye, pitch, 475.0));
+    traceActors(sim, eye, along(eye, pitch, 475.0), sight, contest > 0);
     traceKite(eye, along(eye, pitch, 475.0), sight);
     range = rangeTo(eye, sight.at);
 }
@@ -146,15 +152,36 @@ void FreeKit::pop(int index) {
     ++strikes;
 }
 
-void FreeKit::explode(const City& city, const ShotHit& hit, double power) {
+#include "KitContacts.inl"
+
+void FreeKit::explode(const Run& sim, const ShotHit& hit, double power, bool practice) {
+    const City& city = *sim.city;
     const Pose p = hit.at;
     ++booms;
     trail(Burst::Fireball, p, p, 1.44, power);
     shake = std::max(shake, power * clamp(1.0 - rangeTo(eye, p) / 95, .04, 1));
-    if (hit.kind != ImpactKind::Vehicle && hit.hit()) {
+    // Resolve the shock front before opening the wall it just reached.
+    if (!practice && contest <= 0 && hit.hit()) {
+        for (int i = 0; i < int(people.size()); ++i) {
+            Pose q = people[i].at;
+            q.h += .93;
+            const auto d = rangeTo(q, p);
+            const double radius = 3.65 * std::sqrt(power);
+            if (i != hit.person && d > radius)
+                continue;
+            Pose above{p.p + hit.normal * .09, p.h + .18};
+            if (i != hit.person && city.traceShot(above, q).hit())
+                continue;
+            const V outward = (q.p - p.p).size2() < .001 ? hit.normal * -1 : (q.p - p.p).unit();
+            contact(i, outward, 5.2 + 4.0 * clamp(1 - d / radius, 0, 1));
+        }
+    }
+    if (hit.hull >= 0)
+        mark("车辆受击");
+    if (hit.kind != ImpactKind::Vehicle && hit.hit() && hit.person < 0 && hit.hull < 0) {
         const int id = city.blast(hit, power);
-        if (id >= 0)
-            hitMarker = .17;
+        if (id >= 0 && touches.empty())
+            mark(hit.kind == ImpactKind::Tree ? "树干折断" : "结构受损");
     }
     for (int i = 0; i < int(kites.size()); ++i) {
         const auto q = kites[i].position(clock);
@@ -176,13 +203,20 @@ void FreeKit::shoot(const Run& sim) {
     muzzle.h -= .18;
     if (style.speed == 0) {
         auto stop = city.traceShot(eye, along(eye, pitch, 475.0));
+        traceActors(sim, eye, along(eye, pitch, 475.0), stop, contest > 0);
         const int target = traceKite(eye, along(eye, pitch, 475.0), stop);
         trail(Burst::Trace, along(muzzle, pitch, .71), stop.at, .077, 1.0);
         if (target >= 0)
             pop(target);
+        else if (stop.person >= 0)
+            contact(stop.person, front(eye.ang), gear == Gear::Pistol ? 4.0 : 5.2);
         else if (stop.hit()) {
             trail(Burst::Spark, stop.at, stop.at, .28, 1.0);
-            if (!stop.ground)
+            if (stop.hull >= 0)
+                mark("车辆受击");
+            else if (!stop.ground && contest <= 0)
+                chip(city, stop);
+            if (!stop.ground && stop.hull < 0)
                 trail(Burst::Ring, stop.at, {stop.normal, 0}, 6.0, 1.0);
         }
         return;
@@ -199,9 +233,10 @@ void FreeKit::shoot(const Run& sim) {
         }
     } else
         muzzle = along(muzzle, pitch, .79);
-    const auto wall = city.traceShot(at, muzzle);
+    auto wall = city.traceShot(at, muzzle);
+    traceActors(sim, at, muzzle, wall, contest > 0);
     if (wall.hit()) {
-        explode(city, wall, style.power);
+        explode(sim, wall, style.power, contest > 0);
         return;
     }
     // Converge the muzzle and the lens on the selected point. A turning
@@ -218,22 +253,23 @@ void FreeKit::shoot(const Run& sim) {
     }
     muzzle.ang = heading;
     rounds.push_back({muzzle, muzzle, front(heading) * (style.speed * std::cos(elev)),
-                      style.speed * std::sin(elev), 0, gear});
+                      style.speed * std::sin(elev), 0, gear, contest > 0});
 }
 
-void FreeKit::advanceRounds(const City& city, double dt) {
+void FreeKit::advanceRounds(const Run& sim, double dt) {
     for (auto& round : rounds) {
         const auto& spec0 = kits[int(round.gear)];
         Pose next = round.at;
         next.p += round.velocity * dt;
         next.h += round.rise * dt - .5 * spec0.gravity * dt * dt;
-        auto hit = city.traceShot(round.at, next);
+        auto hit = sim.city->traceShot(round.at, next);
+        traceActors(sim, round.at, next, hit, round.practice || contest > 0);
         traceKite(round.at, next, hit);
         round.age += dt;
         round.rise -= dt * spec0.gravity;
         round.at = hit.at;
         if (hit.hit() || round.age >= 7.0) {
-            explode(city, hit, spec0.power);
+            explode(sim, hit, spec0.power, round.practice);
             round.age = 8;
         }
     }
@@ -241,6 +277,7 @@ void FreeKit::advanceRounds(const City& city, double dt) {
 }
 
 void FreeKit::step(Run& sim, const Commands& cmd, double tilt, double dt) {
+    touches.clear();
     if (!sim.unrestricted || !sim.city || dt <= 0)
         return;
     dt = std::min(.15, dt);
@@ -258,7 +295,8 @@ void FreeKit::step(Run& sim, const Commands& cmd, double tilt, double dt) {
         }
     } else
         summary = std::max(0.0, summary - dt);
-    advanceRounds(*sim.city, dt);
+    confirmation = std::max(0., confirmation - dt);
+    advanceRounds(sim, dt);
     if (!active())
         return;
     if (mounted())

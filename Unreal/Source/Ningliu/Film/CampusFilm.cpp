@@ -13,6 +13,8 @@
 #include "HAL/FileManager.h"
 #include "Input/FrameInput.h"
 #include "KitFilm.inl"
+#include "Tour.h"
+#include "TourFilm.inl"
 #include "BreakFilm.inl"
 #include "TrailerFilm.inl"
 #include "ArchitectureFilm.inl"
@@ -70,6 +72,8 @@ constexpr FFilmSetup Cuts[] = {{TEXT("title"), 3.0, false},
 void ANingliuMode::FilmTest() {
     if (!bTest || !bFilm)
         return;
+    if (TourReel)
+        return TourFilm();
     if (bKitFilm)
         return KitFilm();
 #include "DriveFilm.inl"

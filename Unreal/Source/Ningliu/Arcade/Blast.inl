@@ -57,8 +57,8 @@ int City::blast(const ShotHit& hit, double power) const {
         return addBreak(site, nullptr) ? int(damage->sites.size()) - 1 : -1;
     }
 
-    // A near miss on pavement can break the adjacent wall. A small-arms hit
-    // only chips the face and never brings down a structure.
+    // A near miss on pavement can break the adjacent wall. Several small
+    // hits on the same patch are combined before reaching this function.
     int owner = -1;
     double score = -1.0;
     for (const auto& o : query(hit.at.p)) {

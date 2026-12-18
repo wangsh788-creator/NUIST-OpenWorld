@@ -19,6 +19,14 @@
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 查看室内导览，K 找电动车。地图从默认比例放大三档后能直接点宿舍楼名，导航到入口。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
 
+## v1.3.1 · 全玩法实机演示
+
+[![三种电动车进校方式，点击下载实机短片](Review/CampusTour/ThreeWays.jpg)](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.3.1/Ningliu219-v1.3.1-Gameplay.mp4)
+
+[**播放或下载 2 分 16 秒实机短片**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.3.1/Ningliu219-v1.3.1-Gameplay.mp4)　·　[Windows 游戏包](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.3.1/Ningliu219-v1.3.1-Win64.zip)　·　[录制和剪辑方法](docs/SourceBuild.md#录制-v131-全玩法演示)
+
+00:22 同步看三种进校方式，01:19 去球场，01:37 看追捕与脱身，01:50 试装备。手枪、步枪、RPG、坦克炮和直升机火箭都能打中人物、建筑、树干、围栏和车辆。击中人物会触发出警，远离追击民警超过 100 米可以脱身。浮靶练习时人物安全。
+
 ## v1.3.0 · 自由漫游
 
 [![海燕直升机飞过气象楼，点击下载 72 秒实机演示](Review/FreeKit/Flight.png)](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.3.0/Ningliu219-v1.3.0-Gameplay.mp4)

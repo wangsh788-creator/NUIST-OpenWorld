@@ -51,6 +51,8 @@ void ANingliuMode::BeginPlay() {
                    FParse::Param(FCommandLine::Get(), TEXT("DeterministicAudio"));
         bKitFilm = bFilm && FParse::Param(FCommandLine::Get(), TEXT("NingKitReel")) &&
                    FParse::Param(FCommandLine::Get(), TEXT("DeterministicAudio"));
+        if (bFilm && FParse::Param(FCommandLine::Get(), TEXT("DeterministicAudio")))
+            FParse::Value(FCommandLine::Get(), TEXT("NingTour="), TourReel);
         bFilmProof = FParse::Param(FCommandLine::Get(), TEXT("NingProof"));
         FString List;
         if (!FParse::Value(FCommandLine::Get(), TEXT("NingShots="), List, false))
@@ -69,7 +71,7 @@ void ANingliuMode::BeginPlay() {
             FPlatformMisc::RequestExit(false);
         return;
     }
-    if (!bTest || bAudioCheck || bBreakFilm || bTrailer || bKitFilm)
+    if (!bTest || bAudioCheck || bBreakFilm || bTrailer || bKitFilm || TourReel)
         Scene.PreloadCues();
     // Dorms without a dedicated map pin use their accessible street entrance.
     for (int i = nl::interiorCount; i < nl::commonsEnd; ++i) {

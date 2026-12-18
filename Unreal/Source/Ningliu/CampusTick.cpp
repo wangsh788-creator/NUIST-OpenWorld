@@ -49,6 +49,7 @@ bool ANingliuMode::PrepareActions(double delta, nl::Commands& cmd) {
     if (Sports.active())
         FieldBefore(cmd);
     if (Kit.active()) {
+        Action.advanceReactions(delta);
         cmd.allowTraversal = false;
         return false;
     }
@@ -126,6 +127,8 @@ void ANingliuMode::ResolveMovement(double delta, bool acting) {
         Bump.step(*this, delta);
     // 先结算移动，再看追击距离。刚命中时从下一帧开始倒计时。
     AdvanceResponse(delta);
+    if (bSandbox && !Kit.touches.empty())
+        ResolveKitContacts();
     if (acting && !Record.pending())
         AfterContact(delta);
     if (Sports.active())

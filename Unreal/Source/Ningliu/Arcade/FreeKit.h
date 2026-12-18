@@ -1,5 +1,5 @@
 #pragma once
-#include "CampusSim.h"
+#include "CampusAction.h"
 
 namespace nl {
 enum class Gear {
@@ -40,6 +40,7 @@ struct Round {
     V velocity;
     double rise = 0, age = 0;
     Gear gear = Gear::Empty;
+    bool practice = false;
 };
 
 struct Burst {
@@ -67,6 +68,23 @@ struct Trigger {
     double climb = 0;
 };
 
+struct KitContact {
+    Contact who;
+    V direction;
+    double impulse;
+};
+
+struct Hull {
+    Pose at;
+    double halfWidth, halfLength, height;
+};
+
+struct Chip {
+    ShotHit spot;
+    double touched;
+    int count;
+};
+
 // Session-local. Neither the equipment nor its ammunition belongs to a save.
 struct FreeKit {
     Gear gear = Gear::Empty;
@@ -76,6 +94,13 @@ struct FreeKit {
     std::vector<Round> rounds;
     std::vector<Burst> bursts;
     std::vector<Kite> kites;
+    std::vector<Contact> people;
+    std::vector<Hull> traffic;
+    std::vector<KitContact> touches;
+    std::vector<Chip> chips;
+    int impacts = 0;
+    double confirmation = 0;
+    const char* feedback = "";
     double rest = 0, reload = 0, recoil = 0, flash = 0, zoom = 0, shake = 0;
     double hitMarker = 0, clock = 0, contest = 0, summary = 0, range = 0;
     int points = 0, best = 0, fired = 0, strikes = 0, booms = 0, fills = 0;
@@ -99,10 +124,14 @@ struct FreeKit {
 
 private:
     void shoot(const Run& sim);
-    void explode(const City& city, const ShotHit& hit, double power);
+    void explode(const Run& sim, const ShotHit& hit, double power, bool practice);
+    void traceActors(const Run& sim, Pose start, Pose finish, ShotHit& hit, bool practice) const;
+    void contact(int index, V direction, double impulse);
+    void mark(const char* text);
+    void chip(const City& city, const ShotHit& hit);
     int traceKite(Pose start, Pose finish, ShotHit& hit) const;
     void pop(int index);
     void trail(Burst::Kind type, Pose a, Pose b, double duration, double size);
-    void advanceRounds(const City& city, double dt);
+    void advanceRounds(const Run& sim, double dt);
 };
 } // namespace nl

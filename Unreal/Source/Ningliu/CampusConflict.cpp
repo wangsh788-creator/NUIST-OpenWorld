@@ -140,7 +140,10 @@ void PlantFeet(FNLRig& Rig, double bend, double split) {
 }
 
 void ANingliuMode::SampleContact(FNLRig& Rig, nl::Role Kind, uint32 Id, nl::Pose At) {
-    Action.add(Kind, Id, At, Sim->player);
+    if (bSandbox && (Kit.active() || !Kit.rounds.empty()) && !School.active())
+        Kit.people.push_back({Kind, Id, At});
+    if (!(Kind == nl::Role::Guard && Id == 0x7fffffffu))
+        Action.add(Kind, Id, At, Sim->player);
     if (Action.responses.empty() || !Rig.Root)
         return;
     const auto* reaction = Action.response(nl::castId(Kind, Id));
@@ -289,6 +292,8 @@ void ANingliuMode::AdvanceResponse(double Dt) {
         School.stand();
         School.sync(*Sim);
     }
+    if (Kit.active())
+        Equip(nl::Gear::Empty);
     Action.stop();
     Gesture = {};
     Sim->walking = {};
@@ -321,6 +326,8 @@ void ANingliuMode::DrawResponse() {
         return;
     person.Pose(a->officer);
     person.Walk(a->step, a->pace, Seconds);
+    if (bSandbox && (Kit.active() || !Kit.rounds.empty()))
+        SampleContact(person, nl::Role::Guard, 0x7fffffffu, a->officer);
     if (Record.pending()) {
         const double stop = nl::ease(Record.elapsed / 0.2);
         person.Reach(1, FVector(12.0 + 27.0 * stop, 22.0 + 19.0 * stop, 83.0 + 61.0 * stop),

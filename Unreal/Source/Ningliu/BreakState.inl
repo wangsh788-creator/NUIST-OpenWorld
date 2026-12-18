@@ -20,8 +20,10 @@ struct ShotHit {
     ImpactKind kind = ImpactKind::None;
     int index = -1;
     bool ground = false, roof = false;
+    // Indices into this frame's scene. Never used as damage or save IDs.
+    int person = -1, hull = -1;
 
-    bool hit() const { return ground || kind != ImpactKind::None; }
+    bool hit() const { return ground || kind != ImpactKind::None || person >= 0 || hull >= 0; }
 };
 
 struct BreakSite {

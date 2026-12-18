@@ -13,6 +13,7 @@ class FFrame final {
 public:
     FFrame(ANingliuHUD& Owner, UCanvas* Target, ANingliuMode* Mode);
     void draw();
+    void drawTourGate();
 
 private:
     ANingliuHUD& Hud;

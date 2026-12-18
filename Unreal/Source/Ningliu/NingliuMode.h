@@ -192,6 +192,7 @@ public:
     void Equip(nl::Gear Gear);
     bool ReadKitKeys(const FNLInputFrame& Keys, nl::Commands& Cmd);
     void StoreKit();
+    void ResolveKitContacts();
     nl::TeachingPlan School;
     FNLImpactView Bump;
     nl::Action Action;
@@ -447,6 +448,8 @@ public:
     void FilmTest();
     bool bBreakFilm = false, bTrailer = false, bKitFilm = false;
     void KitFilm();
+    int TourReel = 0, TourPanel = 0;
+    void TourFilm();
     void TrailerFilm();
     void ArchitectureFilm();
     nl::V FilmSurface{}, FilmNormal{};
