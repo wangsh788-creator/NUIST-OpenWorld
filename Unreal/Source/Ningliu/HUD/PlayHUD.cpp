@@ -9,6 +9,8 @@ bool FFrame::drawAction() {
 
 void FFrame::drawPlay() {
     constexpr double margin = 39.0;
+    if (roam && M->Kit.active())
+        return drawKit();
 #include "CourtHUD.inl"
 #include "FieldSportsHUD.inl"
 #include "BusHUDText.inl"
@@ -73,8 +75,10 @@ void FFrame::drawNavigation(double margin) {
     double x = margin, y = margin;
     rect(x, y, 395, 94, BlueBlack, 0.84);
     rect(x, y, 4, 94, roam ? Ice : Sun);
-    word(M->TrackingRecovery() ? TEXT("支线   /   偷渡回校")
-         : roam                ? TEXT("自由漫游")
+    const bool geared = roam && M->Kit.active();
+    word(geared ? TEXT("自由漫游     /     沙盒")
+         : M->TrackingRecovery() ? TEXT("支线   /   偷渡回校")
+         : roam                ? TEXT("自由漫游     /     Q 装备与出行")
          : M->StoryLive()      ? TEXT("B  来信    /    ") + M->StoryLabel()
                                : FString(TEXT("九月五日   /   新生报到")),
          x + 21, y + 24, 16, roam ? Ice : Sun, true);
@@ -82,7 +86,11 @@ void FFrame::drawNavigation(double margin) {
     const bool parking = M->Goal.IsSet && park >= 0 && park < int(M->City.guards.size()) &&
                          (M->Bikes.valid(driving) || M->HasTransfer());
     const bool atBay = parking && M->AtStop();
-    word(parking ? atBay              ? TEXT("已到换乘点，停稳后按 F 步行")
+    word(geared && !M->Goal.IsSet ? (M->Kit.contest > 0 ? TEXT("击中浮靶  ·  每枚 100 分")
+                                  : M->Kit.mounted() ? TEXT("鼠标转向瞄准   ·   V 切换视角")
+                                  : M->Damage.sites.empty() ? TEXT("G  开始浮靶挑战")
+                                  : TEXT("End  查看损坏并修复"))
+         : parking ? atBay              ? TEXT("已到换乘点，停稳后按 F 步行")
                    : M->HasTransfer() ? TEXT("沿橙线停车，再沿蓝线步行")
                                       : TEXT("沿橙线到门内蓝色 P 区")
                  : M->QuestLine,

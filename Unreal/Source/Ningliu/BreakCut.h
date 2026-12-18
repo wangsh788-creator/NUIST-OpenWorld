@@ -57,11 +57,18 @@ struct Aperture {
     // false means no change (including mere edge/corner contact). Empty
     // output with true means complete removal. No allocation in this loop.
     template <typename Emit>
-    bool cut(const Corner& a, const Corner& b, const Corner& c, Emit emit, double& removed) const {
+    bool cut(const Corner& a, const Corner& b, const Corner& c, Emit emit, double& removed,
+             Polygon* debris = nullptr) const {
         removed = 0.0;
         if (!overlaps(a, b, c))
             return false;
         if (contains(a) && contains(b) && contains(c)) {
+            if (debris) {
+                debris->count = 3;
+                debris->points[0] = a;
+                debris->points[1] = b;
+                debris->points[2] = c;
+            }
             removed = 0.5 * std::sqrt(area2(a, b, c));
             return removed > 1.0e-10;
         }
@@ -106,6 +113,11 @@ struct Aperture {
             removed += 0.5 * std::sqrt(area2(interior.points[0], interior.points[j - 1], interior.points[j]));
         if (removed < 1.0e-9)
             return false;
+        if (debris) {
+            debris->count = 0;
+            for (int j = 0; j < interior.count; ++j)
+                debris->append(interior.points[j]);
+        }
         for (const auto& ring : saved)
             for (int j = 2; j < ring.count; ++j) {
                 const auto& first = ring.points[0];

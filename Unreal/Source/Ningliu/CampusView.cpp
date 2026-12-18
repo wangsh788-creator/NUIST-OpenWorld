@@ -174,7 +174,7 @@ struct FActorFrame {
     nl::Pose focus = ride ? M.Train->car() : M.Sim->focus();
     const int inspection = M.Page == ENLPage::Inspection ? M.GuardHere() : -1;
     const bool nearGuard = inspection >= 0 && (focus.p - M.City.guards[inspection].stand).size2() < 14.44;
-    const bool seeSelf = (showBody || arms || outsideDriver) && !meeting && !nearGuard &&
+    const bool seeSelf = !M.Kit.active() && (showBody || arms || outsideDriver) && !meeting && !nearGuard &&
                          !(indoor && M.bTightCamera && !arms && !portrait);
 
     void DrawGuards() {

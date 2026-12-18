@@ -115,6 +115,7 @@ inline constexpr int QuarterLater = 435;
 inline constexpr int NextClockRate = 436;
 inline constexpr int FirstFlightSpeed = 440;
 inline constexpr int LastFlightSpeed = 442;
+inline constexpr int FirstKit = 443;
 inline constexpr int UniversityStation = 450;
 inline constexpr int XiejiadianStation = 451;
 inline constexpr int Sparring = 452;

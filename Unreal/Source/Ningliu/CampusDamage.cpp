@@ -10,7 +10,9 @@ void ANingliuMode::DamageStep(double dt) {
         const bool tree = s.kind == nl::ImpactKind::Tree;
         const bool rail = s.kind == nl::ImpactKind::Fence;
         const bool glass = BreakView.Glass(i);
-        const TCHAR* title = tree        ? TEXT("树干折断")
+        const TCHAR* title = s.form == nl::BreakSite::Collapse ? TEXT("楼体坍塌")
+                             : s.raised  ? TEXT("高层外墙破裂")
+                             : tree        ? TEXT("树干折断")
                              : rail      ? TEXT("围栏撞开")
                              : glass     ? TEXT("玻璃碎裂，墙体坍塌")
                              : s.through ? TEXT("墙面撞穿")
@@ -30,7 +32,7 @@ void ANingliuMode::DamageStep(double dt) {
 }
 
 bool ANingliuMode::MayRepair() const {
-    if (!Sim || Damage.sites.empty() || bRide || Flight.flying || Bikes.toss.active() || Record.pending() ||
+    if (!Sim || Kit.mounted() || Damage.sites.empty() || bRide || Flight.flying || Bikes.toss.active() || Record.pending() ||
         Line.state.aboard || Court.active() || Sports.active() || Track.active() || Action.drill.active() ||
         School.active())
         return false;
@@ -132,6 +134,7 @@ void ANingliuMode::RepairSite() {
         ClearPin();
     BreakView.Clear(*this);
     Damage.clear();
+    Kit.clearEffects();
     Scene.StopBreakSounds();
     RepairIndex = 0;
     Bump.reset();

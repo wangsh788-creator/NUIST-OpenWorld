@@ -70,3 +70,15 @@ $game = Join-Path $archive.FullName 'Windows'
 ```
 
 通过时终端会显示 `N219 VERIFY DONE` 摘要、`0 errors` 和 `Verified 12 images`，最后给出截图目录。脚本要求至少 3,600 项检查和 156,500 个模拟帧。这些数字是检查门槛，实际计数以本次日志为准。把 `-Suite Smoke` 换为 `-Suite Frames` 可复查 36 个取景点、楼外步道、楼层图和两间新教室的课程界面，换成 `-Suite Driving` 可复查车辆接触、落地和起身。查看画面细节、运行其他专项检查或重建模型与地图，请参考[开发指南](Development.md)。
+
+## 录制 v1.3.0 游戏演示
+
+用 v1.3.0 源码编译出的独立版复现这一段。手柄、键鼠和桌面不参与录制。游戏在固定时间步长下回放预设输入，直接写入 2160 张 1080p 画面和引擎混音。实机里保留角色、准星、浮靶与装备读数。建议预留 10 GB 空间，确保 Python 3 和带 libx264、AAC 的 FFmpeg 可用。
+
+```powershell
+.\tools\review.ps1 -Directory $game -Suite Arcade
+.\tools\kit-record.ps1 -GameDir $game -Tag take01
+.\tools\film-encode.ps1 -Take take01 -Kit
+```
+
+每次换一个拍摄编号。原始帧和音轨在 `.work/kitfilm-take01` 下，导出文件为 `Review/Ningliu219-v1.3.0-Gameplay.mp4`。已有成片需自行改名保留。检查脚本会对照发射、命中和坍塌日志核对声音，再逐帧解码成片，检查画幅、帧数、时长、声音与七个章节。

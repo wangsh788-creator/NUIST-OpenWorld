@@ -32,6 +32,9 @@ void ANingliuMode::QuickItem(int Code) {
 
 void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
     Gesture = {};
+    Kit.input = {};
+    if (Kit.active())
+        Cmd.view = ViewYaw;
     bCourtHeld = bCourtTap = false;
     SportKeys = {};
     auto* Controller = PC();
@@ -76,7 +79,9 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
         if (const int shortcut = Keys.bagShortcut(); shortcut >= 0)
             return QuickItem(shortcut);
     }
+    if (!Kit.active()) {
 #include "BusKeys.inl"
+    }
     if (bSandbox && bGameStarted && Page != ENLPage::Photo && Page != ENLPage::Bag &&
         Page != ENLPage::Postures && Page != ENLPage::Contacts && Page != ENLPage::Observation &&
         press(EKeys::Q)) {
@@ -151,6 +156,8 @@ void ANingliuMode::ReadInput(double Dt, nl::Commands& Cmd) {
         StoryAction(nl::ui::Letters);
         return;
     }
+    if (bSandbox && ReadKitKeys(Keys, Cmd))
+        return;
 #include "PosturePlayKeys.inl"
     ReadPlayKeys(Keys, Cmd);
 }
@@ -165,7 +172,7 @@ void ANingliuMode::NextRailCamera() {
 // Mouse deltas already integrate motion over the frame. Arrow input is
 // converted to the same units once before reaching this point.
 void ANingliuMode::TurnView(double Dx, double Dy, double Dt) {
-    const double gain = 0.00765 * (LookPercent * 0.01) * (Page == ENLPage::Photo ? 0.62 : 1.0);
+    const double gain = 0.00765 * (LookPercent * 0.01) * (Page == ENLPage::Photo ? 0.62 : 1.0 - Kit.zoom * .48);
     if (std::abs(Dx) + std::abs(Dy) > 0.1)
         ViewIdle = 0.0;
     else

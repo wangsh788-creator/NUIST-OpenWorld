@@ -4,7 +4,7 @@ param(
         'Smoke', 'Full', 'Access', 'Posts', 'Academy', 'Library', 'Handbook', 'Traversal',
         'Commons', 'Story', 'Soccer', 'Weather', 'Skies', 'Contacts', 'Postures', 'Carry',
         'Circulator', 'Feng', 'Mingde', 'Lessons', 'Response', 'Oval', 'Roam', 'Architecture',
-        'Passages', 'Activities', 'Impacts', 'Breaks', 'Wayfinding', 'Journal', 'Frames', 'Driving', 'Film'
+        'Passages', 'Activities', 'Impacts', 'Breaks', 'Arcade', 'Wayfinding', 'Journal', 'Frames', 'Driving', 'Film'
     )]
     [string]$Suite = 'Smoke',
     [ValidatePattern('^[A-Za-z0-9_-]+$')]
@@ -113,6 +113,12 @@ foreach ($hz in 30, 60, 90, 144) {
         if ($content -notmatch "N219 CHASE hz=$hz boost=$boost [^\r\n]* jumps=0 ") {
             throw "Missing smooth chase at $hz Hz, boost $boost"
         }
+    }
+}
+if ($Suite -eq 'Arcade') {
+    foreach ($step in 'kitpistol gear=1','kittarget gear=2 shots=1','kitcollapse gear=3 shots=4 impacts=4 targets=0 breaks=4',
+                      'kitrestore gear=3 shots=4 impacts=4 targets=0 breaks=0','kittankfire gear=4 shots=1','kithelifire gear=5 shots=1') {
+        if (!$content.Contains("N219 PLAY $step")) { throw "Missing gameplay event $step" }
     }
 }
 if ($Suite -eq 'Driving') {

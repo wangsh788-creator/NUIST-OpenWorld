@@ -12,6 +12,18 @@ enum class ImpactKind {
 struct ImpactContact;
 struct Vehicle;
 
+// Fraction along one swept shot. A value of 1 with no surface means clear air.
+struct ShotHit {
+    Pose at;
+    V normal;
+    double fraction = 1.0;
+    ImpactKind kind = ImpactKind::None;
+    int index = -1;
+    bool ground = false, roof = false;
+
+    bool hit() const { return ground || kind != ImpactKind::None; }
+};
+
 struct BreakSite {
     ImpactKind kind = ImpactKind::None;
     int index = -1;
@@ -19,6 +31,10 @@ struct BreakSite {
     double base = 0, height = 0, width = 0, depth = 0;
     bool through = false;
     double speed = 0;
+    // Only the disposable roam copy can cut above the ground or collapse a bay.
+    enum Form { Opening, Breach, Collapse } form = Opening;
+    double stress = 0.0;
+    bool raised = false;
 
     V across() const { return normal.cw(); }
 

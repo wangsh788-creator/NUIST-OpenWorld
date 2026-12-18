@@ -14,13 +14,23 @@ struct FFrame {
     FVector Origin, Right, Into;
     nl::fracture::Aperture Box;
     FBox Bounds;
+    bool Elevated = false;
 
     explicit FFrame(const Site& s)
         : Origin(FNLScene::World(s.point, s.base)), Right(FNLScene::World(s.across(), 0.0) * 0.01),
           Into(FNLScene::World(s.normal, 0.0) * -0.01),
           Box{{-0.5 * s.width - 0.022, 0.018, -0.74},
               {0.5 * s.width + 0.022, s.height + 0.025, s.depth + 0.09}},
-          Bounds(ForceInit) {
+          Bounds(ForceInit), Elevated(s.raised) {
+        if (Elevated)
+            Box.lo[1] = -.018;
+        // Awnings, signs and roof edges extend beyond solid footprints.
+        if (s.form == Site::Collapse) {
+            Box.lo[0] -= 2.6;
+            Box.hi[0] += 2.6;
+            Box.lo[2] -= 3.4;
+            Box.hi[2] += 3.4;
+        }
         for (double x : {Box.lo[0], Box.hi[0]})
             for (double y : {Box.lo[1], Box.hi[1]})
                 for (double z : {Box.lo[2], Box.hi[2]})
@@ -119,7 +129,9 @@ struct FRim {
     }
 };
 
+struct FFallingShell;
 struct FCut {
+    TUniquePtr<FFallingShell> Shell;
     FRim Rim;
     Site Key;
     double Time = 0.0, Surface = 0.0, GlassArea = 0.0;
@@ -153,6 +165,8 @@ static FProcMeshVertex Blend(const FProcMeshVertex& a, const FProcMeshVertex& b,
                      byte(a.Color.B, b.Color.B, c.Color.B), byte(a.Color.A, b.Color.A, c.Color.A));
     return v;
 }
+
+#include "Arcade/Falling.inl"
 
 // Probe and apply use the identical cut, including triangles whose vertices
 // all lie outside the opening. Copy a batch only after the first positive hit.
@@ -188,7 +202,7 @@ static bool Slice(FRecord& r, const FFrame& f, FCut* change) {
                 return false;
             const auto i = f.Local(a.Position), j = f.Local(b.Position, 1, 0), l = f.Local(c.Position, 0, 1);
             // Horizontal ground and threshold surfaces can span entire blocks.
-            if (FMath::Max3(i.y, j.y, l.y) < 0.23 &&
+            if (!f.Elevated && FMath::Max3(i.y, j.y, l.y) < 0.23 &&
                 FMath::Max3(i.y, j.y, l.y) - FMath::Min3(i.y, j.y, l.y) < 0.03)
                 return false;
             auto emit = [&](const Corner& p, const Corner& q, const Corner& t) {
@@ -210,12 +224,16 @@ static bool Slice(FRecord& r, const FFrame& f, FCut* change) {
                 add(t);
             };
             double area = 0.0;
-            if (!f.Box.cut(i, j, l, emit, area))
+            nl::fracture::Polygon removed;
+            if (!f.Box.cut(i, j, l, emit, area, change && change->Shell ? &removed : nullptr))
                 return false;
             if (!change)
                 return area > 0.00002;
             begin(k);
-            change->Rim.Sample(f, i, j, l, r.bWindow, a.Color);
+            if (change->Shell)
+                change->Shell->Add(r, removed, f, a, b, c);
+            else
+                change->Rim.Sample(f, i, j, l, r.bWindow, a.Color);
             change->Surface += area;
             if (r.bWindow)
                 change->GlassArea += area;
@@ -370,6 +388,8 @@ void FNLBreakView::Clear(ANingliuMode& game) {
         auto& e = Cache->Done[j];
         for (const auto& stem : e.Stems)
             stem.Set(stem.Original);
+        if (e.Shell)
+            e.Shell->Clear();
         if (e.Ruins)
             e.Ruins->DestroyComponent();
     }
@@ -392,6 +412,8 @@ void FNLBreakView::Sync(ANingliuMode& game, double dt, bool instant) {
         e.Key = changes[j];
         const auto& s = e.Key;
         const NLBreak::FFrame f(s);
+        if (!instant && s.form == nl::BreakSite::Collapse)
+            e.Shell = MakeUnique<NLBreak::FFallingShell>();
         if (s.kind == NLBreak::Kind::Tree)
             NLBreak::Tree(world, e);
         else if (s.kind == NLBreak::Kind::Fence)
@@ -399,6 +421,27 @@ void FNLBreakView::Sync(ANingliuMode& game, double dt, bool instant) {
         else
             for (auto& r : Cache->Sources)
                 NLBreak::Slice(r, f, &e);
+        if (e.Shell)
+            e.Shell->Start(world, f);
+        // A later round can pass through an earlier recess. Crop its back
+        // and returns too, otherwise a phantom wall survives in the gap.
+        if (s.form != nl::BreakSite::Opening) {
+            for (int i = 0; i < j; ++i) {
+                auto& prior = done[i];
+                if (!prior.Ruins || prior.Key.kind == NLBreak::Kind::Tree)
+                    continue;
+                for (int32 k = 0; k < prior.Ruins->GetNumSections(); ++k) {
+                    NLBreak::FRecord old;
+                    old.Mesh = prior.Ruins;
+                    old.Section = k;
+                    NLBreak::FCut discard;
+                    if (NLBreak::Slice(old, f, &discard)) {
+                        e.Changes += discard.Changes;
+                        e.Surface += discard.Surface;
+                    }
+                }
+            }
+        }
         if (instant)
             e.Time = 3.0;
         NLBreak::Rubble(e, world);
@@ -417,6 +460,13 @@ void FNLBreakView::Sync(ANingliuMode& game, double dt, bool instant) {
         e.Time = instant ? 3.0 : FMath::Min(3.0, e.Time + dt);
         if (e.Key.kind == NLBreak::Kind::Tree)
             NLBreak::Topple(e);
+        if (e.Shell) {
+            const NLBreak::FFrame frame(e.Key);
+            for (auto& bay : e.Shell->Bays)
+                bay.Drop(frame, e.Time);
+            if (e.Time >= 2.7)
+                e.Shell.Reset();
+        }
         if (e.Time < 2.95)
             NLBreak::Airborne(debris, e, game.Weather);
     }

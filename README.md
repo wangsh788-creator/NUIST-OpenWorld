@@ -19,6 +19,16 @@
 - **自由漫游**　标题页或游戏内按 F5 切换。按 Q 选车、换天气或前往地标，按 Z 起飞。漫游不写入主线存档，切回主线即可继续原来的旅程。
 - **随时查按键**　按 F1 打开帮助，Tab 打开手机，Y 查看室内导览，K 找电动车。地图从默认比例放大三档后能直接点宿舍楼名，导航到入口。主线可按 F6 保存、F9 读档。换版本前退出游戏，将原游戏的 `Ningliu/Saved` 目录迁到新版本同一位置，里面有存档和你拍的照片。
 
+## v1.3.0 · 自由漫游
+
+[![海燕直升机飞过气象楼，点击下载 72 秒实机演示](Review/FreeKit/Flight.png)](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.3.0/Ningliu219-v1.3.0-Gameplay.mp4)
+
+[**下载 72 秒实机游玩视频**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.3.0/Ningliu219-v1.3.0-Gameplay.mp4)　·　[Windows 游戏包](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.3.0/Ningliu219-v1.3.0-Win64.zip)　·　[复现这段录像](docs/SourceBuild.md#录制-v130-游戏演示)
+
+按 **F5** 进入自由漫游，在 **Q** 面板中选择装备。按 **6** 使用手枪，**7** 切换自动步枪，**8** 使用 RPG，**9** 驾驶坦克，**−** 驾驶直升机。左键开火，右键瞄准，R 换弹。面向空地按 **G**，试试 45 秒内能击中多少枚浮靶。
+
+坦克车身与炮塔可分别转动。直升机用空格升空，Ctrl 下降，A / D 侧飞。重型弹药能在不同高度打出缺口，连续命中可以使楼体或一段楼翼倒塌。按 **F** 下车，离开损坏范围，按 **End** 查看并确认修复。切回旅程时保留原有存档。
+
 ## v1.2.2 · 追捕
 
 击中他人后，屏幕会显示 15 秒出警倒计时。民警赶往事发地点，到了再追你。站在原地会被抓，跑开后也能骑车或开车。看的是**你和民警之间的距离**，超过 100 米就能脱身，正好 100 米仍会被追。

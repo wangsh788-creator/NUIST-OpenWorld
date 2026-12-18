@@ -324,7 +324,7 @@ void FNLScene::PreloadCues() {
         Wave(Cue, true);
 }
 
-static double PlayCampusTransient(AActor* Host, const nl::breakaudio::PCM& Samples, double Level,
+double FNLScene::Transient(const nl::breakaudio::PCM& Samples, double Level,
                                   TWeakObjectPtr<UAudioComponent> (&Voices)[2], float Tail) {
     if (Samples.empty())
         return 0.0;
@@ -357,7 +357,7 @@ static double PlayCampusTransient(AActor* Host, const nl::breakaudio::PCM& Sampl
 double FNLScene::BreakSound(nl::BreakCue Cue, double Speed, double Level, uint32 Variant) {
     if (bSilent || !Host || !std::isfinite(Level) || Level < 0.001)
         return 0.0;
-    return PlayCampusTransient(Host, nl::breakaudio::render(Cue, Speed, Variant), Level, BreakVoices, 0.22f);
+    return Transient(nl::breakaudio::render(Cue, Speed, Variant), Level, BreakVoices, 0.22f);
 }
 
 void FNLScene::FieldSound(nl::fieldaudio::Event Event, double Volume) {
@@ -366,7 +366,7 @@ void FNLScene::FieldSound(nl::fieldaudio::Event Event, double Volume) {
     const double Level = nl::fieldaudio::level(Event, Volume, RailVoice && RailVoice->IsPlaying());
     if (Level < 0.001)
         return;
-    PlayCampusTransient(Host, nl::fieldaudio::clip(Event.cue, Event.take), Level, FieldVoices, 0.67f);
+    Transient(nl::fieldaudio::clip(Event.cue, Event.take), Level, FieldVoices, 0.67f);
 }
 
 void FNLScene::StopFieldSounds() {

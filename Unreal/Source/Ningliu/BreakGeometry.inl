@@ -88,7 +88,10 @@ bool cutPrism(const Solid& solid, const BreakSite& site, std::vector<Solid>& out
     const V u = site.across(), n = site.normal;
     const double ceiling = site.base + site.height;
     const auto& ring = solid.outline.pts;
-    if (solid.bottom >= ceiling - 0.0001 || !solid.outline.bounds.near(site.point, 5.0))
+    const double lower = site.raised ? std::max(site.base, solid.bottom) : solid.bottom;
+    const double reach = std::max(5.0, site.depth + site.width * 0.5);
+    if (lower >= ceiling - 0.0001 || solid.top <= lower + 0.0001 ||
+        !solid.outline.bounds.near(site.point, reach))
         return false;
     const size_t begin = out.size();
     auto retain = [&](BreakRing poly) {
@@ -96,7 +99,7 @@ bool cutPrism(const Solid& solid, const BreakSite& site, std::vector<Solid>& out
             return;
         Solid piece;
         piece.top = std::min(solid.top, ceiling);
-        piece.bottom = solid.bottom;
+        piece.bottom = lower;
         for (V p : poly)
             piece.outline.bounds.expand(p);
         piece.outline.pts = std::move(poly);
@@ -130,6 +133,10 @@ bool cutPrism(const Solid& solid, const BreakSite& site, std::vector<Solid>& out
     if (!changed) {
         out.resize(begin);
         return false;
+    }
+    if (lower > solid.bottom + 0.0001) {
+        out.push_back(solid);
+        out.back().top = lower;
     }
     // Keep all upper floors and the lintel. The upper volume also keeps a
     // third-person camera below the ceiling while inside the recess.
@@ -173,6 +180,8 @@ void breakLayers(const Solid& s, const BreakSite& site, std::vector<BreakLayer>&
             layers.push_back({roots[i - 1], roots[i], s.top, rightmost - left});
 }
 }
+
+#include "Arcade/Blast.inl"
 
 int City::breakImpact(const ImpactContact& event, const Vehicle& car, bool sandbox) const {
     if (!damage || car.type == Type::Scooter || car.sunk || car.air || event.index < 0 ||

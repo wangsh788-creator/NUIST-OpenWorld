@@ -11,6 +11,8 @@
 #include "UnrealClient.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "HAL/FileManager.h"
+#include "Input/FrameInput.h"
+#include "KitFilm.inl"
 #include "BreakFilm.inl"
 #include "TrailerFilm.inl"
 #include "ArchitectureFilm.inl"
@@ -68,6 +70,8 @@ constexpr FFilmSetup Cuts[] = {{TEXT("title"), 3.0, false},
 void ANingliuMode::FilmTest() {
     if (!bTest || !bFilm)
         return;
+    if (bKitFilm)
+        return KitFilm();
 #include "DriveFilm.inl"
 #include "ArrivalFilm.inl"
     if (FParse::Param(FCommandLine::Get(), TEXT("NingArchitecture"))) {

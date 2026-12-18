@@ -183,6 +183,7 @@ void ANingliuMode::Sandbox() {
         }
         if (StoryBackup.IsEmpty() && !bHasSave) {
             LeaveSchool(false);
+            Kit = {};
             Flight.reset();
             bSandbox = false;
             bGameStarted = false;
@@ -192,6 +193,7 @@ void ANingliuMode::Sandbox() {
         if (!Resume()) {
             if (StoryBackup.IsEmpty()) {
                 LeaveSchool(false);
+                Kit = {};
                 Flight.reset();
                 bSandbox = false;
                 bGameStarted = false;

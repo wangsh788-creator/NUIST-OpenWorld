@@ -49,6 +49,8 @@ void ANingliuMode::BeginPlay() {
                      FParse::Param(FCommandLine::Get(), TEXT("DeterministicAudio"));
         bTrailer = bFilm && FParse::Param(FCommandLine::Get(), TEXT("NingTrailer")) &&
                    FParse::Param(FCommandLine::Get(), TEXT("DeterministicAudio"));
+        bKitFilm = bFilm && FParse::Param(FCommandLine::Get(), TEXT("NingKitReel")) &&
+                   FParse::Param(FCommandLine::Get(), TEXT("DeterministicAudio"));
         bFilmProof = FParse::Param(FCommandLine::Get(), TEXT("NingProof"));
         FString List;
         if (!FParse::Value(FCommandLine::Get(), TEXT("NingShots="), List, false))
@@ -67,7 +69,7 @@ void ANingliuMode::BeginPlay() {
             FPlatformMisc::RequestExit(false);
         return;
     }
-    if (!bTest || bAudioCheck || bBreakFilm || bTrailer)
+    if (!bTest || bAudioCheck || bBreakFilm || bTrailer || bKitFilm)
         Scene.PreloadCues();
     // Dorms without a dedicated map pin use their accessible street entrance.
     for (int i = nl::interiorCount; i < nl::commonsEnd; ++i) {
@@ -152,6 +154,7 @@ void ANingliuMode::EndPlay(const EEndPlayReason::Type Reason) {
         EditName(false);
     if (bReady && bGameStarted && !bSandbox && !bTest)
         Save(false);
+    KitView.Silence();
     Scene.Clear();
     Navigator.Reset();
     Life.Reset();
@@ -285,6 +288,7 @@ void ANingliuMode::Start(bool bSkip) {
     SportKeys = {};
     Court.stop();
     bCourtTap = bCourtHeld = false;
+    Kit = {};
     Flight = {};
     bCarry = true;
     School = {};
@@ -641,6 +645,7 @@ void ANingliuMode::SendTo(nl::V p, double Heading, double H) {
     Bump.reset();
     LeaveSchool(false);
     ParkDriving();
+    StoreKit();
     Flight.reset();
     bAutoExit = false;
     TrackedBike = -1;

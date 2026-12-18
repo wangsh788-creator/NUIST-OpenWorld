@@ -12,6 +12,14 @@ struct FNLInputFrame {
     int scroll;
     bool click;
 
+    int kitShortcut() const {
+        const FKey keys[] = {EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine, EKeys::Hyphen};
+        for (int j = 0; j < 5; ++j)
+            if (press(keys[j]) || (j == 4 && press(EKeys::Subtract)))
+                return nl::ui::FirstKit + j + 1;
+        return -1;
+    }
+
     int bagShortcut() const {
         if (press(EKeys::F4) && !hold(EKeys::LeftAlt) && !hold(EKeys::RightAlt))
             return nl::ui::QuickStow;

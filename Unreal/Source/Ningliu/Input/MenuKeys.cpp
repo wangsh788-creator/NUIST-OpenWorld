@@ -248,7 +248,9 @@ void ANingliuMode::ReadRoamKeys(const FNLInputFrame& Keys) {
                 FreeAction(nl::frames::first + nl::frames::slot(FramePage, j));
                 return;
             }
-    } else if (Keys.press(EKeys::Y))
+    } else if (const int code = Keys.kitShortcut(); code >= 0)
+        FreeAction(code);
+    else if (Keys.press(EKeys::Y))
         SchoolAction(nl::ui::Directory);
     else if (Keys.press(EKeys::K))
         BikeAction(nl::ui::Bikes);

@@ -71,7 +71,7 @@ if (page == ENLPage::Roam && roam) {
     button(nl::ui::ToggleFlight, L, y + 166, 269, 52, sky.flying ? TEXT("落回地面") : TEXT("自由飞行"),
            TEXT("Z"), true);
     button(nl::ui::OpenMap, L + 281, y + 166, 285, 52, TEXT("地图传送"), TEXT("M"));
-    tile(nl::ui::ReturnOnFoot, L, y + 230, 134, 47, TEXT("步行"), !sky.flying && driving < 0 && !M->bRide);
+    tile(nl::ui::ReturnOnFoot, L, y + 230, 134, 47, TEXT("步行"), !sky.flying && driving < 0 && !M->bRide && !M->Kit.active());
     tile(nl::ui::RoamCar, L + 144, y + 230, 134, 47, TEXT("1   轿车"),
          driving >= 0 && M->Sim->cars[driving].type == nl::Type::Sedan);
     tile(nl::ui::RoamBus, L + 288, y + 230, 134, 47, TEXT("2   小公交"),
@@ -89,8 +89,11 @@ if (page == ENLPage::Roam && roam) {
              (sky.speed < 8.0    ? 0
               : sky.speed < 26.0 ? 1
                                  : 2) == j);
-    word(TEXT("飞行时用空格和 Ctrl 升降。滚轮调速，按住 Shift 加速。"), L, y + 418, 16, Pale, false, 0, 1.0,
-         false, 564.0);
+    const TCHAR* kitNames[] = {TEXT("6  手枪"), TEXT("7  步枪"), TEXT("8  RPG"),
+                                TEXT("9  坦克"), TEXT("−  直升机")};
+    for (int j = 0; j < 5; ++j)
+        tile(nl::ui::FirstKit + j + 1, L + 115 * j, y + 399, 106, 42, kitNames[j],
+             int(M->Kit.gear) == j + 1);
     row(L, y + 472, TEXT("02"), TEXT("教学楼和图书馆"));
     tile(nl::ui::Directory, L + 384, y + 451, 182, 41, TEXT("Y   室内导览"));
     for (int j = 0; j < nl::directory::count; ++j)
@@ -98,7 +101,7 @@ if (page == ENLPage::Roam && roam) {
                M->SchoolName(nl::directory::site(j)));
     button(nl::ui::Sparring, L, y + 624, 278, 45, TEXT("体育馆   ·   徒手陪练"), TEXT("U"));
     button(nl::ui::Basketball, L + 288, y + 624, 278, 45, TEXT("体育馆   ·   投篮练习"), TEXT("H"));
-    word(TEXT("步行时左键攻击，右键防守，右键加空格闪避。"), L, y + 694, 16, Ice);
+    word(TEXT("装备后左键开火，右键瞄准，G 浮靶挑战，F 收起或下车。"), L, y + 694, 16, Ice);
     row(R, y + 134, TEXT("03"), TEXT("时间与天气"));
     const TCHAR* times[] = {TEXT("拂晓"), TEXT("清晨"), TEXT("正午"), TEXT("午后"), TEXT("傍晚"), TEXT("夜晚")};
     for (int j = 0; j < 6; ++j)

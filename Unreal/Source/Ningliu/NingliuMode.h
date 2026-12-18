@@ -37,6 +37,7 @@
 #include "CampusBusUI.h"
 #include "BusRecovery.h"
 #include "Input/CampusCommands.h"
+#include "Arcade/KitView.h"
 #include "NingliuMode.generated.h"
 
 class SEditableTextBox;
@@ -186,6 +187,11 @@ public:
     TUniquePtr<nl::Pathfinder> Navigator;
     nl::BikeFleet Bikes;
     nl::FreeTravel Flight;
+    nl::FreeKit Kit;
+    FNLKitView KitView;
+    void Equip(nl::Gear Gear);
+    bool ReadKitKeys(const FNLInputFrame& Keys, nl::Commands& Cmd);
+    void StoreKit();
     nl::TeachingPlan School;
     FNLImpactView Bump;
     nl::Action Action;
@@ -439,7 +445,8 @@ public:
     int32 FilmFrame = 0;
     static constexpr int FilmRate = 30;
     void FilmTest();
-    bool bBreakFilm = false, bTrailer = false;
+    bool bBreakFilm = false, bTrailer = false, bKitFilm = false;
+    void KitFilm();
     void TrailerFilm();
     void ArchitectureFilm();
     nl::V FilmSurface{}, FilmNormal{};

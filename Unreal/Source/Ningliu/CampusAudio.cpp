@@ -2,7 +2,7 @@
 #include "CampusReadings.h"
 
 void ANingliuMode::UpdateAudio(double Dt) {
-    if ((bTest && !bAudioCheck && !bBreakFilm && !bTrailer) || Scene.bSilent)
+    if ((bTest && !bAudioCheck && !bBreakFilm && !bTrailer && !bKitFilm) || Scene.bSilent)
         return;
     double v = SoundVolume;
     const bool music =

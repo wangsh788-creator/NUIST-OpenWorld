@@ -1,0 +1,212 @@
+#include "Arcade/FreeKit.h"
+#include "BreakArchive.h"
+#include <fstream>
+#include <iostream>
+#include <iterator>
+using namespace nl;
+
+namespace {
+int tests = 0, failures = 0;
+void check(bool ok, const char* what) {
+    ++tests;
+    if (!ok && ++failures < 20)
+        std::cerr << "FAIL " << what << '\n';
+}
+
+struct Block {
+    std::vector<uint8_t> data{'N', 'L', '1', '2'};
+    template <class T> void write(T n) {
+        auto bytes = reinterpret_cast<const uint8_t*>(&n);
+        data.insert(data.end(), bytes, bytes + sizeof(n));
+    }
+    void wall(float x, float z, float w, float d, float h) {
+        write(4);
+        for (float f : {x, z, x + w, z, x + w, z + d, x, z + d, h, -.1f})
+            write(f);
+    }
+    bool load(City& c) {
+        write(3);
+        wall(0, -10, 14, 20, 14);
+        wall(0, 20, .003f, 12, 5);
+        wall(0, -40, 18, 22, 18);
+        write(1);
+        for (float v : {4.f, 50.f, .2f, 3.65f, 0.f})
+            write(v);
+        for (int j = 0; j < 5; ++j)
+            write(0);
+        write(1);
+        write(2);
+        for (float v : {-120.f, 0.f, 120.f, 0.f, 6.f})
+            write(v);
+        for (int j = 0; j < 10; ++j)
+            write(0);
+        return c.load(data.data(), data.size());
+    }
+};
+
+void geometry() {
+    City c;
+    check(Block{}.load(c), "test scene");
+    DamageField field;
+    c.damage = &field;
+    auto hit = [&](double h) {
+        return c.traceShot({{-22, 0}, h}, {{18, 0}, h});
+    };
+    auto wall = hit(8);
+    check(wall.index == 0 && wall.kind == ImpactKind::Building && std::abs(wall.at.p.x) < 1e-5, "wall");
+    check(c.blast(wall, 1) < 0 && field.sites.empty(), "story isolated");
+    field.allowFence = true;
+    field.allowWall = [](const BreakSite&) {
+        return false;
+    };
+    check(c.blast(wall, 1) < 0 && field.sites.empty() && c.solidParts(0).size() == 1, "veto before cut");
+    field.allowWall = {};
+    check(c.blast(wall, 1) == 0 && field.sites[0].raised, "upper cut");
+    check(hit(8).at.p.x > 4 && hit(1).at.p.x < .01 && hit(13).at.p.x < .01, "upper hole exact");
+    check(c.blocked({1, 0}, .05, .25, 1.6) && !c.blocked({1, 0}, 7.2, .25, 1.6), "lower remains");
+    check(c.blast(hit(1.5), 1) == 1 && !c.blocked({1, 0}, .05, .25, 1.6), "walk into breach");
+    check(c.blast(hit(1.5), 1) == 2 && c.solidParts(0).empty() && !hit(8).hit(), "progressive collapse");
+    check(c.solidParts(2).size() == 1 && c.repairOverlap({{3, 0}, .05}, .29, 0, 1.74), "adjacent and repair");
+    check(field.sites.back().form == BreakSite::Collapse, "collapse cue");
+    break_save::Data out;
+    check(!break_save::encode(field, out), "no sandbox save");
+    field.clear();
+    check(c.blocked({1, 0}, .05, .25, 1.6) && hit(8).at.p.x < .01, "restore");
+    auto roof = c.traceShot({{7, 0}, 31}, {{7, 0}, 1});
+    check(roof.roof && std::abs(roof.at.h - 14) < .001 && c.blast(roof, 1) == 0, "roof strike");
+    check(c.traceShot({{7, 0}, 31}, {{7, 0}, 1}).at.h < 12, "roof opened");
+    check(c.traceShot({{-100, 24}, 2}, {{100, 24}, 2}).index == 1, "thin sheet");
+    auto tree = c.traceShot({{-2, 50}, 1}, {{18, 50}, 1});
+    check(tree.kind == ImpactKind::Tree && c.blast(tree, 1) >= 0 && field.down(0), "tree damage");
+    check(c.traceShot({{-40, 10}, 2}, {{-11, 10}, -1}).ground, "ground impact");
+    check(c.blast(wall, std::numeric_limits<double>::quiet_NaN()) == -1, "bad hit rejected");
+}
+
+void equipment() {
+    City city;
+    check(Block{}.load(city), "equipment scene");
+    DamageField field;
+    city.damage = &field;
+    Run sim(city);
+    sim.cars.clear();
+    sim.place({-25, 0}, tau / 4, .055);
+    Commands keys;
+    keys.view = tau / 4;
+    FreeKit kit;
+    kit.select(Gear::Pistol, keys.view);
+    kit.input.press = true;
+    kit.step(sim, keys, 0, .016);
+    check(kit.fired == 0, "no story gun");
+    sim.enableRoam();
+    field.allowFence = true;
+    kit.input.held = true;
+    for (int j = 0; j < 120; j++)
+        kit.step(sim, keys, 0, 1. / 60);
+    check(kit.ammo() == 11 && kit.fired == 1 && field.sites.empty(), "single shot");
+    kit.select(Gear::Carbine, keys.view);
+    kit.input.held = true;
+    for (int j = 0; j < 180; j++)
+        kit.step(sim, keys, 0, 1. / 60);
+    check(kit.ammo() == 0 && kit.fired == 31 && kit.reload > 0, "auto and empty");
+    kit.input.held = false;
+    for (int j = 0; j < 120; j++)
+        kit.step(sim, keys, 0, 1. / 60);
+    check(kit.ammo() == 30 && kit.fills == 1 && kit.bursts.size() < 160, "reload");
+    kit.camera(sim, keys.view, 0);
+    kit.challenge(sim);
+    check(!kit.kites.empty() && kit.contest == 45, "targets");
+    kit.input.press = true;
+    kit.step(sim, keys, 0, .016);
+    check(kit.points == 100 && kit.strikes == 1 && kit.hitMarker > 0, "target pop");
+    for (int j = 0; j < 460; j++)
+        kit.step(sim, keys, 0, .1);
+    check(kit.contest == 0 && kit.kites.empty() && kit.summary > 0 && kit.best >= 100, "clock");
+    kit.select(Gear::Launcher, keys.view);
+    kit.input.press = true;
+    kit.step(sim, keys, 0, .016);
+    check(kit.rounds.size() == 1 && kit.booms == 0, "visible projectile");
+    for (int i = 0; i < 60; i++)
+        kit.step(sim, keys, 0, 1. / 60);
+    check(kit.rounds.empty() && kit.booms == 1 && field.sites.size() == 1, "rocket impact");
+    field.clear();
+    for (bool heli : {false, true}) {
+        Pose spawn;
+        sim.place({-25, 0}, tau / 4, .055);
+        check(Rig::find(sim, sim.player, heli, spawn), "safe arrival");
+        sim.player = spawn;
+        kit.select(heli ? Gear::Heli : Gear::Tank, keys.view);
+        keys.throttle = 1;
+        for (int i = 0; i < 320; i++) {
+            kit.step(sim, keys, -.06, 1. / 60);
+            check(sim.player.p.x < -.82, "vehicle respects solid");
+        }
+        check(sim.player.p.x > -8 && kit.rig.blocked, "drive and stop");
+        keys.throttle = 0;
+        if (heli) {
+            kit.input.climb = 1;
+            for (int j = 0; j < 160; j++)
+                kit.step(sim, keys, -.11, 1. / 60);
+            check(sim.player.h > 20 && kit.rig.rotor != 0, "lift");
+            const double above = sim.player.h;
+            kit.input.climb = -1;
+            for (int j = 0; j < 90; j++)
+                kit.step(sim, keys, -.11, 1. / 60);
+            check(sim.player.h < above - 4, "descend");
+        } else {
+            sim.place({-25, 0}, tau / 4, .055);
+            keys.steer = 1;
+            for (int i = 0; i < 60; i++)
+                kit.step(sim, keys, -.05, 1. / 60);
+            check(sim.player.ang > 2 && kit.rig.left != kit.rig.right && kit.rig.turret == keys.view, "pivot");
+            keys.steer = 0;
+            kit.input.press = true;
+            for (int i = 0; i < 50; i++)
+                kit.step(sim, keys, -.05, 1. / 60);
+            check(kit.booms == 2 && field.sites.size() == 1, "cannon");
+            field.clear();
+        }
+    }
+}
+
+void realCampus() {
+    std::ifstream file("Unreal/Content/Campus/assets/routes.dat", std::ios::binary);
+    std::vector<uint8_t> data{std::istreambuf_iterator<char>(file), {}};
+    City c;
+    check(c.load(data.data(), data.size()), "campus loaded");
+    if (c.blocks.empty())
+        return;
+    DamageField field;
+    field.allowFence = true;
+    c.damage = &field;
+    Run sim(c);
+    sim.enableRoam();
+    Pose p;
+    check(Rig::find(sim, sim.player, true, p), "campus aircraft");
+    check(Rig::find(sim, sim.player, false, p), "campus tracks");
+    int targets = 0;
+    for (int i = 0; i < int(c.blocks.size()); i++) {
+        const auto& b = c.blocks[i];
+        if (std::abs(b.bottom + .1) > .001 || b.top < 7 || b.outline.pts.size() < 3)
+            continue;
+        const auto centre = (b.outline.bounds.low + b.outline.bounds.high) * .5;
+        auto roof = c.traceShot({centre, b.top + 8}, {centre, b.top - 2});
+        if (roof.index != i || !roof.roof || c.blast(roof, 1) < 0)
+            continue;
+        ++targets;
+        check(c.solidParts(i).size() > 1 || c.solidParts(i).empty() || c.solidParts(i)[0].top < b.top,
+              "real roof altered");
+        field.clear();
+        if (targets == 64)
+            break;
+    }
+    std::cout << "real roofs " << targets << "\n";
+    check(targets >= 40, "campus coverage");
+}
+}
+int main() {
+    geometry();
+    equipment();
+    realCampus();
+    std::cout << tests << " checks, " << failures << " failures\n";
+    return failures ? 1 : 0;
+}

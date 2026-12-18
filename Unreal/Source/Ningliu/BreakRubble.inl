@@ -134,6 +134,7 @@ struct FFragments {
 };
 
 #include "BreakEdges.inl"
+#include "Arcade/Collapse.inl"
 
 static void Rubble(FCut& e, FNLScene& scene) {
     const auto& s = e.Key;
@@ -145,6 +146,11 @@ static void Rubble(FCut& e, FNLScene& scene) {
         return a + (b - a) * rng.FRand();
     };
     FFragments m;
+    if (s.form == Site::Collapse) {
+        Collapse(m, e, f, false);
+        e.Ruins = m.Commit(scene);
+        return;
+    }
     if (tree) {
         // Soil mound, torn root fibres and pale splinters around the hinge.
         for (int i = 0; i < 32; ++i) {
@@ -187,7 +193,7 @@ static void Rubble(FCut& e, FNLScene& scene) {
         for (int side = 0; side < 3; ++side)
             BrokenEdge(m, f, e, side);
     }
-    if (!tree) {
+    if (!tree && !s.raised) {
         for (int i = 0; i < (rail ? 38 : 98); ++i) {
             const bool bank = i % 3 != 0;
             const double x = bank ? (i % 2 ? -1.0 : 1.0) * (w - r(-0.17, 0.63)) : r(-w, w);
@@ -218,6 +224,8 @@ static void Airborne(FFragments& m, const FCut& e, double wet) {
     auto r = [&](double a, double b) {
         return a + (b - a) * rng.FRand();
     };
+    if (s.form == Site::Collapse)
+        Collapse(m, e, f, true);
     const double thrust = FMath::Clamp(s.speed / 16.0, 0.58, 1.6);
     const int n = tree ? 92 : rail ? 42 : 76, glass = e.GlassArea > 0.005 ? 82 : 0;
     for (int i = 0; i < n + glass; ++i) {
@@ -238,17 +246,19 @@ static void Airborne(FFragments& m, const FCut& e, double wet) {
         const double vx = r(-2.73, 2.73) * thrust, vz = r(-2.96, 3.58) * thrust;
         const double vy = leaf ? r(0.32, 2.2) : r(-0.6, 2.93) * thrust;
         const double grav = leaf ? 3.2 : 9.81, dt = FMath::Max(0.0, u);
-        const double touch = (vy + FMath::Sqrt(vy * vy + 2.0 * grav * (h0 - thick))) / grav;
+        const double floor = s.raised ? 0.05 - s.base : 0;
+        const double touch = (vy + FMath::Sqrt(FMath::Max(0.0,
+            vy * vy + 2.0 * grav * (h0 - thick - floor)))) / grav;
         const double bounce = FMath::Max(0.0, dt - touch);
         const double after = (touch * grav - vy) * (leaf ? 0.06 : pane ? 0.32 : 0.212);
         const double y = dt < touch ? h0 + vy * dt - 0.5 * grav * dt * dt
-                                    : thick + after * bounce - 0.5 * grav * bounce * bounce;
+                                    : floor + thick + after * bounce - 0.5 * grav * bounce * bounce;
         const double t = FMath::Min(dt, touch) + 0.43 * bounce;
         const double x = x0 + vx * t * (leaf ? 0.39 : 1.0) + (leaf ? 0.29 * FMath::Sin(t * 6.8 + i) : 0.0);
         const double z = z0 + vz * t * (leaf ? 0.29 : 1.0);
         const FQuat q(FRotator(r(0, 359) + r(-500, 642) * dt, r(0, 359) + r(-613, 710) * dt,
                                r(0, 359) + r(-796, 892) * dt));
-        if (u < 0 || y < 0.0 || bounce > 2.0 * after / grav + 0.11 || u > 2.3)
+        if (u < 0 || y < floor || bounce > 2.0 * after / grav + 0.11 || u > 2.3)
             continue;
         const double k = FMath::Clamp((2.0 * after / grav + 0.11 - bounce) / 0.124, 0.001, 1.0);
         const uint32 rgb = leaf    ? (i % 2 ? 0x7e9541 : 0x4f7a31)
@@ -257,7 +267,7 @@ static void Airborne(FFragments& m, const FCut& e, double wet) {
                            : rail  ? (i % 2 ? 0x244154 : 0xacb9bf)
                            : i % 3 ? 0xbeb7a9
                                    : 0x97705a;
-        const auto center = f.Map(x, FMath::Max(0.011, y), z);
+        const auto center = f.Map(x, FMath::Max(floor + 0.011, y), z);
         if (pane)
             m.Shard(center, q, k * length, k * length * 0.61, 0.5 + 0.5 * FMath::Cos(i + 13.0 * t));
         else

@@ -252,6 +252,8 @@ class City {
 
 public:
     DamageField* damage = nullptr; // Non-owning. Bind the current session after load().
+    ShotHit traceShot(Pose from, Pose to) const;
+    int blast(const ShotHit& hit, double power) const;
     bool restoreBreak(const BreakSite& saved) const;
     bool repairOverlap(Pose at, double radius, double half, double height) const;
     std::span<const Solid> solidParts(int index) const;

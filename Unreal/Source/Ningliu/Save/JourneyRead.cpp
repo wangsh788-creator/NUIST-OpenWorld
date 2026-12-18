@@ -586,6 +586,7 @@ struct FJourneyReader {
         Mode.Life->reset();
         Mode.Roadside.clear();
         Mode.ToastTime = 0.0;
+        Mode.Kit = {};
         Mode.Flight = {};
         Mode.bCarry = true;
         Mode.bSandbox = false;

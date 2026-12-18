@@ -127,6 +127,8 @@ struct FNLScene {
     TMap<FString, UAudioComponent*> Tracks;
     UAudioComponent *RailVoice = nullptr, *RailMotor = nullptr;
     TWeakObjectPtr<UAudioComponent> BreakVoices[2];
+    double Transient(const nl::breakaudio::PCM& Samples, double Level,
+                     TWeakObjectPtr<UAudioComponent> (&Voices)[2], float Tail);
     double BreakSound(nl::BreakCue Cue, double Speed, double Level = 1.0, uint32 Variant = 0);
     void StopBreakSounds();
     TWeakObjectPtr<UAudioComponent> FieldVoices[2];

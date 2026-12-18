@@ -58,6 +58,17 @@ void ANingliuMode::UpdateCamera(double Dt) {
         return;
     }
 
+    if (bSandbox && Kit.active() && Page != ENLPage::Home && Page != ENLPage::Photo &&
+        Page != ENLPage::Profile) {
+        Kit.camera(*Sim, ViewYaw, ViewPitch);
+        auto eye = FNLScene::World(Kit.eye);
+        const double tremor = Kit.shake * std::sin(Kit.clock * 94.0);
+        eye.Z += tremor * 4.2;
+        PlaceCamera(eye, eye + Facing(Kit.eye.ang, Kit.pitch) * 1800.0, Kit.fov(),
+                    tremor * .51 + (Kit.heli() && Kit.scope ? Kit.rig.roll * 13.0 : 0.0));
+        return;
+    }
+
     // 过场、交互和乘车先选定机位。仅普通跟拍会沿用上一帧的车身轨迹。
     if (Page == ENLPage::Home) {
         FVector p = FNLScene::World(nl::V{-1500.4, 382.4}, 85.0);

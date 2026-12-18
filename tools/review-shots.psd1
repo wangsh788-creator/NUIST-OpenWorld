@@ -5,6 +5,12 @@
         'photo', 'shutter', 'memories'
     )
 
+    Arcade = @(
+        'kitmenu', 'kitpistol', 'kitcarbine', 'kitcarbineaim', 'kittarget', 'kitrocket', 'kitwall'
+        'kitbreach', 'kitcollapsefalling', 'kitcollapse', 'kitrestore', 'kittank', 'kittankfire'
+        'kittankscope', 'kitheli', 'kithelifire', 'shutter', 'memories'
+    )
+
     Full = @(
         'title', 'student', 'profile', 'intro', 'cabin', 'front', 's8', 'doors', 'platform', 'stairs'
         'lobby', 'exit', 'metromark-clean', 'metronight-clean', 'xie', 'gate', 'garage-clean'

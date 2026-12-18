@@ -48,6 +48,10 @@ bool ANingliuMode::PrepareActions(double delta, nl::Commands& cmd) {
         CourtTick(delta, cmd);
     if (Sports.active())
         FieldBefore(cmd);
+    if (Kit.active()) {
+        cmd.allowTraversal = false;
+        return false;
+    }
     const bool acting = ActionsAllowed() || (!Sports.active() && !Court.active() && !Flight.flying && !bRide &&
                                              Sim->driving < 0 && Action.posing());
     if (acting) {
@@ -181,11 +185,18 @@ void ANingliuMode::AdvanceGameplay(double delta, nl::Commands cmd) {
             Sim->skytime = std::fmod(Sim->skytime + delta * Sim->clockRate, 1440.0);
         else if (School.active())
             SchoolUpdate(delta, cmd);
-        else if (Flight.flying)
+        else if (Kit.mounted()) {
+            // Rig::step owns both the player pose and the clock while mounted.
+        } else if (Flight.flying)
             Flight.tick(*Sim, delta, cmd, ViewPitch);
         else
             AdvanceOutdoors(delta, cmd);
 
+        if (bSandbox && (Kit.active() || !Kit.rounds.empty() || !Kit.bursts.empty())) {
+            if (Kit.active() && !Kit.mounted() && Sim->inWater)
+                StoreKit();
+            Kit.step(*Sim, cmd, ViewPitch, delta);
+        }
         ResolveMovement(delta, acting);
         AdvanceTrack(delta);
         Bikes.tick(*Sim, delta, bRide || Line.state.aboard);
@@ -233,6 +244,7 @@ void ANingliuMode::Tick(float DeltaSeconds) {
     // Skip both the opening and closing frame. No scan timer, queued shot,
     // lesson, route or on-foot action may advance under the manual.
     if (readingManual || Page == ENLPage::Help) {
+        KitView.Sound(*this);
         UpdateAudio(delta);
         return;
     }
@@ -248,6 +260,8 @@ void ANingliuMode::Tick(float DeltaSeconds) {
     DrawCourt();
     SportView.Draw(*this);
     UpdateCamera(delta);
+    KitView.Draw(*this);
+    KitView.Sound(*this);
     Interior.Tick(*this);
     UpdateAudio(delta);
     if (PC() && PC()->GetViewTarget() != Scene.Camera)

@@ -204,6 +204,7 @@ const std::vector<Obstacle>& City::query(V p) const {
     return it == grid.end() ? empty : it->second;
 }
 
+#include "Arcade/Trace.inl"
 #include "BreakGeometry.inl"
 
 bool City::load(const uint8_t* data, size_t size) {

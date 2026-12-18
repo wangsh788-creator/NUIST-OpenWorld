@@ -50,6 +50,7 @@ private:
     void drawPhoto();
     void drawBikes();
     void drawPlay();
+    void drawKit();
     void drawMetro(double margin);
     void drawNavigation(double margin);
     void drawSpeed(double margin);

@@ -1,5 +1,6 @@
 #include "NingliuMode.h"
 #include "CampusFrames.h"
+#include "Input/FrameInput.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -27,6 +28,7 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
     Weather = 0;
     WeatherMode = 0;
     Start(false);
+#include "KitShots.inl"
 #include "CrossingShots.inl"
 #include "GardenShots.inl"
     if (Shot.StartsWith(TEXT("frame1")) && Shot.Len() > 7 && Shot[6] >= '1' &&

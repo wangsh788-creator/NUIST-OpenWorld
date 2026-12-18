@@ -39,6 +39,7 @@ void ANingliuMode::EnableFreedom() {
     Track = {};
     Sports = {};
     SportKeys = {};
+    Kit = {};
     Damage.allowFence = true;
     RepairIndex = 0;
     bSandbox = true;
@@ -74,6 +75,7 @@ void ANingliuMode::ResetChallenge() {
 void ANingliuMode::FreeWarp(nl::Pose Target, int Vehicle, bool Air) {
     if (!bSandbox || !Sim || Vehicle >= int(Sim->cars.size()))
         return;
+    StoreKit();
     CancelBus();
     LeaveSchool(false);
     Sports.stop();
@@ -204,6 +206,10 @@ void ANingliuMode::ToggleFlight() {
 void ANingliuMode::FreeAction(int Code) {
     if (!bSandbox)
         return;
+    static_assert(nl::ui::FirstKit > nl::ui::LastFlightSpeed);
+    static_assert(nl::ui::FirstKit + int(nl::kits.size()) <= nl::ui::UniversityStation);
+    if (Code >= nl::ui::FirstKit && Code < nl::ui::FirstKit + int(nl::kits.size()))
+        return Equip(nl::Gear(Code - nl::ui::FirstKit));
     if (Code == nl::ui::Roam) {
         bFramePicker = false;
         Open(ENLPage::Roam);
@@ -285,6 +291,7 @@ void ANingliuMode::FreeAction(int Code) {
         return;
     }
     if (Code == nl::ui::RideMetro) {
+        StoreKit();
         CancelBus();
         Sim->posture.reset();
         Bump.reset();
