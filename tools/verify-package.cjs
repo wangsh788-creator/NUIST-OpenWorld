@@ -55,7 +55,8 @@ assert.deepEqual(
   campus,
   'packaged asset names changed'
 );
-assert.equal(campus.length, 130);
+assert.equal(campus.length, 131);
+assert(campus.includes('art/landmark.jpg'), 'Missing campus landmark texture');
 const nonCampus = fs.readFileSync('tools/win64-files.txt', 'utf8').trim().split(/\r?\n/);
 assert.equal(nonCampus.length, 44);
 const dist = files(windows);

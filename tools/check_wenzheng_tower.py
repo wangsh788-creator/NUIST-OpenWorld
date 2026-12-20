@@ -37,7 +37,11 @@ def clearance(data, f):
         for w, _, _, p, _ in data["roads"]
         if LineString(p).distance(extent) < 45.0
     )
-    building, key = min((body.distance(Polygon(p)), key) for _, _, p, key, _ in data["buildings"])
+    records = data["buildings"]
+    labelled = [Polygon(p) for n,_,p,k,_ in records if k=="school-10174" and n=="人才公寓22栋"]
+    assert len(labelled)==1 and labelled[0].symmetric_difference(body).area<.1
+    assert "school-10174" in data["noCollision"]
+    building, key = min((body.distance(Polygon(p)), key) for _, _, p, key, _ in records if key!="school-10174")
     tree = min(body.distance(Point(row[:2])) - row[2] for row in data["trees"])
     assert road > 11.0 and key == "862952698" and building > 14.0 and tree > 2.4
     print(

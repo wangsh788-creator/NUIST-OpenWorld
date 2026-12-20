@@ -39,6 +39,14 @@ struct FJourneyWriter {
                 Num(TEXT("fengDrillPB"), stats.weave[0]);
             if (stats.weave[1] > 0.0)
                 Num(TEXT("mainDrillPB"), stats.weave[1]);
+            if (stats.penalty[2])
+                Num(TEXT("eastPenalties"), stats.penalty[2]);
+            if (stats.penalty[3])
+                Num(TEXT("westPenalties"), stats.penalty[3]);
+            if (stats.weave[2] > 0.0)
+                Num(TEXT("eastDrillPB"), stats.weave[2]);
+            if (stats.weave[3] > 0.0)
+                Num(TEXT("westDrillPB"), stats.weave[3]);
             if (stats.sprint > 0.0)
                 Num(TEXT("fengSprintPB"), stats.sprint);
         }

@@ -103,6 +103,27 @@ void locked() {
     std::printf("Both rims, both avatars: %d assisted shots\n", run);
 }
 
+void outdoorCourts() {
+    for (int id = 0; id < nl::outdoor::count; ++id) {
+        const auto loc = nl::outdoor::position(id);
+        for (const int side : {-1, 1})
+            for (const bool female : {false, true}) {
+                nl::Pose at{nl::outdoor::court(id, 0., side * 6.), loc.deck,
+                            nl::turn((side > 0 ? 0. : nl::halfTurn) - loc.angle)};
+                Game game;
+                game.begin(at, at.ang, female);
+                require(game.courtId == id && game.end == side && game.playable(), "correct outdoor rim");
+                shoot(game, at, game.ideal);
+                recover(game, at);
+                require(game.made == 1 && game.points == 2, "outdoor basket");
+                at.p = nl::outdoor::court(id, 8.1, 6.);
+                game.step(.02, at, at.ang, false, false);
+                require(!game.active(), "sideline releases control");
+            }
+    }
+    std::printf("Scored at all %d outdoor rims with both avatars\n", nl::outdoor::count * 2);
+}
+
 void contacts() {
     Game g;
     const auto p = station(0., -6., -1);
@@ -321,6 +342,7 @@ int main() {
     zones();
     frames();
     locked();
+    outdoorCourts();
     contacts();
     results();
     dribble();

@@ -98,18 +98,18 @@ def bake():
 
     # Keep slightly separated Z layers for track, turf, field lines and timing marks.
     gold.floor(paved, 0.059, 0xD1CBBD, 6.9)
-    rubber.floor(track, 0.079, 0xB75246, 6)
+    rubber.floor(track, 0.079, 0xC86655, 6)
     rubber.floor(
         unary_union([oblong(-41.7, 0, 10.6, 122.0), oblong(-41.0, 0, 11.8, 100.0)]),
         0.083,
-        0xB84D41,
+        0xC55A4A,
         6.0,
     )
     for i in range(8):
         inner = RADIUS + i * LANE
         if i % 2 == 0:
             band = axis.buffer(inner + LANE, quad_segs=48).difference(axis.buffer(inner, quad_segs=48))
-            rubber.floor(band, 0.089, 0xC45D4E, 7.0)
+            rubber.floor(band, 0.089, 0xD47164, 7.0)
     for i in range(9):
         radius = RADIUS + LANE * i
         paint.stroke(list(axis.buffer(radius, quad_segs=48).exterior.coords), 0.108, 0.068, chalk)
@@ -163,7 +163,7 @@ def bake():
         rubber.floor(
             oblong(0, -52.5 + (j + 0.5) * 105.0 / 16.0, 68.0, 105.0 / 16.0 + 0.001),
             0.096,
-            0x347455 if j % 2 else 0x3F815D,
+            0x40835F if j % 2 else 0x4C916B,
             11.0,
         )
     stripe([(-34.0, -52.5), (34.0, -52.5), (34.0, 52.5), (-34.0, 52.5), (-34.0, -52.5)], 0.115)

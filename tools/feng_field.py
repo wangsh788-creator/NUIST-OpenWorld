@@ -33,7 +33,7 @@ from feng_layout import (
 WHITE, PALE, GOLD = 0xFFFCF0, 0xE3ECE9, 0xFFCF65
 IRON, STEEL, DARK, MINT = 0x246764, 0xAABDC1, 0x193E49, 0x339081
 BRICK, CARMINE, TEAL, BLUE = 0xC75A44, 0xAF4537, 0x397E80, 0x386F8F
-SEGMENTS = ("abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgecd", "abc", "abcdefg")
+SEGMENTS = ("abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgecd", "abc", "abcdefg", "abcdfg")
 LINES = dict(
     a=(-1, 2, 1, 2),
     b=(1, 2, 1, 0),
@@ -52,7 +52,8 @@ def arc(x, v, r, a=0.0, b=2 * pi, n=48):
 class Builder:
     """Horizontal coordinates in the chosen frame. All heights are absolute."""
 
-    def __init__(self, frame):
+    def __init__(self, frame, deck=DECK):
+        self.deck = deck
         self.xy, self.yaw = frame.xy, frame.yaw
         self.solid, self.metal, self.paint, self.rubber, self.glow = (
             m.at(frame.x, frame.z, k) for k in ("solid", "metal", "paint", "rubber", "glow")
@@ -70,10 +71,14 @@ class Builder:
     def bar(self, a, b, r=0.04, colour=STEEL, mesh=None, n=6):
         (mesh or self.metal).rod(self.point(*a), self.point(*b), r, colour, sides=n, cap=False)
 
-    def line(self, p, width=0.075, col=WHITE, h=DECK + 0.009):
+    def line(self, p, width=0.075, col=WHITE, h=None):
+        if h is None:
+            h = self.deck + 0.009
         self.paint.stroke([self.xy(*k) for k in p], h, width, col)
 
-    def surface(self, x, v, w, d, col, h=DECK - 0.004):
+    def surface(self, x, v, w, d, col, h=None):
+        if h is None:
+            h = self.deck - 0.004
         self.rubber.floor(self.rect(x, v, w, d), h, col, 6.8)
 
     def field(self, kind, x, v, w, d):
@@ -95,7 +100,7 @@ class Builder:
                 [(x + a * scale, v + b * scale), (x + c * scale, v + d * scale)],
                 0.34 * scale,
                 col,
-                DECK + 0.012,
+                self.deck + 0.012,
             )
 
 
@@ -262,12 +267,14 @@ def hoop(b, side, number):
     blue, cobalt, face, orange = 0x1E5C72, 0x287A90, 0xBCD9DE, 0xF05626
 
     def box(x, y, h, w, d, height, col, mesh=None):
-        b.cube(x, side * y, DECK + h, w, d, height, col, mesh)
+        b.cube(x, side * y, b.deck + h, w, d, height, col, mesh)
 
     def bar(a, c, r, col, mesh=None, n=6):
-        b.bar((a[0], side * a[1], DECK + a[2]), (c[0], side * c[1], DECK + c[2]), r, col, mesh, n)
+        b.bar((a[0], side * a[1], b.deck + a[2]), (c[0], side * c[1], b.deck + c[2]), r, col, mesh, n)
 
     def obstacle(w, y1, y2, h0, h1):
+        if b.deck != DECK:
+            return  # Ground-level contacts are appended after the old save slots.
         b.solid_box(0.0, side * (y1 + y2) / 2, 2 * w, y2 - y1, h1 - h0, DECK + h0)
 
     # Anchored foot, steel mast, wraparound pads and protective cuffs.
@@ -302,7 +309,7 @@ def hoop(b, side, number):
     box(0, 12.88, 4.235, 0.68, 0.18, 0.474, DARK)
     for face_y in (12.784, 12.976):
         flip = 1 if (face_y - 12.88) * side < 0 else -1
-        for dx, num in ((-0.141, 0), (0.141, number)):
+        for dx, num in ((-0.141, number // 10), (0.141, number % 10)):
             for seg in SEGMENTS[num]:
                 x, y, x1, y1 = LINES[seg]
                 box(
@@ -341,20 +348,20 @@ def hoop(b, side, number):
         bar(knot(a, 0.143, 0.426), knot(a + pi / 6, 0.143, 0.426), 0.0058, WHITE, b.solid, 4)
 
 
-def basketball(index, frame):
-    b = Builder(frame)
+def basketball(index, frame, deck=DECK, *, west=False):
+    b = Builder(frame, deck)
     b.field("basketball", 0.0, 0.0, 15.0, 28.0)
-    b.surface(0.0, 0.0, 16.95, 29.62, BLUE, DECK - 0.015)
-    b.surface(0.0, 0.0, 15.0, 28.0, BRICK)
+    b.surface(0.0, 0.0, 16.95, 29.62, 0xC25B48 if west else BLUE, deck - 0.015)
+    b.surface(0.0, 0.0, 15.0, 28.0, 0x376C93 if west else BRICK)
     b.line([(-7.5, -14.0), (7.5, -14.0), (7.5, 14.0), (-7.5, 14.0), (-7.5, -14.0)])
     b.line([(-7.5, 0.0), (7.5, 0.0)])
-    b.rubber.floor(Polygon([b.xy(*p) for p in arc(0.0, 0.0, 1.8)]), DECK + 0.001, CARMINE, 7.0)
+    b.rubber.floor(Polygon([b.xy(*p) for p in arc(0.0, 0.0, 1.8)]), deck + 0.001, 0x3677A0 if west else CARMINE, 7.0)
     b.line(arc(0.0, 0.0, 1.8))
     # The painted break and corner are identical to the three-point test.
     start = asin(6.6 / 6.75)
     for side in (-1, 1):
         s = float(side)
-        b.surface(0.0, 11.1 * s, 4.9, 5.8, TEAL, DECK + 0.001)
+        b.surface(0.0, 11.1 * s, 4.9, 5.8, BRICK if west else TEAL, deck + 0.001)
         b.line([(-2.45, 14.0 * s), (-2.45, 8.2 * s), (2.45, 8.2 * s), (2.45, 14.0 * s)])
         b.line(
             [(x, (GOAL_Y - y) * s) for x, y in arc(0.0, 0.0, 6.75, pi / 2 - start, pi / 2 + start, 52)],
@@ -378,7 +385,11 @@ def basketball(index, frame):
     # A painted position number at both sidelines helps identify the two
     # perpendicular rows from above without a per-frame widget.
     for x in (-7.974, 7.974):
-        b.digits(index + 1, x, 0.0, 0.204)
+        if index >= 9:
+            b.digits((index + 1) // 10, x - 0.209, 0.0, 0.142)
+            b.digits((index + 1) % 10, x + 0.209, 0.0, 0.142)
+        else:
+            b.digits(index + 1, x, 0.0, 0.204)
 
 
 def sprint_lanes(b):

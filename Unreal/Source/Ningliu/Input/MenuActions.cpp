@@ -58,6 +58,23 @@ void ANingliuMode::Act(int Code, bool FineLook) {
 
 void ANingliuMode::MenuAction(int Code) {
     switch (Code) {
+        case nl::ui::MapCampus:
+            if (bSportsMap) {
+                MapCenter = CampusMapCenter;
+                MapSize = CampusMapSize;
+                bSportsMap = false;
+            }
+            break;
+        case nl::ui::MapSports:
+            if (!bSportsMap) {
+                CampusMapCenter = MapCenter;
+                CampusMapSize = MapSize;
+            }
+            BusUI.open = false;
+            bSportsMap = true;
+            MapCenter = {-2190.0, 429.0};
+            MapSize = 2280.0;
+            break;
         case nl::ui::NewProfile:
             Person = FNLStudent{};
             bGameStarted = false;

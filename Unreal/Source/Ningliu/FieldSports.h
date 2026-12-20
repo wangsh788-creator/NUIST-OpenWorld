@@ -9,7 +9,9 @@ enum class Site {
     Away,
     Fengyun,
     Main,
-    Straight
+    Straight,
+    East,
+    West
 };
 enum class Mode {
     Off,
@@ -62,6 +64,7 @@ struct Field {
     bool contains(Pose p, double margin = 0.0) const;
     static Field get(Site site);
     static Site here(Pose p);
+    static const char* name(Site site);
 };
 
 struct Ball {
@@ -75,11 +78,12 @@ struct Keeper {
 };
 
 struct Records {
-    std::array<int, 2> penalty{};
-    std::array<double, 2> weave{};
+    std::array<int, 4> penalty{};
+    std::array<double, 4> weave{};
     double sprint = 0.0;
     bool restore(double first, double second, double drill1, double drill2, double dash);
-    static Records fromArchive(double first, double second, double drill1, double drill2, double dash);
+    static Records fromArchive(double first, double second, double drill1, double drill2, double dash,
+                               double east = 0., double west = 0., double eastDrill = 0., double westDrill = 0.);
 };
 
 struct Input {
@@ -134,7 +138,14 @@ struct Match {
 
     bool holding() const { return phase == Phase::Charging; }
 
-    int venue() const { return field.site == Site::Main ? 1 : 0; }
+    int venue() const {
+        switch (field.site) {
+        case Site::Main: return 1;
+        case Site::East: return 2;
+        case Site::West: return 3;
+        default: return 0;
+        }
+    }
 
     double total() const { return elapsed + penalty; }
 

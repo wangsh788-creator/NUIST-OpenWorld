@@ -45,7 +45,7 @@ void FFrame::localMap(double x, double y, double w, double h, nl::V center, doub
             line(a.x, a.z, b.x, b.z, color, pen, alpha);
     };
 #include "BusMapTrail.inl"
-    if (!M->bRide && (full || M->Bikes.onQuest() || M->Bikes.valid(driving) || M->GuardHere() >= 0)) {
+    if (!sportFocus && !M->bRide && (full || M->Bikes.onQuest() || M->Bikes.valid(driving) || M->GuardHere() >= 0)) {
         for (const auto& span : M->City.fences)
             segmentOnMap(at(span.a), at(span.b), 0x9ad4c6, full ? 1.9 : 1.45, full ? 0.79 : 0.69);
         if (size < 1850.0)
@@ -68,8 +68,8 @@ void FFrame::localMap(double x, double y, double w, double h, nl::V center, doub
         TArray<FVector2D> used;
         nl::V picked = M->MapCursor;
         const FString Main = TEXT(
-            "|信息工程大学站|图书馆|东苑大门|东苑南门|气象楼|卸甲甸站|逸夫楼|滨江楼|明德楼|东中苑通道|西苑操场|西苑南门|东苑田径场|风云赛场|中苑主田径场|樱花大道|中苑老校门|老校门|体育馆南广场|中国气象谷|文畅隧道|文畅人行通道|尚贤楼|行政楼|行政楼车库|");
-        for (int tier = 0; tier < 2; tier++)
+            "|信息工程大学站|图书馆|东苑大门|东苑南门|气象楼|卸甲甸站|逸夫楼|滨江楼|明德楼|东中苑通道|西苑操场|西苑南门|东苑田径场|风云赛场|中苑主田径场|见山园|游泳馆|樱花大道|中苑老校门|老校门|体育馆南广场|中国气象谷|文畅隧道|文畅人行通道|尚贤楼|行政楼|行政楼车库|");
+        for (int tier = 0; !sportFocus && tier < 2; tier++)
             for (const auto& a : M->City.labels) {
                 if (a.kind == "commons" && size > 920.0)
                     continue;
@@ -77,7 +77,8 @@ void FFrame::localMap(double x, double y, double w, double h, nl::V center, doub
                 if (!inside(q, 23.0))
                     continue;
                 FString name = UTF8_TO_TCHAR(a.name.c_str());
-                bool important = Main.Contains(TEXT("|") + name + TEXT("|")) ||
+                const bool sport = a.kind == "sport" || name == TEXT("东苑体育馆");
+                bool important = (sport && size <= 1250.0) || Main.Contains(TEXT("|") + name + TEXT("|")) ||
                                  (size <= 920.0 && (name == TEXT("南气园") || name == TEXT("往昔园") ||
                                                     name == TEXT("滨江楼南广场")));
                 if ((tier == 0) != important || (!important && size > 1670))
@@ -98,8 +99,8 @@ void FFrame::localMap(double x, double y, double w, double h, nl::V center, doub
                     nearCursor = true;
                 }
                 used.Add(FVector2D(q.x, row));
-                bool station = name.Contains(TEXT("站"));
-                uint32 hue = station ? Sun : important ? Ivory : Pale;
+                const bool station = a.kind == "metro";
+                uint32 hue = station || sport ? Sun : important ? Ivory : Pale;
                 rect(q.x - 4, q.z - 4, 8, 8, BlueBlack);
                 rect(q.x - 2.5, q.z - 2.5, 5, 5, hue);
                 rect(l, row - 13, width, 26, nearCursor ? Sun : BlueBlack, nearCursor ? 1 : 0.88);
@@ -116,7 +117,7 @@ void FFrame::localMap(double x, double y, double w, double h, nl::V center, doub
     }
     // Show the same coloured glyph for all available shared vehicles,
     // including a flat one. The phone is the only way to read its charge.
-    if (!M->bRide) {
+    if (!sportFocus && !M->bRide) {
         if (full && size < 925) {
             const auto bay = [&](nl::V position) {
                 const auto pt = at(position);
@@ -168,7 +169,7 @@ void FFrame::localMap(double x, double y, double w, double h, nl::V center, doub
                              j ? (full ? 3.9 : 2.6) : (full ? 7.0 : 5.0), j ? 1.0 : 0.89);
         diamond(r.x, r.z, full ? 11 : 8, Sun);
     }
-    if (page != ENLPage::Repairs) {
+    if (!sportFocus && page != ENLPage::Repairs) {
 #include "FieldMap.inl"
 #include "ContactMap.inl"
     }
@@ -188,6 +189,36 @@ void FFrame::localMap(double x, double y, double w, double h, nl::V center, doub
             if (i)
                 segment(p, top);
         }
+    }
+    // Use the same on-court spawn as the side panel. East and West each
+    // have two nearby sites, so put their captions on opposite sides.
+    if (sportFocus) {
+        using namespace nl::ui;
+        const auto label = [&](int code, const TCHAR* title, bool basketball) {
+            const auto q = at(M->Destination(code - FirstDestination).p);
+            if (!inside(q, 11.0))
+                return;
+            const uint32 hue = basketball ? Sun : Ice;
+            const double width = 16.0 * FCString::Strlen(title) + 21.0;
+            const double left = nl::clamp(q.x - width / 2, x + 6, x + w - width - 6);
+            const bool below = q.z < y + 54.0 || (basketball && q.z < y + h - 70.0);
+            const double mid = q.z + (below ? 29.0 : -29.0);
+            const bool hover = zone(code, left, mid - 14, width, 28);
+            line(q.x, q.z, q.x, mid, hue, 1.4, 0.89);
+            rect(q.x - 5, q.z - 5, 10, 10, BlueBlack);
+            rect(q.x - 3, q.z - 3, 6, 6, hue);
+            rect(left, mid - 14, width, 28, hover ? hue : BlueBlack, hover ? 1.0 : 0.95);
+            word(title, left + width * .5, mid - 1, 15, hover ? Ink : hue, true, .5);
+        };
+        label(EastBasket, TEXT("东苑篮球场"), true);
+        label(WestBasket, TEXT("西苑篮球场"), true);
+        label(WenBasket, TEXT("文园篮球场"), true);
+        label(FengBasket, TEXT("风云篮球场"), true);
+        label(GymBasket, TEXT("东苑体育馆"), true);
+        label(EastPitch, TEXT("东苑足球场"), false);
+        label(WestPitch, TEXT("西苑足球场"), false);
+        label(MainPitch, TEXT("中苑主球场"), false);
+        label(FengFootball, TEXT("风云足球场"), false);
     }
 #include "BusMapHUD.inl"
     rect(x + 9, y + 9, 26, 25, BlueBlack, 0.83);
@@ -240,15 +271,35 @@ void FFrame::drawMap() {
         button(nl::ui::ToggleSandbox, x, 340, 265, 52, TEXT("切换至自由漫游"), TEXT("F5"));
     button(nl::ui::ClearMarker, x, 404, 265, 49, TEXT("清除标记"), TEXT("右键"));
     if (roam) {
-        word(TEXT("快速到达"), x, 479, 20, Ice, true);
-        const TCHAR* names[] = {TEXT("地铁口"),     TEXT("九柱门"),   TEXT("气象楼"),       TEXT("图书馆"),
-                                TEXT("逸夫楼"),     TEXT("滨江楼"),   TEXT("文达东口"),     TEXT("东苑田径场"),
-                                TEXT("西苑"),       TEXT("明德楼"),   TEXT("老校门"),       TEXT("尚贤楼"),
-                                TEXT("行政楼车库"), TEXT("门前花坛"), TEXT("东苑体育馆"),   TEXT("中国气象谷"),
-                                TEXT("文畅楼梯"),   TEXT("文畅车道"), TEXT("中苑主田径场"), TEXT("风云投篮"),
-                                TEXT("风云足球"),   TEXT("风云百米")};
-        for (int i = 0; i < UE_ARRAY_COUNT(names); i++)
-            button(nl::ui::FirstDestination + i, x + 136 * (i % 2), 497 + (i / 2) * 27.75, 128, 25, names[i]);
+        const bool sports = M->bSportsMap;
+        button(nl::ui::MapCampus, x, 463, 128, 30, TEXT("快速到达"), TEXT(""), !sports);
+        button(nl::ui::MapSports, x + 136, 463, 128, 30, TEXT("运动场地"), TEXT(""), sports);
+        if (sports) {
+            using namespace nl::ui;
+            const auto pair = [&](double y, int left, const TCHAR* l, int right, const TCHAR* r) {
+                button(left, x, y, 128, 33, l);
+                button(right, x + 136, y, 128, 33, r);
+            };
+            word(TEXT("篮球    /    H  开始投篮"), x, 517, 16, Ice, true);
+            pair(535, EastBasket, TEXT("东苑篮球场"), WestBasket, TEXT("西苑篮球场"));
+            pair(572, WenBasket, TEXT("文园篮球场"), FengBasket, TEXT("风云篮球场"));
+            button(GymBasket, x, 609, 264, 33, TEXT("东苑体育馆"), TEXT("室内篮球"));
+            word(TEXT("足球    /    H  开始练习"), x, 665, 16, Ice, true);
+            pair(682, EastPitch, TEXT("东苑足球场"), WestPitch, TEXT("西苑足球场"));
+            pair(719, MainPitch, TEXT("中苑主球场"), FengFootball, TEXT("风云足球场"));
+            pair(764, MainOval, TEXT("中苑跑道"), FengSprint, TEXT("风云百米"));
+        } else {
+            const TCHAR* names[] = {TEXT("地铁口"),     TEXT("九柱门"),   TEXT("气象楼"),       TEXT("图书馆"),
+                                    TEXT("逸夫楼"),     TEXT("滨江楼"),   TEXT("文达东口"),     TEXT("东苑田径场"),
+                                    TEXT("西苑"),       TEXT("明德楼"),   TEXT("老校门"),       TEXT("尚贤楼"),
+                                    TEXT("行政楼车库"), TEXT("门前花坛"), TEXT("东苑体育馆"),   TEXT("中国气象谷"),
+                                    TEXT("文畅楼梯"),   TEXT("文畅车道"), TEXT("中苑主田径场")};
+            for (int i = 0; i < UE_ARRAY_COUNT(names); i++)
+                button(nl::ui::FirstDestination + i, x + 136 * (i % 2), 497 + (i / 2) * 27.75, 128, 25, names[i]);
+            button(nl::ui::Theatre, x + 136, 746.75, 128, 25, TEXT("风云剧场"));
+            button(nl::ui::Garden, x, 774.5, 128, 25, TEXT("见山园"));
+            button(nl::ui::Pool, x + 136, 774.5, 128, 25, TEXT("游泳馆"));
+        }
     } else {
         if (M->StoryLive()) {
             word(TEXT("给明天的风"), x, 508, 19, Ice, true);
@@ -265,7 +316,8 @@ void FFrame::drawMap() {
                  Pale);
         }
     }
-    word(via ? TEXT("橙线   行车路线       蓝线   步行路线       P   门内停车位       ◆   目的地")
+    word(roam && M->bSportsMap ? TEXT("橙色   篮球       蓝色   足球       点击场地名称直达")
+         : via ? TEXT("橙线   行车路线       蓝线   步行路线       P   门内停车位       ◆   目的地")
              : TEXT("橙线   建议路线       橙点   自有车       绿点   共享车       P   电动车位"),
          46, H - 32, 15, Pale);
     word(TEXT("南京信息工程大学     /     东苑  ·  中苑  ·  西苑"), W - 46, H - 32, 15, Pale, false, 1.0);

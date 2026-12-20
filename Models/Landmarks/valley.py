@@ -1,4 +1,4 @@
-"""China Meteorological Valley. ENU in metres, numbered clockwise from Gaoxin Road.
+"""China Meteorological Valley. ENU in metres, massing ordered from Gaoxin Road.
 Heights, storeys, roof setbacks, terraces and the two connectors follow the
 Jiangbei New Area 2024 public amendment sheets 5–10. At game scale the atrium,
 shop signage, paving, landscape planting and window subdivisions are suggestions.
@@ -25,6 +25,10 @@ SITES = [
     ("1424945040", 8.7, 5, 22.35),
     ("1316305740", 8.7, 5, 22.35),
 ]
+# The school map labels the buildings from west to east. Keep the existing
+# mesh order and construction variants so saved collisions remain stable.
+# Source: map.nuist.edu.cn, directory IDs 10340–10345.
+BUILDING_NUMBERS = (6, 3, 2, 1, 4, 5)
 center = (-1921.0, 492.0)
 limestone = mat("PaleSandstone", "e6e3db")
 side = mat("SandstoneReveal", "a6a69e")
@@ -191,11 +195,11 @@ def windows(frame, w, h, t, k, no, portal):
             frame.panel(white, u, -0.205, h + 1.24, 1.11, 0.061)
         frame.box(umbr, 0, -1.0, h + 3.525, 9.61, 2.46, 0.164, True, True)
         frame.box(led, 0, -2.241, h + 3.578, 9.54, 0.03, 0.045)
-        frame.text(white, "0" + str(no), 0, -0.222, h + 3.207, 0.354, 0.371, 0.297, bold)
+        frame.text(white, f"{BUILDING_NUMBERS[no - 1]:02d}", 0, -0.222, h + 3.207, 0.354, 0.371, 0.297, bold)
         if t > 4.5:
             frame.text(
                 zinc,
-                "气象谷美食城" if no == 6 else "中国气象谷",
+                "气象谷美食城" if BUILDING_NUMBERS[no - 1] == 5 else "中国气象谷",
                 0,
                 -0.217,
                 h + 4.14,
@@ -246,7 +250,7 @@ def build(m, no):
     sidewalls = [f for f, w in sweep(local, pg) if w > 16.0]
     for f in sidewalls[:2]:
         f.box(navy, -5.14, -0.318, 0.54, 1.93, 0.144, 3.84)
-        f.text(white, "0" + str(no), -5.14, -0.399, 3.19, 0.761, 0.954, 0.734, bold)
+        f.text(white, f"{BUILDING_NUMBERS[no - 1]:02d}", -5.14, -0.399, 3.19, 0.761, 0.954, 0.734, bold)
         f.text(white, "气象谷", -5.14, -0.398, 2.07, 0.401, 0.385, 0.48, bold)
         f.box(amber, -5.14, -0.401, 1.708, 1.186, 0.038, 0.045)
     return pg
@@ -390,7 +394,7 @@ def outdoor(m):
         planting(f, 0, 0, 5.12, 1.39, True)
         garden_light(f, 3.27, 0)
     # Project name as read from across the old gate. On the north wall of
-    # building 6, a sign for the food concourse is retained at street level.
+    # building 5, a sign for the food concourse is retained at street level.
     f = frame(m, -1926.0, 453.45, pi + 0.136)
     for x in span(6, 5.8):
         for h in (16.81, 19.79):

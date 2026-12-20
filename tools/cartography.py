@@ -8,6 +8,7 @@ import sys
 sys.dont_write_bytecode = True
 import json, math, subprocess
 from source_map import ROOT, W, points, shape
+from navigation import walk_network
 from shapely.geometry import Polygon, LineString, box
 from shapely import contains_xy, prepare
 from shapely.ops import unary_union
@@ -186,8 +187,10 @@ def make():
             if not p.intersects(frame):
                 continue
             if kind == "pitch":
+                # Only the polygons used by the ball solvers get pitch
+                # markings. Off-campus lots have no hoops in this world.
                 if not p.intersects(campus):
-                    sport(p, tags.get("sport", "court"))
+                    zones.append(["park", outline(p), 0])
             elif kind == "parking":
                 lots.append([outline(p), axes(p)])
             else:
@@ -205,7 +208,7 @@ def make():
                                 )
                                 if not contour.is_empty:
                                     contours.append([k, loops(contour)])
-    for w, name, k, path, ident in d["roads"]:
+    for w, name, k, path, ident in walk_network(d):
         road(LineString(path).intersection(frame), w, k, ident)
     # Render the actual ground plan of replacement buildings. Open courtyards,
     # arcade passages and plazas must not be covered by the generic OSM roofs.
@@ -225,14 +228,20 @@ def make():
                 lots.append([outline(garage), axes(garage)])
             for ident in obj.get("replace", []):
                 custom[str(ident)] = plan
+    # Use ground-level footprints, including disconnected halves of a
+    # gallery. A convex roof would hide the walk under the upper floor.
+    for ident, footprints in d.get("surveyPlans", {}).items():
+        custom[ident] = unary_union([Polygon(p).buffer(0) for p in footprints])
     for name, h, poly, ident, flag in d["buildings"]:
         plan = custom.get(ident, Polygon(poly).buffer(0))
         for p in parts(plan):
-            school = campus.covers(p.representative_point()) or ident in custom
+            school = (campus.covers(p.representative_point()) or ident in custom
+                      or ident in {"1316305740", "1424945036", "1424945037", "1424945038",
+                                   "1424945039", "1424945040"})
             building(p, h, school, ident in custom)
     if d.get("westStand"):
         building(Polygon(d["westStand"]), 7.0, True, True)
-    if d.get("wangxiShop"):
+    if d.get("wangxiShop") and "wangxi-shop" not in custom:
         building(Polygon(d["wangxiShop"]), 5.2, True, True)
     for _, footprint, _, _ in d.get("pairedHalls", []):
         building(Polygon(footprint), 4.1, True, True)
@@ -256,6 +265,7 @@ def make():
     plazas.extend(d.get("westPaving", []))
     plazas.extend(d.get("gardenPaving", []))
     plazas.extend(d.get("eastPaving", []))
+    plazas.extend([points] for name, points in d.get("plazas", []))
     water = []
     for points0 in d["water"]:
         for p in parts(Polygon(points0).buffer(0)):
@@ -284,6 +294,7 @@ def make():
             d["trees"], contains_xy(canopy, [p[0] for p in d["trees"]], [p[1] for p in d["trees"]])
         )
     ]
+    woods.extend([x, z, r, 1] for x,z,r,*_ in d.get("surveyTrees", []))
     result = dict(
         bounds=[X0, Z0, X1, Z1],
         campus=loops(campus),
@@ -312,11 +323,15 @@ def make():
     return result
 
 
-if __name__ == "__main__":
+def bake(*, geometry_only=False):
     data = make()
     print({k: len(v) for k, v in data.items()})
     (work / "cartography-data.json").write_text(
         json.dumps(data, separators=(",", ":")), encoding="utf8"
     )
-    if "--geometry" not in sys.argv:
+    if not geometry_only:
         subprocess.run(["node", str(ROOT / "tools/cartography.cjs")], cwd=ROOT, check=True)
+
+
+if __name__ == "__main__":
+    bake(geometry_only="--geometry" in sys.argv)

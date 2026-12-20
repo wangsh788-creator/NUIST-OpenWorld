@@ -1,4 +1,5 @@
 #include "FieldSports.h"
+#include "BallGroundLayout.h"
 
 namespace nl::sports {
 namespace {
@@ -15,7 +16,23 @@ int direction(double y) {
 }
 }
 
+const char* Field::name(Site site) {
+    switch (site) {
+    case Site::East: return "东苑运动场";
+    case Site::West: return "西苑运动场";
+    case Site::Main: return "中苑主田径场";
+    case Site::Fengyun:
+    case Site::Straight: return "风云赛场";
+    default: return "";
+    }
+}
+
 Field Field::get(Site which) {
+    if (which == Site::East || which == Site::West) {
+        const auto& pitch = grounds::ovals[which == Site::West ? 1 : 0];
+        return {which, pitch.middle, pitch.yaw * tau / 360.0, pitch.deck, pitch.halfWidth,
+                pitch.halfLength, 2.44, 0.067, 1.8};
+    }
     if (which == Site::Fengyun)
         return {which, feng::world(-0.45, 0.33), -feng::siteAngle, feng::deck, 27.42, 36.85, 2.44, 0.061, 1.56};
     if (which == Site::Main)
@@ -45,17 +62,24 @@ Site Field::here(Pose p) {
     }
     if ((p.p - TrackTrial::origin).size2() < 68.0 * 68.0 && get(Site::Main).contains(p))
         return Site::Main;
+    for (const auto site : {Site::East, Site::West}) {
+        const auto f = get(site);
+        if ((p.p - f.origin).size2() < 66.0 * 66.0 && f.contains(p))
+            return site;
+    }
     return Site::Away;
 }
 
 // Optional personal bests are independent. A bad timer must not erase the
 // other venue's scores when the next automatic save replaces this slot.
-Records Records::fromArchive(double first, double second, double drill1, double drill2, double dash) {
+Records Records::fromArchive(double first, double second, double drill1, double drill2, double dash,
+                             double east, double west, double eastDrill, double westDrill) {
     auto points = [](double v) {
         return std::isfinite(v) && v >= 0.0 && v <= 10.0 && std::floor(v) == v ? int(v) : 0;
     };
-    return {{points(first), points(second)},
-            {validTime(drill1, 3.0) ? drill1 : 0.0, validTime(drill2, 3.0) ? drill2 : 0.0},
+    const auto drill = [](double t) { return validTime(t, 3.0) ? t : 0.0; };
+    return {{points(first), points(second), points(east), points(west)},
+            {drill(drill1), drill(drill2), drill(eastDrill), drill(westDrill)},
             validTime(dash, 100.0 / 9.25) ? dash : 0.0};
 }
 
@@ -401,7 +425,7 @@ void Match::fixed(double dt) {
             // Sloped net, bounded by the geometry in both generated pitches.
             const double back =
                 field.length + field.net -
-                (field.site == Site::Main ? 1.11 : 1.0) * clamp(ball.height / field.bar, 0.0, 1.0) -
+                (field.site == Site::Main ? 1.11 : field.site == Site::Fengyun ? 1.0 : 1.08) * clamp(ball.height / field.bar, 0.0, 1.0) -
                 Ball::radius;
             if (ball.p.z * end > back) {
                 ball.p.z = end * back;

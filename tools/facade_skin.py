@@ -329,13 +329,18 @@ def roof(pack, g, x, z, i, height, points, rc, *, hipped=False):
     slope = rise / half
     margin = 0.105
     lip = height + 0.64
-    hip = hipped or i in qinyuan.NORTH
+    track_end = i in {"862959359", "862959360"}  # Qinyuan 38 and 39
+    hip = hipped or i in qinyuan.NORTH or track_end
     # Match the roof family chosen by the original deterministic map seed.
     colour = {0x7C4A44: 0xE6D1CC, 0x85574C: 0xFFECE1, 0x754C46: 0xDAC9C6, 0x57565C: 0xAFDAE6}[rc]
     if i in qinyuan.NORTH:
         colour = 0xF7E0D8
     if i in qinyuan.PAIRED:
         colour = 0x7596B6
+    if track_end:
+        colour = 0xCFDAC0
+    if i in {"862959352", "862959353", "862959354"}:
+        colour = 0xFFF4D4
     ul, vb, ur, _, _, vt, _, _ = style.uv(style.tile(11))
     ridge = None
     for edge in range(4):
@@ -471,6 +476,7 @@ def plinth(pack, g, x, z):
 
 def elevation(pack, g, x, z, i, name, kind, height, n):
     import east_street, river_facades, wenyuan_gate
+    import survey_sites
 
     if wenyuan_gate.elevation(pack, g, x, z, i, name, kind, height, n, _STATS):
         return
@@ -504,6 +510,8 @@ def elevation(pack, g, x, z, i, name, kind, height, n):
             if front:
                 porch(f, i, name, width, mat, row, ink)
                 s["porch"] = True
+            if i in survey_sites.FACADES:
+                continue
             primary = width >= min(longest * 0.58, 21)
             side = (
                 width < 2.9

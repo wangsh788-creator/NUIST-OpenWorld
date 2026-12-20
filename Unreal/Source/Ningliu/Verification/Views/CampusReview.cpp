@@ -180,7 +180,8 @@ void ANingliuMode::SetTestShot(const FString& Shot, bool bStageOverlay) {
     }
     // Each still starts from the real walkable ground or the same flight
     // controls used by the player. Eye angles follow the local street axes.
-    if (Shot.StartsWith(TEXT("feng")) || Shot.StartsWith(TEXT("track")) || Shot.StartsWith(TEXT("valley")) ||
+    if (Shot.StartsWith(TEXT("atlas")) || Shot.StartsWith(TEXT("survey")) || Shot.StartsWith(TEXT("feng")) ||
+        Shot.StartsWith(TEXT("track")) || Shot.StartsWith(TEXT("valley")) ||
         Shot.StartsWith(TEXT("central")) || Shot.StartsWith(TEXT("gym")) || Shot.StartsWith(TEXT("wc"))) {
         LocationShot(Shot);
         return;
@@ -997,6 +998,11 @@ void ANingliuMode::AutomatedTest() {
             VerificationSlots =
                 TestDir / TEXT("TemporarySaves") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
         SetTestShot(Which, true);
+        // A review cut can cross the entire campus in one frame. Finish the
+        // previous sky job and paint this scene before counting capture frames.
+        if (Which.StartsWith(TEXT("atlas")) || Which.StartsWith(TEXT("basket")) ||
+            Which.StartsWith(TEXT("pitch")) || Which.StartsWith(TEXT("feng")))
+            Scene.Climate.SnapNext = true;
         if (Clean)
             bHUD = false;
         DeltaFrame = 0.0167;
@@ -1149,6 +1155,106 @@ void ANingliuMode::LocationShot(const FString& Shot) {
         ViewPitch = pitch;
         ToastTime = 0;
     };
+    if (Shot.StartsWith(TEXT("atlasmap"))) {
+        Act(nl::ui::Garden);
+        bHUD = true;
+        Open(ENLPage::Map);
+        const bool sport = Shot.Contains(TEXT("sport"));
+        Act(sport ? nl::ui::MapSports : nl::ui::MapCampus);
+        if (!sport) {
+            MapCenter = {-2524.0, 625.0};
+            MapSize = 572.0;
+        }
+        ToastTime = 0;
+        return;
+    }
+    if (Shot.StartsWith(TEXT("atlas"))) {
+        // Repeatable survey images from the normal walk/fly camera. The
+        // command line encodes eye and aim in decimetres, pitch in mrad.
+        TArray<FString> fields;
+        Shot.ParseIntoArray(fields, TEXT("_"), true);
+        if (fields.Num() != 7) {
+            UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD survey parameters %s"), *Shot);
+            return;
+        }
+        const auto scaled = [&](int n) { return FCString::Atoi(*fields[n]) / 10.0; };
+        look({scaled(1), scaled(2)}, {scaled(3), scaled(4)}, scaled(5) * 0.01, scaled(6));
+        bHUD = false;
+        return;
+    }
+    if (Shot.StartsWith(TEXT("survey"))) {
+        // Street-level pairs from the four building surveys, also used on the previous terrain.
+        struct FacadeView {
+            const TCHAR* name;
+            nl::V eye, aim;
+            double pitch, height;
+        };
+        static const FacadeView views[] = {
+            {TEXT("surveyunionfront"), {-1860.793, 352.411}, {-1844.138, 350.194}, 0.216, 0.00},
+            {TEXT("surveyunionstairs"), {-1843.296, 355.620}, {-1841.271, 343.665}, 0.246, 0.00},
+            {TEXT("surveyunionyard"), {-1823.451, 353.447}, {-1804.325, 357.354}, 0.127, 0.00},
+            {TEXT("surveyunionside"), {-1844.131, 385.563}, {-1832.421, 379.426}, 0.294, 0.00},
+            {TEXT("surveyunionhigh"), {-1873.802, 400.053}, {-1816.959, 345.998}, -0.627, 70.00},
+            {TEXT("surveytheatreface"), {-1980.403, 389.916}, {-2002.654, 393.872}, 0.165, 0.00},
+            {TEXT("surveytheatreside"), {-1986.701, 369.672}, {-2009.687, 388.727}, 0.162, 0.00},
+            {TEXT("surveytheatredusk"), {-1981.090, 406.023}, {-2003.659, 394.388}, 0.176, 0.00},
+            {TEXT("surveytheatreair"), {-1975.817, 351.851}, {-2022.663, 392.283}, -0.590, 53.50},
+            {TEXT("surveyyuegate"), {-2914.737, 776.037}, {-2936.938, 770.848}, 0.309, 0.00},
+            {TEXT("surveyyueyard"), {-2935.697, 807.362}, {-2951.458, 812.442}, 0.335, 0.00},
+            {TEXT("surveyyuewest"), {-2965.104, 851.202}, {-2970.983, 810.965}, 0.267, 0.00},
+            {TEXT("surveyyuehigh"), {-2959.077, 867.091}, {-2943.909, 806.397}, -0.677, 73.00},
+            {TEXT("surveylaneast"), {-2849.655, 885.043}, {-2867.266, 894.329}, 0.364, 0.00},
+            {TEXT("surveylanstreet"), {-2848.219, 901.863}, {-2869.545, 889.314}, 0.247, 0.00},
+            {TEXT("surveylannorth"), {-2894.500, 824.413}, {-2907.480, 858.450}, 0.210, 0.00},
+            {TEXT("surveylanpatio"), {-2904.771, 896.770}, {-2898.125, 882.052}, 0.402, 0.00},
+            {TEXT("surveylanwest"), {-2978.836, 879.785}, {-2909.481, 891.716}, -0.146, 29.80},
+            {TEXT("surveywestbars"), {-2935.868, 1007.456}, {-2914.860, 863.024}, -0.552, 109.87},
+            {TEXT("surveylanblue"), {-2864.912, 866.982}, {-2891.605, 855.018}, 0.286, 0.00},
+            {TEXT("surveyunionnight"), {-1861.362, 350.474}, {-1844.794, 351.231}, 0.210, 0.00},
+            {TEXT("surveylanstreetnight"), {-2848.219, 901.863}, {-2869.545, 889.314}, 0.247, 0.00},
+            {TEXT("surveyyuegatenight"), {-2915.219, 776.139}, {-2936.857, 770.687}, 0.305, 0.00},
+            {TEXT("surveyunionglass"), {-1856.546, 352.896}, {-1845.022, 351.123}, 0.260, 0.00},
+            {TEXT("surveyyueplaza"), {-2925.622, 761.498}, {-2935.882, 770.420}, 0.360, 0.00},
+            {TEXT("surveyyuecollege"), {-2935.227, 811.202}, {-2946.047, 819.200}, 0.147, 0.00},
+            {TEXT("surveylanfoyer"), {-2869.595, 896.429}, {-2889.978, 905.805}, -0.027, 0.00},
+            {TEXT("surveylanquad"), {-2877.032, 915.523}, {-2876.653, 934.500}, 0.289, 0.00},
+            {TEXT("surveytheatreclose"), {-1991.696, 379.228}, {-2005.063, 383.373}, 0.256, 0.00},
+        };
+        for (const auto& view : views) {
+            if (Shot == view.name || Shot == FString(view.name) + TEXT("-clean")) {
+                look(view.eye, view.aim, view.pitch, view.height);
+                return;
+            }
+        }
+        // Fixed pairs for checking the new roofs against the previous terrain and aerials.
+        if (Shot.StartsWith(TEXT("surveytowers")))
+            look({-2204.2, 190.4}, {-2130.2, 115.8}, -0.359, 52.0);
+        else if (Shot.StartsWith(TEXT("surveybrick")))
+            look({-2136.55, 117.6}, {-2160.28, 110.10}, -0.185, 15.6);
+        else if (Shot.StartsWith(TEXT("surveyground")))
+            look({-2163.45, 131.8}, {-2160.28, 110.10}, 0.38);
+        else if (Shot.StartsWith(TEXT("surveyjijia")))
+            look({-1948.40, 251.52}, {-1983.4, 204.3}, -0.527, 43.0);
+        else if (Shot.StartsWith(TEXT("surveydoor")))
+            look({-1984.6, 241.3}, {-1978.9, 218.4}, 0.172);
+        else if (Shot.StartsWith(TEXT("surveyqiming")))
+            look({-2086.18, 121.64}, {-2116.5, 77.0}, -0.403, 31.0);
+        else if (Shot.StartsWith(TEXT("surveyhall")))
+            look({-1875.45, 230.63}, {-1827.5, 290.0}, -0.489, 43.0);
+        else if (Shot.StartsWith(TEXT("surveyunion")))
+            look({-1911.44, 354.82}, {-1822.0, 316.4}, -0.716, 101.0);
+        else if (Shot.StartsWith(TEXT("surveysolar")))
+            look({-1525.61, 132.87}, {-1562.67, 95.82}, -0.448, 45.0);
+        else if (Shot.StartsWith(TEXT("surveyeast")))
+            look({-1475.6, 131.3}, {-1565.8, 53.5}, -0.489, 79.0);
+        else if (Shot.StartsWith(TEXT("surveywest")))
+            look({-2979.1, 526.9}, {-2940.4, 395.3}, -0.555, 97.0);
+        else if (Shot.StartsWith(TEXT("surveystair")))
+            look({-2890.2, 463.2}, {-2852.3, 431.1}, -0.363, 34.0);
+        else
+            UE_LOG(LogTemp, Error, TEXT("N219 VERIFY BAD survey shot %s"), *Shot);
+        return;
+    }
     if (Shot.StartsWith(TEXT("feng"))) {
         using namespace nl::feng;
         const auto entrancePoint = entrance();

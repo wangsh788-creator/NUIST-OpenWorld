@@ -29,12 +29,19 @@ if (Shot.StartsWith(TEXT("score"))) {
 if (Shot.StartsWith(TEXT("basket"))) {
     EnableFreedom();
     const bool north = Shot.Contains(TEXT("north"));
-    const double facing = nl::turn((north ? 0.0 : nl::halfTurn) - nl::hall::angle);
-    SendTo(nl::hall::court(0.0, north ? 6.0 : -6.0), facing, 0.062);
+    const int id = Shot.Contains(TEXT("east")) ? 13 : Shot.Contains(TEXT("west")) ? 26
+                   : Shot.Contains(TEXT("wen")) ? 38 : -1;
+    const auto site = nl::outdoor::position(id);
+    const double facing = nl::turn((north ? 0.0 : nl::halfTurn) - (id >= 0 ? site.angle : nl::hall::angle));
+    if (id >= 0)
+        SendTo(nl::outdoor::court(id, 0.0, north ? 6.0 : -6.0), facing, site.deck);
+    else
+        SendTo(nl::hall::court(0.0, north ? 6.0 : -6.0), facing, 0.062);
     Sim->skytime = Shot.Contains(TEXT("night")) ? 1191.0 : 850.0;
     Person.Gender = Shot.Contains(TEXT("girl")) ? 1 : 0;
     ApplyLook();
-    Court.review(Sim->player, ViewYaw, Person.Gender == 1, FCString::Atoi(*Shot.Right(1)));
+    if (!Shot.Contains(TEXT("idle")))
+        Court.review(Sim->player, ViewYaw, Person.Gender == 1, FCString::Atoi(*Shot.Right(1)));
     if (Shot.Contains(TEXT("late")))
         for (int j = 0; j < 20; ++j)
             Court.step(1.0, Sim->player, ViewYaw, false, false);

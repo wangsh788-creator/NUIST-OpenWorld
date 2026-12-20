@@ -446,6 +446,20 @@ def _street_plane(pack, group, seed):
             end = tip
         return end
 
+    # The tall, pruned trunks stay visible below the summer canopy. Reuse
+    # the same stem origin for near and far leaves, including when it falls.
+    leaves = pack.prefab(group, "branch")
+    distant = pack.prefab(group, "branch", 1)
+
+    def spray(mesh, at, angle, width, height):
+        x, y, z = at
+        across, depth = width * cos(angle), width * sin(angle)
+        corners = [
+            (x + a * across, y + b * height, z + a * depth + b * 0.19)
+            for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))
+        ]
+        mesh.quad(*corners, 0xFFFFFF, n=(0, 1, 0), shade=(0xB2C393, 0xABB88F, 0xF5FFE4, 0xEDFFDC))
+
     for j in range(7):
         base = stem[3 + j // 3]
         angle = j * tau / 7.0 + rng.uniform(-0.29, 0.29)
@@ -454,6 +468,11 @@ def _street_plane(pack, group, seed):
         end = twig(fork, angle, rng.uniform(1.33, 2.28), 0.042, 2)
         twig(fork, angle + rng.uniform(0.7, 1.7), rng.uniform(1.10, 1.85), 0.029, 1)
         far.rod(base, end, 0.055, 0x8E8577, 0.017, 3, False)
+        at = (end[0] * 0.89, end[1] - 0.08, min(0.25, end[2] - 0.28))
+        spray(leaves, at, angle * 0.24, 1.72, 1.38)
+        spray(leaves, at, angle * 0.24 + 1.45, 1.41, 1.20)
+    for j in range(3):
+        spray(distant, (0, 5.54, -0.36), j * tau / 6, 2.76, 2.5)
 
 
 def place_winter_trees(m, data):

@@ -84,7 +84,8 @@ if (page == ENLPage::Play && M->Sports.active()) {
                              : weave ? TEXT("绕桩射门")
                              : pen   ? TEXT("五球点球赛")
                                      : TEXT("自由射门");
-    const TCHAR* location = venue.site == nl::sports::Site::Main ? TEXT("中苑主田径场") : TEXT("风云赛场");
+    const FString pitchName = UTF8_TO_TCHAR(nl::sports::Field::name(venue.site));
+    const TCHAR* location = *pitchName;
     rect(pad, pad, leftW, panH, BlueBlack, 0.93);
     rect(pad, pad, 5.0, panH, mint);
     rect(side, pad, rightW, panH, BlueBlack, 0.93);

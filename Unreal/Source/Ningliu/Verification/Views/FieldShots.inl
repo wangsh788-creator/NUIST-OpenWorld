@@ -5,6 +5,8 @@ if (Shot.StartsWith(TEXT("pitch"))) {
     const bool sprint = Shot.Contains(TEXT("dash"));
     const bool mainField = Shot.Contains(TEXT("main"));
     const auto surface = nl::sports::Field::get(sprint      ? FSite::Straight
+                                                : Shot.Contains(TEXT("east")) ? FSite::East
+                                                : Shot.Contains(TEXT("west")) ? FSite::West
                                                 : mainField ? FSite::Main
                                                             : FSite::Fengyun);
     const int sideGoal = Shot.Contains(TEXT("south")) ? -1 : 1;

@@ -13,6 +13,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".work/py"))
 import numpy as np
 from shapely.geometry import LineString, MultiPoint, Point, Polygon
+from shapely.ops import unary_union
 
 import facade_skin
 import river_facades
@@ -74,6 +75,72 @@ def _walls(data, batches, binary, start):
     assert not sites, sites
 
 
+def _landmarks(data, manifest, binary, start, assets):
+    """Validate the four detailed replacements, including their in-game night geometry."""
+    from survey_sites import SITES, VENUES, contacts, projector, rounded
+    from check_survey import confirm_mesh
+
+    import jianshan, north_campus, east_renewal, campus_rows
+    assert set(data["buildingCores"]) == VENUES | set(jianshan.REPLACES) | set(north_campus.REPLACES) | set(east_renewal.REPLACES) | set(campus_rows.REPLACES)
+    assert {river_facades.LANJIANG, river_facades.YUEJIANG} <= VENUES
+    stats = confirm_mesh(data, manifest, start, assets)
+    roads = unary_union(
+        [
+            LineString(line).buffer(w / 2)
+            for w, _, k, line, _ in data["roads"]
+            if k not in {"footway", "path", "cycleway", "pedestrian", "steps"}
+        ]
+    )
+    for key in sorted(VENUES):
+        entry = SITES[key]
+        name = entry["name"]
+        plan = projector(entry)
+        all_solids = list(contacts(key))
+        assert data["buildingCores"][key] == all_solids[0] and key not in data["noCollision"]
+        assert all(row in data["facadeSolids"] for row in all_solids[1:10])
+        assert all(row in data["siteSolids"] for row in all_solids[10:])
+        (sign,) = [s for s in data["signs"] if s[0] == name and s[7] == "campus"]
+        u, v, h, yaw = entry["layout"]["door"]
+        assert dist([sign[1], sign[3]], plan(u, v)) < 0.001 and abs(h - sign[2]) < 0.001
+        assert abs(entry["yaw"] + yaw - sign[6]) < 0.00001
+        assert len(entry["panes"]) > (
+            300 if key in (river_facades.LANJIANG, river_facades.YUEJIANG) else 40
+        )
+        solids = [Polygon(poly) for poly, hi, lo in all_solids if hi > 0.175 and lo < 4.4]
+        steps = [Polygon(rounded(plan, poly)) for poly, h in entry["layout"]["stairs"]]
+        assert solids and steps
+        gap = min(roads.distance(ring) for ring in solids + steps)
+        assert gap > 0.1, (key, "street", gap)
+        for part in entry["parts"]:
+            points = MultiPoint([plan(x, y) for x, y, z in part["v"] if 0.16 < z < 5.42])
+            if not points.is_empty:
+                assert roads.distance(points.convex_hull) > 0.1, (key, part["name"])
+        for kind in ("trees", "lamps"):
+            for _, target in entry["layout"][kind]:
+                end = plan(*target)
+                assert roads.distance(Point(end)) > 0.3
+                assert sum(dist(row[:2], end) < 0.012 for row in data[kind]) == 1
+        print(name, len(entry["panes"]), "windows, minimum stair / wall to street", round(gap, 2), "m")
+
+    total = 0
+    for batch in manifest["batches"]:
+        if batch["group"] != "world" or batch["mat"] not in {"landmark", "landmarkglass"}:
+            continue
+        n, off = batch["count"], start + batch["offset"]
+        uv = np.frombuffer(binary, "<f4", n * 2, off + 24 * n)
+        assert np.isfinite(uv).all() and uv.min() > 0.001 and uv.max() < 0.999
+        if batch["mat"] == "landmarkglass":
+            assert n % 4 == 0 and batch["numIdx"] == n * 3 // 2
+            quads = np.frombuffer(binary, "<f4", n * 3, off).reshape(-1, 4, 3)
+            indices = np.frombuffer(binary, "<u4", batch["numIdx"], off + 36 * n).reshape(-1, 6)
+            expected = np.arange(0, n, 4)[:, None] + np.array([0, 1, 2, 0, 2, 3])
+            assert np.array_equal(indices, expected)
+            assert (quads[:, 0, 1] == quads[:, 1, 1]).all() and (quads[:, 0, 1] < quads[:, 2, 1]).all()
+            total += n // 4
+    assert total == sum(len(SITES[key]["panes"]) for key in VENUES)
+    print(total, "landmark panes checked in", stats["sites"], "sites")
+
+
 def _trees(data, batches, instances):
     origins = []
     for group, entries in instances.items():
@@ -85,9 +152,9 @@ def _trees(data, batches, instances):
         if group.startswith("plane") or group == "osmanthus":
             origins.extend((x, z) for x, _, z, *_ in entries)
     # Garden stems are appended after lamps to preserve all saved fixture IDs.
-    collision = [tuple(row[:2]) for row in data["trees"] + data.get("lotusTrees", [])]
+    collision = [tuple(row[:2]) for row in data["trees"] + data.get("lotusTrees", []) + data.get("surveyTrees", [])]
     assert len(origins) == len(collision), (len(origins), len(collision))
-    for x, z, *_ in data.get("lotusTrees", []):
+    for x, z, *_ in data.get("lotusTrees", []) + data.get("surveyTrees", []):
         assert sum(dist((x, z), q) < 0.018 for q in origins) == 1, (x, z)
         assert sum(dist((x, z), q) < 0.018 for q in collision) == 1, (x, z)
     count = 0
@@ -104,7 +171,7 @@ def _trees(data, batches, instances):
             assert sum(dist(p, q) < 0.018 for q in collision) == 1
             assert sum(dist(p, q) < 0.018 for q in origins) == 1
             count += 1
-    print(count, "winter trees verified at both draw distances")
+    print(count, "Lanjiang trees verified at both draw distances")
 
 
 def audit(assets):
@@ -115,7 +182,10 @@ def audit(assets):
         manifest = json.loads(stream.read(size))
         batches = {(b["group"], b["mat"], b["tile"], b["lod"]): b for b in manifest["batches"]}
         with mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as binary:
-            _walls(data, batches, binary, 8 + size)
+            if data.get("buildingCores"):
+                _landmarks(data, manifest, binary, 8 + size, assets)
+            else:
+                _walls(data, batches, binary, 8 + size)
         _trees(data, batches, manifest["instances"])
 
 

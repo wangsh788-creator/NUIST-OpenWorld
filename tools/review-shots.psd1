@@ -1,5 +1,23 @@
 # Each array is ordered. Shot markers come from Verification/Views.
 @{
+    Landmarks = @(
+        'surveyunionfront-clean', 'surveyunionstairs-clean', 'surveyunionyard-clean', 'surveyunionside-clean'
+        'surveyunionhigh-clean', 'surveytheatreface-clean', 'surveytheatreside-clean', 'surveytheatredusk-clean'
+        'surveytheatreair-clean', 'surveyyuegate-clean', 'surveyyueyard-clean', 'surveyyuewest-clean'
+        'surveyyuehigh-clean', 'surveylaneast-clean', 'surveylanstreet-clean', 'surveylannorth-clean'
+        'surveylanpatio-clean', 'surveylanwest-clean', 'surveywestbars-clean', 'surveylanblue-clean'
+        'surveyunionnight-clean', 'surveylanstreetnight-clean', 'surveyyuegatenight-clean', 'surveyunionglass-clean'
+        'surveyyueplaza-clean', 'surveyyuecollege-clean', 'surveylanfoyer-clean', 'surveylanquad-clean'
+        'surveytheatreclose-clean', 'shutter', 'memories'
+    )
+
+    Survey = @(
+        'surveytowers-clean', 'surveybrick-clean', 'surveyground-clean', 'surveyjijia-clean'
+        'surveydoor-clean', 'surveyqiming-clean', 'surveyhall-clean', 'surveyunion-clean'
+        'surveysolar-clean', 'surveyeast-clean', 'surveywest-clean', 'surveystair-clean'
+        'surveyjijianight-clean', 'surveytowersdusk-clean', 'shutter', 'memories'
+    )
+
     Smoke = @(
         'title', 'student', 'cabin', 'doors', 'platform', 'exit', 'gate', 'garage-clean', 'swimview'
         'photo', 'shutter', 'memories'

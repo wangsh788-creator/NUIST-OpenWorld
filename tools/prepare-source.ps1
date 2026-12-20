@@ -23,7 +23,7 @@ $sounds = @(
 $files = @(
     foreach ($name in 'terrain','transit','boards','bike','car','bus','male','female','metro') { "assets\$name.bin" }
     'assets\routes.dat','assets\campus.json','assets\transit.json'
-    foreach ($name in 'day','sunset','cloudy','asphalt','tarmac','paving','slabs','cement','grass','meadow','dorm','city','college','office','streetscape','viewfinder','zhongyuan','changwang','wenyuan','qinyuan','bark') { "art\$name.jpg" }
+    foreach ($name in 'day','sunset','cloudy','asphalt','tarmac','paving','slabs','cement','grass','meadow','dorm','city','college','office','streetscape','viewfinder','zhongyuan','changwang','wenyuan','qinyuan','bark','landmark') { "art\$name.jpg" }
     foreach ($name in 'plane','branch','signboard','metrohall','interior','academy','court_led','library_print','mingde_link','commons','study_print','oufang','changwang_rooms','map') { "art\$name.png" }
     foreach ($index in 0..48) { 'art\LocalPhotos\{0:D2}.jpg' -f $index }
     foreach ($name in $sounds) { "sound\$name.wav" }

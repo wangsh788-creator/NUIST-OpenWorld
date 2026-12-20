@@ -73,13 +73,19 @@ void ANingliuMode::BeginPlay() {
     }
     if (!bTest || bAudioCheck || bBreakFilm || bTrailer || bKitFilm || TourReel)
         Scene.PreloadCues();
-    // Dorms without a dedicated map pin use their accessible street entrance.
-    for (int i = nl::interiorCount; i < nl::commonsEnd; ++i) {
+    // A map pin and its travel destination should be the same point,
+    // including raised landings and doors in a wing of a larger block.
+    for (int i = 0; i < nl::planSites; ++i) {
         const auto& site = nl::teachingSite(i);
-        const bool exists = std::any_of(City.labels.begin(), City.labels.end(),
-                                        [&](const auto& p) { return p.name == site.name; });
-        if (!exists)
-            City.labels.push_back({site.name, site.outside().p, 0.0, "commons"});
+        const auto at = site.outside();
+        const auto existing = std::find_if(City.labels.begin(), City.labels.end(),
+                                           [&](const auto& p) { return p.name == site.name; });
+        if (existing == City.labels.end())
+            City.labels.push_back({site.name, at.p, at.ang, nl::commons::valid(i) ? "commons" : "building"});
+        else {
+            existing->p = at.p;
+            existing->angle = at.ang;
+        }
     }
     BreakView.Bind(*this);
     Sim = MakeUnique<nl::Run>(City);
@@ -222,6 +228,7 @@ void ANingliuMode::Open(ENLPage NewPage) {
         BikeSelect =
             Sim->driving >= 0 && Bikes.valid(Sim->driving) && Sim->driving != nl::BikeFleet::own ? 1 : 0;
     if (Page == ENLPage::Map) {
+        bSportsMap = false;
         BusUI.open = false;
         MapCenter = Sim->focus().p;
         MapSize = 1850;
@@ -671,11 +678,11 @@ void ANingliuMode::SendTo(nl::V p, double Heading, double H) {
         Open(ENLPage::Play);
 }
 
-void ANingliuMode::Teleport(int Id) {
-    if (!bSandbox && !bTest)
-        return;
-    if (NeedsExit())
-        return;
+nl::Pose ANingliuMode::Destination(int Id) const {
+    const auto onPitch = [](nl::sports::Site site) -> nl::Pose {
+        const auto field = nl::sports::Field::get(site);
+        return {field.world(0.0, field.length - 17.0), field.base, field.yaw};
+    };
     static const nl::Pose Anchors[] = {{{-1171.5, 464.6}, 0.06, -1.42},
                                        {{-1084.6, 134.2}, 0.06, -1.376},
                                        {{-1524.6, 265.5}, 0.07, -0.161},
@@ -697,12 +704,31 @@ void ANingliuMode::Teleport(int Id) {
                                        nl::TrackTrial::at(12.0, 40.0),
                                        nl::feng::spawn(),
                                        {nl::feng::world(-0.45, 23.18), nl::feng::deck, -nl::feng::siteAngle},
-                                       {nl::feng::world(-38.34, -60.0), nl::feng::deck, -nl::feng::siteAngle}};
+                                       {nl::feng::world(-38.34, -60.0), nl::feng::deck, -nl::feng::siteAngle},
+                                       nl::outdoor::spawn(0),
+                                       nl::outdoor::spawn(1),
+                                       nl::outdoor::spawn(2),
+                                       {nl::hall::court(0.0, 6.0), 0.126, -nl::hall::angle},
+                                       onPitch(nl::sports::Site::East),
+                                       onPitch(nl::sports::Site::West),
+                                       onPitch(nl::sports::Site::Main),
+                                       {{-2604.29, 640.43}, 0.09, -1.7038},
+                                       {{-2594.49, 814.25}, 0.09, -1.7038},
+                                       {{-1999.5, 393.38}, 0.09, -1.749}};
+    static_assert(UE_ARRAY_COUNT(Anchors) == nl::ui::LastDestination - nl::ui::FirstDestination + 1);
     int i = FMath::Clamp(Id, 0, int(UE_ARRAY_COUNT(Anchors)) - 1);
     auto D = Anchors[i];
     // The surveyed Wenda junction is below the old flat eastern approach.
     if (i == 6)
         D.h = City.ground(D.p, D.h).h;
+    return D;
+}
+
+void ANingliuMode::Teleport(int Id) {
+    if ((!bSandbox && !bTest) || NeedsExit())
+        return;
+    const int i = FMath::Clamp(Id, 0, nl::ui::LastDestination - nl::ui::FirstDestination);
+    const auto D = Destination(i);
     if (bSandbox)
         FreeWarp(D, bCarry ? Sim->driving : -1);
     else

@@ -350,6 +350,9 @@ public:
     double Seconds = 0, PhaseSeconds = 0, ToastTime = 0, LastSave = 0, WorldTime = 0;
     double ViewYaw = 0, ViewPitch = -0.173, Zoom = 1, ViewIdle = 0, PhotoFov = 62, KeyDelay = 0;
     double Weather = 0, TargetWeather = 0, AnnouncementTime = 0, MapSize = 1775;
+    bool bSportsMap = false;
+    nl::V CampusMapCenter{};
+    double CampusMapSize = 1850.0;
     nl::StepClock Foot;
     bool bAudioCheck = false;
     void AudioProbe();
@@ -427,6 +430,7 @@ public:
     FString TripStation(int Id) const;
     void Board(int Target, int Dir);
     void SendTo(nl::V P, double Heading, double H = 0.065);
+    nl::Pose Destination(int Id) const;
     void Teleport(int Id);
     void NewCar(int Type);
     enum class EPhotoFinish : uint8 {

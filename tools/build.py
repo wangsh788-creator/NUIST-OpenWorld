@@ -112,8 +112,6 @@ def _finish_streets(roads, detail_slots):
     wenzheng_lawn.bake(terrain, campus_data, roads)
     wenzheng_tower.bake(terrain, campus_data, roads)
     wangxi.shop_planters(terrain, campus_data, roads)
-    if any(slot is None for slot in campus_data["facadeSolids"]):
-        raise ValueError("A replacement facade is missing a contact surface")
     po("南气园", -1840.815, 199.948, "spot", -0.125)
     po("往昔园", -1850.02, 252.15, "spot", -0.045)
     for name, plan, approach, yaw in campus_data.get("pairedHalls", []):
@@ -124,6 +122,42 @@ def _finish_streets(roads, detail_slots):
     po("范仲淹像", *wenzheng_lawn.plan(0, wenzheng_lawn.PEDESTAL + 3.25), "spot", -wenzheng_lawn.A)
     # Keep the label on the pavement facing the doors, not inside the shop.
     po("德克士", *wangxi.shop_entry(), "spot", wangxi.YAW)
+    import survey_sites
+
+    survey_sites.place(terrain, campus_data, roads)
+    import jianshan, north_campus, east_renewal, campus_rows
+
+    jianshan.bake(terrain, campus_data, detail_slots, roads)
+    north_campus.bake(terrain, campus_data, detail_slots, roads)
+    east_renewal.bake(terrain, campus_data, detail_slots, roads)
+    campus_rows.bake(terrain, campus_data, detail_slots)
+    if any(slot is None for slot in campus_data["facadeSolids"]):
+        raise ValueError("A replacement facade is missing a contact surface")
+    import ballgrounds
+
+    ballgrounds.check_layout()
+    ballgrounds.contacts(campus_data)
+    import survey_planting
+
+    survey_planting.plant(terrain, campus_data, roads)
+    import atlas_labels
+
+    atlas_labels.bake(terrain, campus_data, roads)
+    import west_courts
+
+    west_courts.bake(terrain, campus_data, roads)
+    import swan_lake
+
+    swan_lake.bake(terrain, campus_data, roads)
+    import campus_entries
+
+    campus_entries.bake(terrain, campus_data)
+    import changwang_west
+
+    changwang_west.bake(terrain, campus_data, roads)
+    import quarter_details
+
+    quarter_details.bake(terrain, campus_data, roads)
 
 
 def _write_campus():
@@ -148,3 +182,9 @@ if __name__ == "__main__":
         if name not in jobs:
             raise ValueError(name)
         jobs[name]()
+    if "campus" in opt:
+        # Refresh the M panel and minimap after baking, while the OSM extract
+        # is loaded. Packaged builds can use the result without source data.
+        import cartography
+
+        cartography.bake()

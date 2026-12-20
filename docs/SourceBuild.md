@@ -9,7 +9,7 @@
 .\tools\prepare-source.ps1 -CheckOnly
 ```
 
-[准备脚本](../tools/prepare-source.ps1)按清单把 `Play` 下的 130 个文件同步到 `Unreal/Content/Campus`，其中有 12 个场景和数据文件、35 张贴图、49 张相册图片和 34 个 WAV。脚本按 SHA-256 比对源文件和副本，另检查 `Unreal/Content/Runtime` 中 7 个材质和 34 个音频包的文件头。第二条命令只读复查，成功时显示 `Copied 0`。
+[准备脚本](../tools/prepare-source.ps1)按清单把 `Play` 下的 131 个文件同步到 `Unreal/Content/Campus`，其中有 12 个场景和数据文件、36 张贴图、49 张相册图片和 34 个 WAV。脚本按 SHA-256 比对源文件和副本，另检查 `Unreal/Content/Runtime` 中 7 个材质和 34 个音频包的文件头。第二条命令只读复查，成功时显示 `Copied 0`。
 
 校园网格以 `Play/assets/terrain.bin.gz` 存入 Git，大小与 SHA-256 记录在同目录的 `terrain.source.json`。第一次运行准备脚本时会在本地展开 `terrain.bin` 并逐字节校验。发行包只使用展开后的文件。普通编译无需安装几何生成工具。
 
@@ -37,7 +37,7 @@
 
 ## 运行独立模拟测试
 
-准备好资源、支持 C++20 的 MSVC x64、Windows SDK 和 Python 3，即可在安装 UE 之前运行下面的 67 组测试。[编译环境脚本](../tools/compiler-env.cmd)优先使用 `NINGLIU_VCVARS` 指定的 `vcvars64.bat`，也能通过 `vswhere.exe` 查找本机的工具链。[测试入口](../tools/test-native.ps1)按固定顺序运行，遇到失败时会停在对应的脚本。
+准备好资源、支持 C++20 的 MSVC x64、Windows SDK 和 Python 3，即可在安装 UE 之前运行下面的 68 组测试。[编译环境脚本](../tools/compiler-env.cmd)优先使用 `NINGLIU_VCVARS` 指定的 `vcvars64.bat`，也能通过 `vswhere.exe` 查找本机的工具链。[测试入口](../tools/test-native.ps1)按固定顺序运行，遇到失败时会停在对应的脚本。
 
 ```powershell
 python -m pip install --target .work\py -r .\tools\requirements-build.txt
@@ -54,17 +54,17 @@ if ($LASTEXITCODE -ne 0) { throw '安装河岸测试依赖失败' }
 完成编辑器目标编译后，执行以下命令。`package` 包含烘焙步骤，单独烘焙可用 `-Task cook`。两种任务开始前都会执行 `prepare-source.ps1 -CheckOnly`。若副本与源文件不同，先重新同步。
 
 ```powershell
-.\tools\ue.ps1 -Task package -Tag v140 -SeparateArchive
+.\tools\ue.ps1 -Task package -Tag v150 -SeparateArchive
 ```
 
 打包成功后，在 `N219 ARCHIVE` 输出的目录中打开 `Windows\Ningliu.exe`。这是独立的 Win64 Development 版本。请保留完整的 `Windows` 目录。`-SeparateArchive` 每次在 `artifacts/rebuilds` 下创建新目录，方便保留旧版本及其存档。
 
-以下命令选取最近生成的 `v140` 包，离屏运行内置检查并核对 12 张截图。请在打包成功后执行。
+以下命令选取最近生成的 `v150` 包，离屏运行内置检查并核对 12 张截图。请在打包成功后执行。
 
 ```powershell
-$archive = Get-ChildItem -LiteralPath .\artifacts\rebuilds -Directory -Filter 'v140-*' |
+$archive = Get-ChildItem -LiteralPath .\artifacts\rebuilds -Directory -Filter 'v150-*' |
     Sort-Object Name -Descending | Select-Object -First 1
-if (!$archive) { throw '找不到 v140 打包目录，请核对 N219 ARCHIVE 输出' }
+if (!$archive) { throw '找不到 v150 打包目录，请核对 N219 ARCHIVE 输出' }
 $game = Join-Path $archive.FullName 'Windows'
 .\tools\review.ps1 -Directory $game -Suite Smoke
 ```

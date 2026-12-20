@@ -42,9 +42,9 @@ int CourtPlay::worth(V pos, int side) {
 }
 
 double CourtPlay::faceBasket(Pose at, double view) {
-    const int id = feng::index(at);
-    const double a = id < 0 ? hall::angle : feng::angle(id);
-    const auto q = id < 0 ? hall::relative(at.p) : feng::relative(id, at.p);
+    const int id = outdoor::index(at);
+    const double a = id < 0 ? hall::angle : outdoor::position(id).angle;
+    const auto q = id < 0 ? hall::relative(at.p) : outdoor::relative(id, at.p);
     const auto delta = hoop(chooseEnd(q, view, a)).xy() - q;
     return delta.size2() < 0.001 ? view : heading(delta, a);
 }
@@ -167,7 +167,7 @@ CourtPlay::Delivery CourtPlay::plan(Pose player) const {
 
 void CourtPlay::begin(Pose player, double view, bool isFemale) {
     *this = CourtPlay{};
-    courtId = feng::index(player);
+    courtId = outdoor::index(player);
     if (!within(player))
         return;
     female = isFemale;

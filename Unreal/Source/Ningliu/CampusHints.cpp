@@ -31,8 +31,14 @@ FString ANingliuMode::AreaName() const {
     if (nl::TrackTrial::locate(a).radius <= 49.0 ||
         (localOval.x >= -57.0 && localOval.x <= -47.0 && std::abs(localOval.z) < 71.0))
         return localOval.x < -48.4 ? TEXT("主田径场 · 西看台") : TEXT("中苑主田径场");
-    if (const int id = nl::feng::index(pos); id >= 0)
-        return FString::Printf(TEXT("风云赛场 · %02d 号场"), id + 1);
+    if (const int id = nl::outdoor::index(pos); id >= 0) {
+        const auto spot = nl::outdoor::position(id);
+        return FString::Printf(TEXT("%s · %02d 号场"),
+                               id < nl::feng::count ? TEXT("风云赛场") : UTF8_TO_TCHAR(spot.name), spot.number);
+    }
+    const auto footballSite = nl::sports::Field::here(pos);
+    if (footballSite == nl::sports::Site::East || footballSite == nl::sports::Site::West)
+        return FString(UTF8_TO_TCHAR(nl::sports::Field::name(footballSite)));
     if ((a - nl::feng::entrance().p).len() < 11.0)
         return TEXT("风云赛场 · 南侧台阶");
     const auto fy = nl::feng::local(a);
@@ -132,7 +138,7 @@ FString ANingliuMode::Hint() const {
                                    : TEXT("左键  出拳      右键  防守      右键 + 空格  闪避      U  结束");
     if (Action.posing() && bSandbox)
         return TEXT("左键  连击      右键  防守      按住右键 + 空格  闪避");
-    if (!bRide && !Flight.flying && Sim->driving < 0 && !School.active() && nl::feng::floor(Sim->player))
+    if (!bRide && !Flight.flying && Sim->driving < 0 && !School.active() && nl::outdoor::index(Sim->player) >= 0)
         return TEXT("H   投篮练习       面向另一侧可换篮筐       V   切换视角");
     if (!bRide && !Flight.flying && Sim->driving < 0 && !School.active() && nl::hall::floor(Sim->player))
         return bSandbox ? TEXT("H   投篮练习       U   徒手陪练       Q   漫游面板")

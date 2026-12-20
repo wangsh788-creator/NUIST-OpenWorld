@@ -196,7 +196,7 @@ void ANingliuMode::ToggleCourt() {
     }
     if (!Sim || bRide || Flight.flying || Sim->driving >= 0 || School.active() ||
         !nl::CourtPlay::available(Sim->player)) {
-        Note(TEXT("在体育馆或风云赛场的篮球场上按 H 开始投篮。"), 2.4);
+        Note(TEXT("走进任意篮球场，按 H 开始投篮。"), 2.4);
         return;
     }
     if (!Sim->onFloor) {
@@ -301,7 +301,7 @@ void ANingliuMode::DrawCourt() {
     if (auto* shadow = CourtBall->GetChildComponent(0)) {
         const double over = center.h - FCourt::deck - Court.offsetH();
         const double size = nl::clamp(0.66 + 0.28 * over, 0.65, 2.4);
-        const double z = Court.outdoors() ? nl::feng::deck + 0.031
+        const double z = Court.outdoors() ? FCourt::deck + Court.offsetH() + 0.031
                                           : (nl::hall::relative(center.p).size2() < 3.21 ? 0.101 : 0.083);
         shadow->SetWorldLocation(FNLScene::World(center.p, z));
         shadow->SetWorldScale3D(FVector(size, size, 1.0));

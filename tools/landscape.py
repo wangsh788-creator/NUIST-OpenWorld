@@ -1,6 +1,8 @@
 """Landscape, street furniture, courts and campus markings, in metre units."""
 
 from campus import *
+import ballgrounds
+import west_courts
 
 
 def arc(x, z, r, theta=0, n=48, t0=0, t1=2 * pi, sx=1, sz=1):
@@ -43,37 +45,44 @@ def sports(replaced=()):
             return xz(x, z, yaw, u, v)
 
         def line(vs, width=0.10, col=0xFFF5E5):
-            c.stroke([p(u, v) for u, v in vs], 0.121, width, col)
+            c.stroke([p(u, v) for u, v in vs], h + .011 if typ == "soccer" else .121, width, col)
 
         def lot(u, v, w, d, h, col):
             r.floor(rectangle(*p(u, v), w, d, yaw), h, col, 8)
 
         def cir(u, v, radius):
-            c.stroke(arc(*p(u, v), radius, yaw, n=36), 0.123, 0.088, 0xF2F3EF)
-
-        def hoop(u, v, sgn):
-            k = pair(p(u, v), 0.1)
-            hi = pair(p(u, v), 3.38)
-            go = pair(p(u, v - sgn * 1.67), 3.38)
-            s.rod(k, hi, 0.095, 0x17545E, sides=6)
-            s.rod(hi, go, 0.075, 0x33777A, sides=6)
-            s.cube(go[0], 3.45, go[2], 1.81, 1.09, 0.07, 0xCCDBDA, yaw, True)
-            u0, v0 = p(u, v - sgn * 2.03)
-            for a, b in zip(arc(u0, v0, 0.23, n=12), arc(u0, v0, 0.23, n=12)[1:]):
-                s.rod(pair(a, 3.09), pair(b, 3.09), 0.022, 0xE85A30, sides=4, cap=False)
-            circle(*p(u, v), 0.105, 3.8)
+            c.stroke(arc(*p(u, v), radius, yaw, n=36), h + .012, 0.088, 0xF2F3EF)
 
         typ = t.get("sport", "")
         if typ == "athletics" and g.area < 450:
             continue
+        if i in west_courts.LOTS:
+            # Retain the full lot until furniture and verges have been placed.
+            fields.append(g)
+            D["fields"].append([west_courts.LOTS[i], outline(g)])
+            continue
+        if typ == "basketball":
+            ballgrounds.courts(i, g)
+            fields.append(g)
+            continue
         if typ == "soccer":
+            x,z,degrees,half_w,half_l,h = ballgrounds.PITCHES[i]
+            yaw = math.radians(degrees)
             old = w < 60
             if not old:
                 # 400-m oval, painted lane edges and staggered starts
                 pitch = LineString([p(0, -42.2), p(0, 42.2)])
                 outer = pitch.buffer(47, quad_segs=32)
                 r.floor(outer, 0.082, 0xC26F58, 7)
-                r.floor(pitch.buffer(36.5, quad_segs=32), 0.092, 0x6E995E, 10)
+                # On the west ground the pair of green jumping sectors is at
+                # the north bend. The opposite end is red (aerial 44).
+                r.floor(pitch.buffer(36.5, quad_segs=32), .089, 0xB95146, 8)
+                for side in ((-1,) if i == "1499624141" else (-1,1)):
+                    for flank in (-1,1):
+                        patch=Polygon([p(u*flank,v*side) for u,v in (
+                            (1.48,56.33),(2.64,73.81),(6.58,75.23),(15.46,71.69),
+                            (22.32,65.32),(27.13,56.95))])
+                        r.floor(patch,.099,0x357755,8)
                 fields.append(outer)
                 D["fields"].append(["track", outline(outer)])
                 for t0 in range(9):
@@ -87,15 +96,15 @@ def sports(replaced=()):
                     line([(36.5 + 1.22 * (k - 1), -42 + 3 * k), (36.5 + 1.22 * k, -42 + 3 * k)])
                 for k in (-1, 1):
                     line([(k * 36.5, -42), (k * 46.42, -42)])
-            fw, fl = min(68, w - 1), min(105, d - 1)
+            fw, fl = half_w * 2, half_l * 2
             for j in range(14):
                 lot(
                     0,
                     -fl / 2 + (j + 0.5) * fl / 14,
                     fw,
                     fl / 14 + 0.001,
-                    0.105,
-                    0x669955 if j % 2 == 0 else 0x709F5C,
+                    h,
+                    0x39785B if j%2==0 else 0x448365,
                 )
             line(
                 [
@@ -107,21 +116,22 @@ def sports(replaced=()):
                 ]
             )
             line([(-fw / 2, 0), (fw / 2, 0)])
-            cir(0, 0, 9)
+            cir(0, 0, 9.15)
+            cir(0, 0, .14)
             for side in [-1, 1]:
                 y = side * fl / 2
-                for dx, dy in [(9, 5.4), (20, 16.5)]:
+                for dx, dy in [(9.16, 5.5), (20.16, 16.5)]:
                     line([(-dx, y), (-dx, y - side * dy), (dx, y - side * dy), (dx, y)])
-                for t0 in [-3.68, 3.68]:
-                    s.rod(pair(p(t0, y), 0.11), pair(p(t0, y), 2.55), 0.067, 0xFFFFFF, sides=6)
-                    s.rod(
-                        pair(p(t0, y + 1.8 * side), 0.11),
-                        pair(p(t0, y), 2.55),
-                        0.048,
-                        0xDFDFDF,
-                        sides=6,
-                    )
-                s.rod(pair(p(-3.68, y), 2.55), pair(p(3.68, y), 2.55), 0.065, 0xF7F7EE, sides=6)
+                cir(0, side * (fl / 2 - 11), .12)
+                line([(9.15*cos(t),side*(fl/2-11-9.15*sin(t)))
+                      for t in np.linspace(.645,pi-.645,32)])
+                for flank in (-1.,1.):
+                    line([(flank*(fw*.5-cos(t)),side*(fl*.5-sin(t)))
+                          for t in np.linspace(0,pi/2,12)])
+                    px,pz=p(flank*fw*.5,y)
+                    s.rod((px,h,pz),(px,1.68,pz),.022,0xFAF2DA,sides=6)
+                    s.cube(px,1.47,pz,.45,.29,.024,0xF0B541,yaw)
+            ballgrounds.goals(i, p, s)
             if not old:
                 for u in (-46, 46):
                     for v in (-67, 67):
@@ -132,15 +142,14 @@ def sports(replaced=()):
                             q = p(u - 1.8 + 1.19 * j, v - math.copysign(0.25, v))
                             m.at(x, z, "glow").cube(q[0], 24, q[1], 0.92, 2, 0.21, 0xD5DFDC, yaw)
                         circle(ux, vx, 0.29, 25)
-        elif typ in ["basketball", "volleyball", "tennis"]:
-            hoops = typ == "basketball"
-            rw, rh = (15, 28) if hoops else (10.97, 23.77) if typ == "tennis" else (9, 18)
+        elif typ in ["volleyball", "tennis"]:
+            rw, rh = (10.97, 23.77) if typ == "tennis" else (9, 18)
             if w < rw * 0.86 or d < rh * 0.86:
                 w, d = d, w
                 yaw += pi / 2
             nx = max(1, int((w + 0.31) / (rw + 1.15)))
             nz = max(1, int((d + 0.2) / (rh + 3.48)))
-            r.floor(g, 0.085, 0xBB625F if hoops else 0x718E86, 8)
+            r.floor(g, 0.085, 0x718E86, 8)
             for ix in range(nx):
                 for iz in range(nz):
                     u = (ix + 0.5) * w / nx - w / 2
@@ -151,7 +160,7 @@ def sports(replaced=()):
                         rw,
                         rh,
                         0.10,
-                        0x567E89 if hoops else 0x4B859B if typ == "tennis" else 0xC08569,
+                        0x4B859B if typ == "tennis" else 0xC08569,
                     )
                     line(
                         [
@@ -164,52 +173,32 @@ def sports(replaced=()):
                         0.081,
                     )
                     line([(u - rw / 2, v), (u + rw / 2, v)], 0.073)
-                    if hoops:
-                        cir(u, v, 1.8)
-                        for t1 in [-1, 1]:
-                            hoop(u, v + t1 * (rh / 2 + 0.8), t1)
-                            lot(u, v + t1 * (rh / 2 - 2.9), 4.9, 5.8, 0.11, 0xC16C5C)
-                            cir(u, v + t1 * (rh / 2 - 5.8), 1.8)
-                            for side in (-1, 1):
-                                line(
-                                    [
-                                        (u + 2.45 * side, v + t1 * rh / 2),
-                                        (u + 2.45 * side, v + t1 * (rh / 2 - 5.8)),
-                                    ],
-                                    0.072,
-                                )
-                            c.stroke(
-                                arc(*p(u, v + t1 * (rh / 2 - 1.25)), 6.45, yaw, 24, 0, pi, 1, -t1),
-                                0.123,
-                                0.075,
-                                0xFFF5E9,
-                            )
-                    else:
-                        for t1 in [-1, 1]:
-                            k = p(u + t1 * (rw / 2 + 0.52), v)
-                            s.rod(
-                                pair(k, 0.1),
-                                pair(k, 2.48 if typ == "volleyball" else 1.21),
-                                0.063,
-                                0xF2ECDF,
-                                sides=5,
-                            )
-                            line(
-                                [(u + t1 * rw * 0.365, v - rh / 2), (u + t1 * rw * 0.365, v + rh / 2)],
-                                0.075,
-                            )
-                        y = 2.43 if typ == "volleyball" else 1.15
+                    for t1 in [-1, 1]:
+                        k = p(u + t1 * (rw / 2 + 0.52), v)
                         s.rod(
-                            pair(p(u - rw * 0.5 - 0.52, v), y),
-                            pair(p(u + rw * 0.5 + 0.52, v), y),
-                            0.03,
-                            0xF4F1DD,
+                            pair(k, 0.1),
+                            pair(k, 2.48 if typ == "volleyball" else 1.21),
+                            0.063,
+                            0xF2ECDF,
                             sides=5,
                         )
+                        line(
+                            [(u + t1 * rw * 0.365, v - rh / 2), (u + t1 * rw * 0.365, v + rh / 2)],
+                            0.075,
+                        )
+                    y = 2.43 if typ == "volleyball" else 1.15
+                    s.rod(
+                        pair(p(u - rw * 0.5 - 0.52, v), y),
+                        pair(p(u + rw * 0.5 + 0.52, v), y),
+                        0.03,
+                        0xF4F1DD,
+                        sides=5,
+                    )
         else:
             r.floor(g, 0.062, 0xAD7965, 8)
         fields.append(g)
-        D["fields"].append([typ or "stadium", outline(g)])
+        if typ != "soccer":
+            D["fields"].append([typ or "stadium", outline(g)])
     return unary_union(fields)
 
 

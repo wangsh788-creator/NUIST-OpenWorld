@@ -1,4 +1,4 @@
-// Deterministic tests for both generated fields and the Fengyun straight.
+// Deterministic tests for all generated fields and the Fengyun straight.
 // Link with FieldSports.cpp and the production City, Movement and BikeFleet.
 #include "FieldSports.h"
 #include "FieldSportsGeometry.h"
@@ -29,7 +29,7 @@ Pose at(const Field& f, double x, double z, int side = 1) {
 }
 
 void fieldLayout(const City& c) {
-    for (const Site s : {Site::Fengyun, Site::Main}) {
+    for (const Site s : {Site::Fengyun, Site::Main, Site::East, Site::West}) {
         const auto f = Field::get(s);
         for (int i = -26; i <= 26; i += 2)
             for (int j = -34; j <= 34; j += 2) {
@@ -91,7 +91,7 @@ void settle(Match& t, Pose p, double dt) {
 }
 
 void physics() {
-    for (Site s : {Site::Fengyun, Site::Main})
+    for (Site s : {Site::Fengyun, Site::Main, Site::East, Site::West})
         for (int side : {-1, 1}) {
             auto f = Field::get(s);
             auto p = at(f, 0., side * (f.length - 11.), side);
@@ -137,7 +137,9 @@ void physics() {
                 expect(assist.finished() && assist.taken == 5 && assist.score == 10 && assist.goals == 5,
                        "five shots");
                 expect(assist.personal && assist.records.penalty[assist.venue()] == 10, "penalty record");
-                expect(assist.records.penalty[1 - assist.venue()] == 0, "separate venues");
+                for (int other = 0; other < int(assist.records.penalty.size()); ++other)
+                    if (other != assist.venue())
+                        expect(assist.records.penalty[other] == 0, "separate venues");
                 assist.tick(dt, p, p.ang, {true, true, false, 0.});
                 expect(assist.finished() && assist.taken == 5 && !assist.pulse.finish, "finished once");
             }
@@ -194,7 +196,7 @@ void athletics(const City& city) {
 }
 
 void dribble(const City& city) {
-    for (Site s : {Site::Fengyun, Site::Main})
+    for (Site s : {Site::Fengyun, Site::Main, Site::East, Site::West})
         for (int side : {-1, 1})
             for (double dt : {1. / 24., 1. / 60., 1. / 120.}) {
                 auto f = Field::get(s);
@@ -277,7 +279,7 @@ void shells() {
 }
 
 void liveInputs() {
-    for (Site s : {Site::Fengyun, Site::Main})
+    for (Site s : {Site::Fengyun, Site::Main, Site::East, Site::West})
         for (int end : {-1, 1}) {
             const auto f = Field::get(s);
             for (bool save : {false, true}) {
@@ -316,6 +318,10 @@ void persistence() {
            "keep valid scores alongside damaged fields");
     const auto legacy = Records::fromArchive(0., 0., 0., 0., 0.);
     expect(legacy.penalty[0] == 0 && legacy.weave[1] == 0. && legacy.sprint == 0., "archive defaults");
+    expect(legacy.penalty[2] == 0 && legacy.weave[3] == 0., "older saves keep new fields empty");
+    const auto extra = Records::fromArchive(8., 10., 12., 14., 16., 5., 3., 11., 14.8);
+    expect(extra.penalty[2] == 5 && extra.penalty[3] == 3 && extra.weave[2] == 11. && extra.weave[3] == 14.8,
+           "east and west records");
     const auto mixed = Records::fromArchive(-1., 9., 12., 86400., 9.9);
     expect(mixed.penalty[0] == 0 && mixed.penalty[1] == 9 && mixed.weave[0] == 12. && mixed.weave[1] == 0. &&
                mixed.sprint == 0.,

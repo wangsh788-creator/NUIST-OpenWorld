@@ -1,7 +1,7 @@
 // Inside localMap, after the player arrow, before the north marker and credit.
 // Full-map controls register after the generic zone(nl::ui::MarkAtCursor) so clicks go to the
 // visible station or drawer. The minimap never registers a hotspot.
-if (hasLine) {
+if (hasLine && !sportFocus) {
     using LoopBox = nl::busui::Box;
     const nl::busui::Drawer drawer({x, y, w, h}, full && M->BusUI.open);
     const auto& service = campusLine.state;

@@ -24,6 +24,7 @@ BLUE, GREEN, ORANGE = 0x408FBC, 0x51A478, 0xE09C3B
 COPPER, INK = 0xB08E5E, 0x193B55
 WING = (-3035.42, 305.61, -0.08105)
 LEFT, RIGHT, LENGTH = 23.63, 29.04, 46.54
+GROUND_WINGS = [(0, 8.42, -29.0, -10.27), (0, LEFT, -10.27, 0), (RIGHT, LENGTH, -10.27, 0)]
 RISE = 0.575
 
 # Label sheets. Draw the lettering over a contrasting edge to maintain depth
@@ -957,8 +958,7 @@ def _community(f, data):
     west = f.at(0, -29.0, -pi / 2)
     # The upper floor bridges the documented original path. Construct a
     # single non-overlapping L plan with separate ground-floor volumes.
-    segments = [(0, 8.42, -29.0, -10.27), (0, LEFT, -10.27, 0), (RIGHT, LENGTH, -10.27, 0)]
-    for l, r, a, b in segments:
+    for l, r, a, b in GROUND_WINGS:
         f.box((l + r) / 2, (a + b) / 2, 0.019, r - l, b - a, 3.584, 0xB5AFA5)
         street._solid(data, f, l, r, a, b, 3.617)
     for l, r, a, b in [(0, LENGTH, -10.27, 0), (0, 8.42, -29.0, -10.27)]:

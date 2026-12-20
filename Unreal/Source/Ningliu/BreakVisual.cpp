@@ -353,8 +353,8 @@ void FNLBreakView::Bind(ANingliuMode& game) {
                 auto& r = Cache->Sources.AddDefaulted_GetRef();
                 r.Mesh = part.Component;
                 r.Section = k;
-                r.bWindow = part.Surface == TEXT("window") || part.Surface == TEXT("glass") ||
-                            part.Surface == TEXT("skylight");
+                r.bWindow = part.Surface == TEXT("window") || part.Surface == TEXT("landmarkglass") ||
+                            part.Surface == TEXT("glass") || part.Surface == TEXT("skylight");
             }
         }
     }

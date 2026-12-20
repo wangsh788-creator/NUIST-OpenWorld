@@ -1,5 +1,8 @@
+// Both HUD passes share this decision. The active bus ride or stop always takes priority.
+const bool sportFocus = full && roam && M->bSportsMap && !M->BusUI.open && !linePassenger &&
+                        campusLine.state.waiting < 0;
 // Inside localMap after segmentOnMap, before the fence / POI layers.
-if (hasLine && (full || linePassenger || campusLine.state.waiting >= 0 ||
+if (!sportFocus && hasLine && (full || linePassenger || campusLine.state.waiting >= 0 ||
                 (pose.p - campusLine.pose().p).size2() < 550.0 * 550.0)) {
     const auto& ring = campusLine.path;
     const bool traceLine = linePassenger || campusLine.state.waiting >= 0 || (full && M->BusUI.open);

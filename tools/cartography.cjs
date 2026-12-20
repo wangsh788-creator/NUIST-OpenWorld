@@ -270,8 +270,9 @@ async function render(d) {
       );
       continue;
     }
-    const tennis = kind === 'tennis' || kind === 'volleyball';
-    paint(p, tennis ? '#427e76' : '#a46750', tennis ? '#73a698' : '#ca906e', 1.3);
+    const tennis = kind === 'tennis';
+    const net = tennis || kind === 'volleyball' || kind === 'beachvolleyball';
+    paint(p, tennis ? '#386b93' : net ? '#427e76' : '#a46750', tennis ? '#76b1cc' : net ? '#73a698' : '#ca906e', 1.3);
     clip(p, () =>
       local(x, y, angle, () => {
         const n = Math.max(1, Math.round(len / 32)),
@@ -291,7 +292,7 @@ async function render(d) {
                 line,
                 0.87
               );
-              if (tennis) edge(rect(0, 0, l * 0.62, w * 0.8), line, 0.71);
+              if (net) edge(rect(0, 0, l * 0.62, w * 0.8), line, 0.71);
               else {
                 edge(arc(0, 0, Math.min(l, w) * 0.13), line, 0.76);
                 for (const s of [-1, 1]) edge(rect(s * l * 0.41, 0, l * 0.18, w * 0.36), line, 0.71);

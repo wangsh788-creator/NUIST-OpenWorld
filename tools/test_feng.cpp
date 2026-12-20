@@ -1,5 +1,5 @@
 // Standalone movement regression against the same routes.dat consumed by UE.
-#include "FengCourt.h"
+#include "OutdoorCourt.h"
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -101,6 +101,31 @@ void wall(const City& c) {
     }
 }
 
+void groundCourts(const City& c) {
+    for (int id = feng::count; id < outdoor::count; ++id) {
+        const auto loc = outdoor::position(id);
+        for (int x = -7; x <= 7; ++x)
+            for (int y = -14; y <= 14; ++y) {
+                const auto p = outdoor::court(id, x, y);
+                const auto floor = c.ground(p);
+                const auto q = outdoor::relative(id, p);
+                expect(outdoor::index({p, floor.h, 0}) == id, "outdoor lookup", id);
+                expect(std::abs(floor.h - loc.deck) < .002, "outdoor height", id);
+                expect(!c.blocked(p, floor.h, .335, 1.75), "outdoor clearance", id);
+                expect(std::abs(q.x - x) + std::abs(q.z - y) < .00001, "outdoor transform", id);
+            }
+        for (int sign : {-1, 1}) {
+            expect(c.blocked(outdoor::court(id, 0., sign * feng::postY), loc.deck, .34, 1.76), "pad", id);
+            expect(c.blocked(outdoor::court(id, -.79, sign * 12.86), loc.deck + 2.91, .052, .5), "board", id);
+            expect(outdoor::index({outdoor::court(id, 8., sign * 3.), loc.deck, 0}) == -1, "outside", id);
+            Run r(c);
+            r.place(outdoor::court(id, -8., sign * 5.), -loc.angle);
+            expect(walk(r, outdoor::court(id, 0., sign * 6.), 1. / 60.), "walk onto court", id);
+            expect(walk(r, outdoor::court(id, 0., -sign * 12.), 1. / 60.), "cross court", id);
+        }
+    }
+}
+
 void courts(const City& c) {
     for (int i = 0; i < feng::count; ++i) {
         const auto spawn = feng::spawn(i);
@@ -156,6 +181,7 @@ int main(int argc, char** argv) {
     steps(city);
     wall(city);
     courts(city);
+    groundCourts(city);
     std::cout << checks << " checks, " << routes << " walk sections, " << errors << " failures\n";
     return errors ? 1 : 0;
 }

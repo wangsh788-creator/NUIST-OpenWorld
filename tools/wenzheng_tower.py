@@ -1,8 +1,8 @@
 """Residential skyline west of the Wenzheng lawn, seen past the staff dining hall.
 
 Dimensions are estimates from the eastern gable and a parallax-corrected roof
-outline. The rear elevation is inferred. Keep this unlabelled background
-building out of the numbered map, interaction and saved building arrays.
+outline. The rear elevation is inferred. north_campus assigns the map
+label after baking. Retain this model and its original 18 contact IDs.
 """
 
 from math import atan2, pi

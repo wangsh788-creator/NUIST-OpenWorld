@@ -210,7 +210,7 @@ void Procedural(FNLScene& Scene, const FBuffer& B, UMaterialInterface* Surface, 
                          Kind != TEXT("distant") && Kind != TEXT("glow") && Kind != TEXT("water") &&
                          Kind != TEXT("signboard"));
     Piece->SetMaterial(0, Surface);
-    if (terrain && Kind == TEXT("window"))
+    if (terrain && (Kind == TEXT("window") || Kind == TEXT("landmarkglass")))
         Scene.Climate.InstallWindows(Scene, Piece, Section);
     if (bChunk)
         Piece->SetCullDistance(Kind == TEXT("paint")       ? 50000.0f
@@ -221,7 +221,8 @@ void Procedural(FNLScene& Scene, const FBuffer& B, UMaterialInterface* Surface, 
         TEXT("solid"),       TEXT("metal"),     TEXT("window"),    TEXT("glass"),      TEXT("skylight"),
         TEXT("glow"),        TEXT("city"),      TEXT("dorm"),      TEXT("office"),     TEXT("college"),
         TEXT("streetscape"), TEXT("changwang"), TEXT("wenyuan"),   TEXT("zhongyuan"),  TEXT("qinyuan"),
-        TEXT("cement"),      TEXT("signboard"), TEXT("metrohall"), TEXT("metrotiles"), TEXT("slabs")};
+        TEXT("cement"),      TEXT("signboard"), TEXT("metrohall"), TEXT("metrotiles"), TEXT("slabs"),
+        TEXT("landmark"),    TEXT("landmarkglass")};
     if (terrain && breakable.Contains(Kind) &&
         (Piece->GetNumSections() > 1 || Section.SectionLocalBox.Max.Z > 24.0))
         Scene.FractureSources.Add({Piece, FName(*Kind)});
@@ -348,6 +349,14 @@ UMaterialInstanceDynamic* FNLScene::Material(const FString& Name, bool bOwn) {
         Rough = 0.79f;
         Spec = 0.21f;
         Emit = 0.076f;
+    }
+    if (Name == TEXT("landmark") || Name == TEXT("landmarkglass"))
+        Diffuse = TEXT("landmark");
+    if (Name == TEXT("landmarkglass")) {
+        Rough = 0.23f;
+        Metal = 0.22f;
+        Spec = 0.67f;
+        Emit = 0.062f;
     }
     if (Name == TEXT("window")) {
         Rough = 0.15f;

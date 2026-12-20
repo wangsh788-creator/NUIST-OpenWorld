@@ -33,6 +33,10 @@ POSTS = (0, 134, 252, 370, 504)
 
 
 def walls(i, f, width, front):
+    import survey_sites
+
+    if i in survey_sites.EAST:
+        return front and f.c > 0.76 and width > 32.0
     return (
         (i in NORTH and f.c < -0.76 and not front) or (i in PAIRED and abs(f.c) > 0.76)
     ) and width > 12.0
@@ -321,11 +325,11 @@ def _block(data, f, l, r, back, front, top, bottom=-0.07):
     _collide(data, f, [(l, back), (r, back), (r, front), (l, front)], top, bottom)
 
 
-def _upper_solids(data):
+def upper_solids(data, sites):
     # Use the final facade footprint, after street clearance. Avoid expanding
     # the collision skirt at foot level or renumbering legacy breakable walls.
     for name, top, p, i, _ in data["buildings"]:
-        if i not in PAIRED | NORTH:
+        if i not in sites:
             continue
         poly = orient(Polygon(p), sign=1)
         points = list(poly.exterior.coords)
@@ -654,7 +658,7 @@ def frame(pack, data, first, distance, offset):
 def bake(pack, data, drive):
     """Append after facade_skin.paths, once the final placements are known."""
     data["pairedHalls"] = []
-    _upper_solids(data)
+    upper_solids(data, PAIRED | NORTH)
     for first, distance, offset, radius, gap in COURTS:
         f, l, r = frame(pack, data, first, distance, offset)
         points = _outline(f, l, r, radius)

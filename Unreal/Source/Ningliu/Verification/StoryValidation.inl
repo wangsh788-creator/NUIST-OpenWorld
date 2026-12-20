@@ -52,8 +52,13 @@
     };
     int covered = 0;
     Start(true);
-    for (int siteId = nl::interiorCount; siteId < nl::commonsEnd; ++siteId) {
-        const auto portal = nl::teachingSite(siteId).outside();
+    for (int siteId = 0; siteId < nl::planSites; ++siteId) {
+        const auto& site = nl::teachingSite(siteId);
+        const auto portal = site.outside();
+        const auto marked = std::count_if(City.labels.begin(), City.labels.end(), [&](const auto& pin) {
+            return pin.name == site.name && (pin.p - portal.p).len() < .001;
+        });
+        expectResult(marked == 1, TEXT("interactive label marks the exact door"));
         const auto oldSize = MapSize;
         for (const double size : {225.0, 700.0, 1775.0, 2800.0, 4050.0}) {
             MapSize = size;
@@ -74,6 +79,8 @@
             }
         MapSize = oldSize;
         ClearPin();
+        if (!nl::commons::valid(siteId))
+            continue;
         if (!streetEntry(siteId))
             continue;
         Act(nl::ui::ToggleRoomLight);

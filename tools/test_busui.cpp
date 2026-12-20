@@ -139,6 +139,7 @@ struct ANingliuMode {
     } Foot, Bump;
 
     int Gesture = 0, RouteMode = -1;
+    bool bSportsMap = false;
     double RouteLength = 0.;
     std::vector<V> Route;
     bool bSandbox = false, propagated = false;
@@ -228,7 +229,7 @@ struct Screen {
     ANingliuMode* M;
     std::vector<std::pair<int, Box>> zones;
     Box viewport{}, map{};
-    bool chart = false;
+    bool chart = false, roam = true;
 
     int hit(V p) const {
         int code = -1;
@@ -333,6 +334,19 @@ static void testMap(ANingliuMode& m, Screen& screen) {
         m.BusUI.open = false;
         m.Line.restore({});
         m.Sim->player = m.Line.stops[0].curb;
+        m.bSportsMap = true;
+        screen.draw(size.x, size.z);
+        const auto tab = ui::Drawer(screen.map, false).tab.centre();
+        check(screen.hit(tab) == 31 && screen.zones.size() == 1, "no bus hotspots on the sports map");
+        screen.roam = false;
+        screen.draw(size.x, size.z);
+        check(screen.hit(tab) == ui::toggle, "sports do not mask the regular map");
+        screen.roam = true;
+        m.Line.state.waiting = 0;
+        screen.draw(size.x, size.z);
+        check(screen.hit(tab) == ui::toggle, "a pending bus keeps its controls");
+        m.Line.restore({});
+        m.bSportsMap = false;
         screen.draw(size.x, size.z);
         auto layout = ui::Drawer(screen.map, false);
         check(screen.hit(layout.tab.centre()) == ui::toggle, "collapsed route click");

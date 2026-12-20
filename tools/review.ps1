@@ -1,7 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [ValidateSet(
-        'Smoke', 'Full', 'Access', 'Posts', 'Academy', 'Library', 'Handbook', 'Traversal',
+        'Smoke', 'Full', 'Access', 'Posts', 'Academy', 'Library', 'Handbook', 'Traversal', 'Survey', 'Landmarks',
         'Commons', 'Story', 'Soccer', 'Weather', 'Skies', 'Contacts', 'Postures', 'Carry',
         'Circulator', 'Feng', 'Mingde', 'Lessons', 'Response', 'Oval', 'Roam', 'Architecture',
         'Passages', 'Activities', 'Impacts', 'Breaks', 'Arcade', 'Semester', 'Wayfinding', 'Journal', 'Frames', 'Driving', 'Film'
@@ -40,6 +40,8 @@ switch ($Suite) {
     'Smoke'  { $width, $height = 1280, 720 }
     'Posts'  { $width = 1440 }
     'Frames' { $width, $height = 1920, 1080 }
+    'Survey' { $width, $height = 1920, 1080 }
+    'Landmarks' { $width, $height = 1920, 1080 }
     'Film' {
         $width, $height = 1920, 1080
         $timeout = 1200000

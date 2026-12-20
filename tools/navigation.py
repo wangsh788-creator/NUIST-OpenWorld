@@ -90,8 +90,11 @@ def changwang_walks(data):
 def solid_outlines(campus, transit):
     # 旧存档按下标记录损坏的物件。新立面和小屋要接在堤岸护栏后，不能插到原有建筑之间。
     skip = set(campus.get("noCollision", []))
+    cores = campus.get("buildingCores", {})
     solids = [
-        [ring, height, -0.1] for _, height, ring, key, _ in campus["buildings"] if key not in skip
+        cores.get(key, [ring, height, -0.1])
+        for _, height, ring, key, _ in campus["buildings"]
+        if key not in skip
     ]
     solids.extend(campus["obstacles"])
     solids.extend(transit.get("obstacles", []))
@@ -132,6 +135,7 @@ def fixture_circles(campus, transit):
             radius, height = (row[2], 3.65) if key == "trees" else (0.105, 7.54 * row[3])
             circles.append([x, z, radius, base + height, base])
     circles.extend(campus.get("lotusTrees", []))
+    circles.extend(campus.get("surveyTrees", []))
     return circles
 
 
@@ -142,6 +146,7 @@ def walk_network(campus):
         + campus.get("lotusPaths", [])
         + changwang_walks(campus)
         + campus.get("shopPaths", [])
+        + campus.get("landmarkPaths", [])
     )
 
 

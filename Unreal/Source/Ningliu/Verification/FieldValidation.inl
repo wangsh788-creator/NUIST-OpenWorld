@@ -8,6 +8,14 @@
     expectResult(SportView.Ball && SportView.Ball->IsVisible() && SportView.Rival.Root &&
                      SportView.Rival.Root->IsVisible(),
                  TEXT("football and keeper live"));
+    for (const auto tag : {TEXT("pitcheastgoal"), TEXT("pitcheastsouthgoal"),
+                           TEXT("pitchwestgoal"), TEXT("pitchwestsouthgoal")}) {
+        SetTestShot(tag);
+        const auto site = FString(tag).Contains(TEXT("east")) ? nl::sports::Site::East : nl::sports::Site::West;
+        expectResult(Sports.field.site == site && Sports.mode == FMode::Penalty && Sports.goals == 1 &&
+                         Sports.score == 2 && Sports.end == (FString(tag).Contains(TEXT("south")) ? -1 : 1),
+                     TEXT("east and west goals both ways"));
+    }
     SetTestShot(TEXT("pitchmainsouthsave"));
     expectResult(Sports.call == FCall::Save && Sports.goals == 0, TEXT("main pitch keeper save"));
     SetTestShot(TEXT("pitchweave"));
@@ -42,7 +50,7 @@
                      PostureStatus(2) == nl::PostureAccess::Busy,
                  TEXT("field controls own the player"));
     FieldBook.track(4);
-    Sports.records.restore(7.0, 9.0, 10.8, 12.36, 15.48);
+    Sports.records = nl::sports::Records::fromArchive(7.0, 9.0, 10.8, 12.36, 15.48, 2.0, 4.0, 17.2, 19.0);
     const FString withSport = SaveText();
     Sports.records = {};
     FieldBook.reset();
@@ -50,6 +58,8 @@
                      FieldBook.tracked() == -1,
                  TEXT("validation leaves live sport untouched"));
     expectResult(LoadText(withSport) && !Sports.active() && Sports.records.penalty[1] == 9 &&
+                     Sports.records.penalty[2] == 2 && Sports.records.penalty[3] == 4 &&
+                     std::abs(Sports.records.weave[2] - 17.2) < .0001 && Sports.records.weave[3] == 19.0 &&
                      FieldBook.tracked() == 4 && std::abs(Sports.records.weave[0] - 10.8) < 0.0001 &&
                      std::abs(Sports.records.sprint - 15.48) < 0.0001,
                  TEXT("restore field records only"));
@@ -109,6 +119,49 @@
     EnableFreedom();
     Sports.records.restore(5.0, 4.0, 11.0, 12.0, 16.0);
     expectResult(!SaveText().Contains(TEXT("fengSprintPB")), TEXT("roam scores stay isolated"));
+    Open(ENLPage::Map);
+    const nl::V previousCenter = MapCenter;
+    const double previousSize = MapSize;
+    Act(nl::ui::MapSports);
+    expectResult(Page == ENLPage::Map && bSportsMap && MapSize > 2100, TEXT("sports map tab"));
+    for (int code : {nl::ui::EastBasket, nl::ui::WenBasket, nl::ui::WestBasket, nl::ui::FengBasket,
+                     nl::ui::GymBasket, nl::ui::EastPitch, nl::ui::WestPitch, nl::ui::MainPitch, nl::ui::FengFootball}) {
+        const auto delta = Destination(code - nl::ui::FirstDestination).p - MapCenter;
+        expectResult(std::abs(delta.x) < MapSize * 0.46 && std::abs(delta.z) < MapSize * 0.265,
+                     TEXT("all venues in view"));
+    }
+    Act(nl::ui::MapCampus);
+    expectResult(!bSportsMap && MapSize == previousSize && (MapCenter - previousCenter).size2() < .01,
+                 TEXT("restored map centre and zoom"));
+    for (int code : {nl::ui::EastBasket, nl::ui::WenBasket, nl::ui::WestBasket, nl::ui::FengBasket,
+                     nl::ui::GymBasket}) {
+        Act(nl::ui::MapSports);
+        Act(code);
+        expectResult(Page == ENLPage::Play && !Flight.flying && nl::CourtPlay::available(Sim->player),
+                     TEXT("basketball map target on a playable floor"));
+        FreeAction(nl::ui::Basketball);
+        expectResult(Court.active(), TEXT("map to shooting practice"));
+        if (Court.active())
+            FreeAction(nl::ui::Basketball);
+        Open(ENLPage::Map);
+    }
+    for (int code : {nl::ui::EastPitch, nl::ui::WestPitch, nl::ui::MainPitch}) {
+        Act(nl::ui::MapSports);
+        Act(code);
+        const auto site = nl::sports::Field::here(Sim->player);
+        expectResult(Page == ENLPage::Play && !Flight.flying && FieldAction(0) && Sports.mode == FMode::Free &&
+                         Sports.field.site == site && site != nl::sports::Site::Away,
+                     TEXT("map to football practice"));
+        if (Sports.active())
+            FieldAction(0);
+        Open(ENLPage::Map);
+    }
+    Act(nl::ui::MapCampus);
+    expectResult(!bSportsMap, TEXT("campus map tab"));
+    for (int code : {nl::ui::Garden, nl::ui::Pool, nl::ui::Theatre}) {
+        Act(code);
+        expectResult(!Flight.flying && Sim->onFloor && !Sim->inWater, TEXT("map landmark on pavement"));
+    }
     Act(nl::ui::FengFootball);
     expectResult(FieldAction(0) && Sports.mode == FMode::Free, TEXT("map football shortcut"));
     FreeAction(nl::ui::RideMetro);

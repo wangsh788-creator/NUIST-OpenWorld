@@ -9,9 +9,8 @@ if (page == ENLPage::Play && !M->bRide && !M->Line.state.aboard && driving < 0 &
         const double w = 339.0, x = W - margin - w, y = margin + 66.0;
         rect(x, y, w, 81.0, BlueBlack, 0.92);
         rect(x, y, 4.0, 81.0, 0x63e4bf);
-        word(site == SportSite::Main ? TEXT("中苑主田径场  ·  足球")
-             : sprint                ? TEXT("风云赛场  ·  直跑道")
-                                     : TEXT("风云赛场  ·  足球"),
+        const FString fieldName = UTF8_TO_TCHAR(nl::sports::Field::name(site));
+        word(fieldName + (sprint ? TEXT("  ·  直跑道") : TEXT("  ·  足球")),
              x + 17.0, y + 19.0, 16, Ice, true);
         badge(TEXT("H"), x + 17.0, y + 40.0, 32.0, 26.0, Sun, BlueBlack);
         word(sprint ? TEXT("百米计时  ·  与最佳配速同跑") : TEXT("带球射门  ·  点球  ·  绕桩"), x + 61.0,

@@ -71,6 +71,8 @@ inline constexpr int ParkByGate = 60;
 inline constexpr int LookSlower = 61;
 inline constexpr int LookFaster = 62;
 inline constexpr int ResetLook = 63;
+inline constexpr int MapCampus = 64;
+inline constexpr int MapSports = 65;
 
 // 手册
 inline constexpr int NextChapter = 90;
@@ -91,9 +93,21 @@ inline constexpr int Gym = 214;
 inline constexpr int WeatherValley = 215;
 inline constexpr int WenchangStairs = 216;
 inline constexpr int WenchangDrive = 217;
+inline constexpr int MainOval = 218;
+inline constexpr int FengBasket = 219;
 inline constexpr int FengFootball = 220;
 inline constexpr int FengSprint = 221;
-inline constexpr int LastDestination = FengSprint;
+inline constexpr int EastBasket = 222;
+inline constexpr int WestBasket = 223;
+inline constexpr int WenBasket = 224;
+inline constexpr int GymBasket = 225;
+inline constexpr int EastPitch = 226;
+inline constexpr int WestPitch = 227;
+inline constexpr int MainPitch = 228;
+inline constexpr int Garden = 229;
+inline constexpr int Pool = 230;
+inline constexpr int Theatre = 231;
+inline constexpr int LastDestination = Theatre;
 inline constexpr int FirstShortcut = 300;
 
 // 自由漫游

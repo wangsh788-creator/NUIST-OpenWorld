@@ -10,6 +10,7 @@ from shapely.affinity import translate, scale
 import re, time, sys
 import site_layout, wenchang, wenda
 import facade_skin
+import survey_sites
 
 assets = ROOT / "Play/assets"
 core = unary_union([shape("93553391"), shape("589632384")])
@@ -242,6 +243,9 @@ def collect_roads():
         if i in wenchang.REPLACED:
             continue
         seq = points(i)
+        if i == "682188153":
+            # The approach ends just outside the east track's kerb.
+            seq = seq[:-1] + [(seq[-1][0], seq[-1][1]+.66)]
         if i == "586028697":
             seq = seq[:-1] + [wenchang.uv(-63.0, -1.0)]
         a = LineString(seq)
@@ -478,7 +482,7 @@ def waters():
 
 
 def facades(replace, drive):
-    import east_hall, oufang_facade, beichen, changwang, qinyuan_lane
+    import east_hall, oufang_facade, beichen, changwang, qinyuan_lane, jianshan, north_campus, east_renewal, campus_rows
 
     east_homes = {
         "862952674",
@@ -495,6 +499,10 @@ def facades(replace, drive):
         beichen.SITE: beichen.HEIGHT,
         changwang.SITE: changwang.HEIGHT,
         **qinyuan_lane.SITE,
+        **jianshan.REPLACES,
+        **north_campus.REPLACES,
+        **east_renewal.REPLACES,
+        **campus_rows.REPLACES,
     }
     slots = {}
     streets = site_layout.Streets(drive)
@@ -572,6 +580,9 @@ def facades(replace, drive):
                 "478388467": 23.35,
             }.get(i, height)
             height = handcrafted.get(i, height)
+            if i in survey_sites.FACADES:
+                site = survey_sites.SITES[i]
+                n, height = site["storeys"], site["h"]
             D["buildings"].append([name, round(height, 2), outline(g), i, int(inside)])
             blocks.append(planting)
             if name and inside and not dorm:
@@ -584,12 +595,20 @@ def facades(replace, drive):
                 else [0xCED2D3, 0xC7C7C2, 0xD9D1C4, 0xBDB3A3, 0xE7DDD2]
             )
             roof = rng.choice([0x898F91, 0x929393, 0x857E73, 0x977A71])
+            if i in survey_sites.VENUES:
+                survey_sites.register(i, trim, D, sign)
+                # Advance by the former roof draws, preserving subsequent planting.
+                for _ in range(min(7, max(2, int(g.area / 400)))):
+                    rng.uniform(-2.8, 2.8)
+                continue
             if i in handcrafted:
                 # Keep the ordering of saved collisions, street signs and all
                 # following trees. The unnamed wing has no plaque above its door.
                 size = 9 if name else 8
                 slots[i] = list(range(len(trim), len(trim) + size))
                 trim.extend([None] * size)
+                if i in campus_rows.REPLACES and name:
+                    campus_rows.plaque(i, g, name, sign)
                 if i in qinyuan_lane.SITE and name:
                     qinyuan_lane.register(i, g, name, sign)
                 if i == "862952691":
@@ -641,19 +660,22 @@ def facades(replace, drive):
                         ((k + 1) // 2) * 5 * (1 if k % 2 == 0 else -1),
                         rng.uniform(-2.8, 2.8),
                     )
-                    if not g.contains(Point(u, l)):
+                    # Consume the original roof seed even on surveyed roofs so
+                    # subsequent trees, signs and buildings do not change.
+                    if i in survey_sites.SITES or not g.contains(Point(u, l)):
                         continue
                     mb.cube(u, height + 0.68, l, 3.85, 1.37, 3, 0xBBBFBB, yaw)
                     mb.cube(u, height + 1.42, l, 3.96, 0.13, 3.22, 0x83888B, yaw)
                     mb.cube(u, height + 1.58, l, 2.65, 0.2, 1.89, 0x434D57, yaw)
                 if dorm and n <= 8:
+                    rc = rng.choice([0x7C4A44, 0x85574C, 0x754C46, 0x57565C])
+                if dorm and n <= 8 and i not in survey_sites.SITES:
                     r = [pair(k, height + 0.64) for k in v[:4]]
                     if math.dist(v[0], v[1]) < math.dist(v[1], v[2]):
                         r = r[1:] + r[:1]
                     p1, p2, p3, p4 = r
                     top1 = plus(mul(plus(p1, p4), 0.5), (0, 1.92, 0))
                     top2 = plus(mul(plus(p2, p3), 0.5), (0, 1.92, 0))
-                    rc = rng.choice([0x7C4A44, 0x85574C, 0x754C46, 0x57565C])
                     if t.get("building") == "dormitory":
                         if i not in east_homes:
                             facade_skin.roof(m, g, x, z, i, height, r, rc)

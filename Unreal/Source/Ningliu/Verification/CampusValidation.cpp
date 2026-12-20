@@ -675,17 +675,18 @@ void ANingliuMode::ValidateGameplay() {
     {
         Start(true);
         EnableFreedom();
-        for (int field = 0; field < nl::feng::count; ++field)
+        for (int field = 0; field < nl::outdoor::count; ++field)
             for (int side : {-1, 1}) {
-                const double facing = nl::turn((side > 0 ? 0.0 : nl::halfTurn) - nl::feng::angle(field));
-                SendTo(nl::feng::court(field, 0.0, side * 6.0), facing, nl::feng::deck);
+                const auto loc = nl::outdoor::position(field);
+                const double facing = nl::turn((side > 0 ? 0.0 : nl::halfTurn) - loc.angle);
+                SendTo(nl::outdoor::court(field, 0.0, side * 6.0), facing, loc.deck);
                 ToggleCourt();
                 expectResult(Court.active() && Court.courtId == field && Court.aligned && Court.end == side &&
                                  Court.playable(),
                              TEXT("outdoor basket recognises player height and heading"));
                 const auto aim = Court.world(Court.hoop(side));
-                expectResult((aim.p - nl::feng::court(field, 0.0, side * nl::feng::goalY)).len() < 0.001 &&
-                                 std::abs(aim.h - nl::feng::goalH) < 0.001,
+                expectResult((aim.p - nl::outdoor::court(field, 0.0, side * nl::feng::goalY)).len() < 0.001 &&
+                                 std::abs(aim.h - loc.deck - (nl::feng::goalH - nl::feng::deck)) < 0.001,
                              TEXT("outdoor basket height and net position"));
                 for (int n = 0; n < 130; ++n) {
                     bCourtHeld = n >= 10 && n < 32;

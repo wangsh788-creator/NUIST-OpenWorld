@@ -410,37 +410,6 @@ def field_fence(g):
             p.panel(0, 0.049, 0.298, 2.591, 0.039, 0xDBA150)
 
 
-def stand_backdrop(pack):
-    """Shallow relief on the existing eastern face of Jianshanyuan by the stand.
-
-    Its shipped dorm UV interval is .5..6.5 by 0..2 on the 4 x 3 bay atlas.
-    Keep all finishes above the ground-floor circulation and below the coping.
-    """
-    x0, z0, x1, z1 = -2588.19, 615.0, -2576.14, 700.92
-    width = hypot(x1 - x0, z1 - z0)
-    pitch = width / 24
-    g = Face(pack, (x0 + x1) * 0.5, (z0 + z1) * 0.5, pi * 0.5 + atan2(x1 - x0, z1 - z0), (x1, z1))
-    for j in range(5):
-        h = 3.16 + j * 3.28
-        g.box(0, 0.084, h - 0.098, width - 0.116, 0.197, 0.146, 0xCCC9C1)
-        g.panel(0, 0.188, h - 0.039, width - 0.142, 0.058, 0xE1DED3)
-        g.panel(0, 0.015, h - 0.169, width - 0.217, 0.063, 0x888782)
-        g.box(0, 0.074, h + 1.246, width - 0.299, 0.102, 0.063, 0x4B5659)
-    for x in centres(23, pitch):
-        g.box(x, 0.051, 3.119, 0.175, 0.118, 15.969, 0xD6D4C9)
-        g.panel(x, 0.118, 3.126, 0.103, 15.942, 0xE3E2D8)
-    for i, x in enumerate(centres(24, pitch)):
-        for k in range(1, 6):
-            h = 3.28 * k - 0.12
-            g.panel(x, 0.039, h + 0.382, pitch - 0.354, 0.067, 0xA6A49E)
-            if (i + 2 * k) % 5 == 0:
-                # Aluminium air conditioner grille at the atlas compressor.
-                u = x - pitch * 0.242
-                g.box(u, 0.074, h + 0.514, 0.722, 0.166, 0.573, 0xC7CBC9)
-                for l in range(5):
-                    g.panel(u, 0.162, h + 0.568 + 0.101 * l, 0.606, 0.041, 0x74848B)
-
-
 def library_door(g, width, h0, height):
     # The game mounts a dynamic door label between h=2.855 and 3.50 over the
     # central pair. Keep this rectangle completely free, even at the north door.
@@ -574,6 +543,5 @@ def bake(pack):
     track_gate(track.at(58, 23.5, pi / 2))
     track_stand(track)
     field_fence(track)
-    stand_backdrop(pack)
     library(Face(pack, -2386.63, 381.03, radians(6.953)))
     gate(Face(pack, -1885.576, 393.448, radians(7.47)))

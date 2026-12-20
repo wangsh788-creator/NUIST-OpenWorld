@@ -807,13 +807,13 @@ void CampusLife::populate(const Run& run, bool initial) {
         }
     }
     // Someone walking here may have filled the street budget long ago.
-    // Offer one place on an empty court to an ordinary street walker
-    // beyond the longest pedestrian draw distance. Keep the original
-    // walker if the new position is occupied or otherwise unsuitable.
+    // Prefer an ordinary walker past the draw limit. In dense areas every
+    // street can be closer than that. A distant pedestrian screened by a
+    // building at both camera heights can free a slot without a visible pop.
     if (court.weight > 0.0 && !night && run.driving < 0 &&
         std::none_of(state_.begin(), state_.end(), [&](const RouteState& s) { return s.path == court.path; })) {
         size_t replace = actors.size();
-        double farthest = 100.0 * 100.0;
+        double farthest = 55.0 * 55.0;
         for (size_t i = 0; i < actors.size(); ++i) {
             const auto& a = actors[i];
             const auto& s = state_[i];
@@ -823,10 +823,17 @@ void CampusLife::populate(const Run& run, bool initial) {
                 path.spawnRadius > 0.0 || !path.heights.empty())
                 continue;
             const double distance = (a.pose.p - eye).size2();
-            if (distance > farthest) {
-                farthest = distance;
-                replace = i;
+            if (distance <= farthest)
+                continue;
+            if (distance <= 100.0 * 100.0) {
+                const Pose head{a.pose.p, a.pose.h + 1.85};
+                const double h = run.focus().h;
+                if (city_->cameraFraction({eye, h + 1.65}, head, 0.) > .94 ||
+                    city_->cameraFraction({eye, h + 3.6}, head, 0.) > .94)
+                    continue;
             }
+            farthest = distance;
+            replace = i;
         }
         if (replace < actors.size() && spawn(court, run))
             eraseAt(replace);

@@ -12,7 +12,9 @@ if (page == ENLPage::Play && M->Court.active()) {
     // Compact scorer's table. Keep the centre of the image free for the arc.
     rect(margin, top, 322, 82, BlueBlack, 0.91);
     rect(margin, top, 4, 82, courtOrange);
-    word(game.outdoors() ? FString::Printf(TEXT("风云 %02d 场"), game.courtId + 1) : FString(TEXT("投篮练习")),
+    const auto court = nl::outdoor::position(game.courtId);
+    word(game.outdoors() ? FString::Printf(TEXT("%s %02d 场"), UTF8_TO_TCHAR(court.name), court.number)
+                         : FString(TEXT("投篮练习")),
          margin + 21, top + 20, 16, courtOrange, true);
     word(FString::Printf(TEXT("%02d"), game.points), margin + 20, top + 52, 37, Ivory, true, 0.0, 1.0, false,
          61.0);

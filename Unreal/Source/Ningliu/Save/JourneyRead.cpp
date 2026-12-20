@@ -214,7 +214,8 @@ struct FJourneyReader {
         Mode.SportKeys = {};
         Mode.Sports.records = nl::sports::Records::fromArchive(
             Num(TEXT("fengPenalties")), Num(TEXT("mainPenalties")), Num(TEXT("fengDrillPB")),
-            Num(TEXT("mainDrillPB")), Num(TEXT("fengSprintPB")));
+            Num(TEXT("mainDrillPB")), Num(TEXT("fengSprintPB")), Num(TEXT("eastPenalties")),
+            Num(TEXT("westPenalties")), Num(TEXT("eastDrillPB")), Num(TEXT("westDrillPB")));
         Mode.Court.stop();
         Mode.Action.stop();
         Mode.Gesture = {};

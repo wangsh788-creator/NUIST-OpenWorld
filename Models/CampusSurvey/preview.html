@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="zh-Hans">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>宁六路 219 号 · 南信大建筑对照</title>
+        <style>
+            :root {
+                font:
+                    15px/1.58 'Segoe UI',
+                    'Microsoft YaHei UI',
+                    sans-serif;
+                color: #172f33;
+                --ink: #112f35;
+                --a: #00645e;
+                --br: #d6dfda;
+                --page: #f7f8f4;
+                --amber: #d69549;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--page);
+            }
+            button,
+            a {
+                font: inherit;
+                color: inherit;
+            }
+            button {
+                background: transparent;
+                border: 0;
+                border-radius: 6px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: background 0.15s;
+            }
+            button:hover {
+                background: #dfe9e4;
+            }
+            button:focus-visible,
+            a:focus-visible,
+            input:focus-visible {
+                outline: 3px solid var(--amber);
+                outline-offset: 2px;
+            }
+            button[aria-pressed='true'] {
+                color: white;
+                background: var(--a);
+            }
+            a {
+                color: var(--a);
+                text-underline-offset: 4px;
+            }
+            header {
+                height: 72px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 0 32px;
+                border-bottom: 1px solid var(--br);
+                gap: 14px;
+            }
+            .logo {
+                display: flex;
+                align-items: center;
+                gap: 14px;
+            }
+            .stamp {
+                display: grid;
+                place-items: center;
+                background: var(--a);
+                color: white;
+                border-radius: 13px 13px 13px 3px;
+                width: 47px;
+                height: 43px;
+                font: italic bold 21px Georgia;
+            }
+            .word {
+                font-size: 19px;
+                font-weight: 740;
+                letter-spacing: 0.04em;
+            }
+            .word small {
+                font-size: 13px;
+                color: #637477;
+                font-weight: 500;
+                margin-left: 12px;
+                letter-spacing: 0.08em;
+            }
+            header nav {
+                display: flex;
+                align-items: center;
+                gap: 16px;
+                font-size: 14px;
+            }
+            header nav button {
+                padding: 7px 14px;
+                border: 1px solid #bdd0c9;
+            }
+            main {
+                display: grid;
+                height: calc(100dvh - 72px);
+                min-height: 600px;
+                grid-template-columns: minmax(0, 1fr) 352px;
+                grid-template-rows: 1fr auto;
+                grid-template-areas: 'scene aside' 'foot aside';
+            }
+            #stage {
+                grid-area: scene;
+                position: relative;
+                overflow: hidden;
+                background: #e7eee8;
+                isolation: isolate;
+                min-height: 425px;
+            }
+            #gl,
+            #photo,
+            .still,
+            #divider,
+            #survey {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+            }
+            #gl {
+                display: block;
+                outline: none;
+                touch-action: none;
+            }
+            #gl:active {
+                cursor: grabbing;
+            }
+            #gl {
+                cursor: grab;
+            }
+            #photo {
+                background: #142626;
+                display: none;
+            }
+            .still {
+                object-fit: contain;
+                object-position: center;
+                pointer-events: none;
+            }
+            .bar {
+                display: flex;
+                gap: 3px;
+                background: #fbfcfaed;
+                padding: 5px;
+                border: 1px solid #ced9d5;
+                border-radius: 10px;
+                box-shadow: 0 4px 12px #0d393308;
+            }
+            .bar button {
+                padding: 6px 15px;
+                font-size: 14px;
+            }
+            #viewmode {
+                position: absolute;
+                left: 22px;
+                top: 21px;
+                z-index: 3;
+            }
+            #tools {
+                position: absolute;
+                right: 22px;
+                top: 21px;
+                z-index: 3;
+            }
+            #tools button {
+                padding: 6px 13px;
+            }
+            #tools svg {
+                width: 20px;
+                height: 20px;
+                display: block;
+                fill: none;
+                stroke: currentColor;
+                stroke-width: 1.8;
+            }
+            #hint {
+                position: absolute;
+                bottom: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: max-content;
+                max-width: 93%;
+                background: #f8faf5ef;
+                color: #39514e;
+                padding: 7px 14px;
+                border-radius: 7px;
+                font-size: 12px;
+                pointer-events: none;
+                box-shadow: 0 3px 14px #213d3410;
+                z-index: 3;
+            }
+            #orient {
+                position: absolute;
+                left: 24px;
+                bottom: 22px;
+                width: 48px;
+                color: #274340;
+                text-align: center;
+                font: bold 12px 'Segoe UI';
+                pointer-events: none;
+                z-index: 2;
+            }
+            #north {
+                transform-origin: center;
+                margin-top: 3px;
+                filter: drop-shadow(0 2px 3px #142c2133);
+            }
+            #divider {
+                display: none;
+                z-index: 2;
+                pointer-events: none;
+            }
+            #line {
+                position: absolute;
+                top: 0;
+                height: 100%;
+                width: 2px;
+                background: #fff;
+                box-shadow: 0 0 6px #0a282d40;
+                pointer-events: auto;
+                cursor: col-resize;
+                touch-action: none;
+            }
+            #line:after {
+                position: absolute;
+                content: '‹  ›';
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                font: 700 22px/38px Arial;
+                text-align: center;
+                background: #fff;
+                color: var(--a);
+                border-radius: 50%;
+                width: 38px;
+                height: 38px;
+                box-shadow: 0 3px 22px #11232236;
+            }
+            #line:before {
+                content: '';
+                position: absolute;
+                height: 100%;
+                left: -14px;
+                width: 29px;
+            }
+            .tag {
+                position: absolute;
+                top: 88px;
+                font-size: 13px;
+                color: white;
+                padding: 5px 12px;
+                background: #132f34df;
+                border-radius: 4px;
+            }
+            #left {
+                left: 24px;
+            }
+            #right {
+                right: 24px;
+                background: #00645eeb;
+            }
+            #loading {
+                position: absolute;
+                inset: 0;
+                z-index: 5;
+                background: #e7eee8;
+                display: grid;
+                place-items: center;
+            }
+            #loading[hidden],
+            [hidden] {
+                display: none !important;
+            }
+            aside {
+                grid-area: aside;
+                border-left: 1px solid var(--br);
+                padding: 28px 25px 19px;
+                display: flex;
+                flex-direction: column;
+                overflow: auto;
+                background: #fcfcfa;
+            }
+            .kicker {
+                font-size: 12px;
+                letter-spacing: 0.115em;
+                text-transform: uppercase;
+                font-weight: 700;
+                color: var(--a);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+            }
+            #seq {
+                color: #758886;
+                letter-spacing: 0.06em;
+            }
+            h1 {
+                font:
+                    700 33px/1.32 'Microsoft YaHei UI',
+                    sans-serif;
+                letter-spacing: -0.035em;
+                margin: 12px 0 9px;
+            }
+            #desc {
+                margin: 0;
+                color: #475c5b;
+                font-size: 14px;
+                line-height: 1.85;
+            }
+            #map {
+                margin-top: 20px;
+                width: 100%;
+                border: 1px solid #d6e0db;
+                border-radius: 8px;
+                aspect-ratio: 2.4;
+            }
+            #mini {
+                font-size: 12px;
+                color: #647572;
+                display: flex;
+                justify-content: space-between;
+                margin: 5px 0 13px;
+            }
+            #choices {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 4px;
+                background: #edf1ee;
+                padding: 4px;
+                border-radius: 8px;
+                margin-top: 6px;
+            }
+            #choices button {
+                padding: 7px 2px;
+                font-size: 14px;
+            }
+            #details {
+                margin: 17px 0;
+                padding: 14px 0 2px;
+                border-top: 1px solid var(--br);
+            }
+            #details div {
+                margin: 0 0 10px;
+                display: grid;
+                grid-template-columns: 4.3em 1fr;
+                font-size: 13px;
+            }
+            #details span {
+                color: #748182;
+            }
+            #source {
+                font-weight: 500;
+            }
+            #photos {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 5px 12px;
+            }
+            #photos a {
+                font-weight: 600;
+                color: var(--a);
+                text-decoration: underline;
+                text-underline-offset: 3px;
+            }
+            #ref {
+                width: 100%;
+                text-align: left;
+                background: #e7f0ee;
+                color: var(--a);
+                font-size: 14px;
+                padding: 10px 14px;
+                display: flex;
+                justify-content: space-between;
+            }
+            #ref:hover {
+                background: #dce9e7;
+            }
+            #building {
+                width: 100%;
+                margin-top: 12px;
+                background: white;
+                border-radius: 6px;
+                font: inherit;
+                font-size: 14px;
+                color: var(--ink);
+                border: 1px solid var(--br);
+                padding: 7px;
+            }
+            .credit {
+                font-size: 11px;
+                line-height: 1.6;
+                margin-top: auto;
+                padding-top: 19px;
+                color: #748182;
+            }
+            .credit a {
+                color: inherit;
+            }
+            footer {
+                grid-area: foot;
+                display: flex;
+                padding: 12px 14px;
+                gap: 5px;
+                border-top: 1px solid var(--br);
+                overflow-x: auto;
+                scrollbar-width: thin;
+                white-space: nowrap;
+            }
+            footer button {
+                flex: auto;
+                text-align: left;
+                padding: 9px 12px;
+                border: 1px solid transparent;
+                font-size: 14px;
+            }
+            footer button b {
+                display: block;
+                font: 600 11px 'Segoe UI';
+                color: #7e8e8a;
+                letter-spacing: 0.1em;
+                margin-bottom: 4px;
+            }
+            footer button[aria-pressed='true'] {
+                background: #dfebe6;
+                border-color: #bfd5ca;
+                color: var(--a);
+            }
+            footer button[aria-pressed='true'] b {
+                color: var(--a);
+            }
+            dialog {
+                color: var(--ink);
+                background: #f8faf7;
+                border: none;
+                width: min(92vw, 1050px);
+                max-height: 92vh;
+                border-radius: 13px;
+                padding: 23px;
+            }
+            dialog::backdrop {
+                background: #09201fd9;
+            }
+            dialog h2 {
+                margin: 0 45px 14px 0;
+                font-size: 23px;
+            }
+            dialog .close {
+                position: absolute;
+                right: 19px;
+                top: 17px;
+                width: 35px;
+                height: 35px;
+                font-size: 22px;
+                background: #e0ebe6;
+            }
+            #planePair {
+                position: relative;
+                margin: 0;
+            }
+            #roofCanvas {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+                pointer-events: none;
+            }
+            #blendControls {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                font-size: 14px;
+                padding-top: 14px;
+                flex-wrap: wrap;
+            }
+            #blendControls label {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                color: var(--a);
+                font-weight: 600;
+                flex: 1;
+                white-space: nowrap;
+            }
+            #mix {
+                accent-color: var(--a);
+                flex: 1;
+                cursor: ew-resize;
+                min-width: 40px;
+            }
+            #fitDetail {
+                color: #657570;
+                font-size: 13px;
+                line-height: 1.55;
+                margin-bottom: 0;
+            }
+            #viewImg {
+                display: block;
+                width: 100%;
+                max-height: 55vh;
+                object-fit: contain;
+                background: #102526;
+                border-radius: 5px;
+            }
+            #caption {
+                color: #4f6764;
+                margin: 13px 0 3px;
+                font-size: 14px;
+            }
+            #summary {
+                font-size: 14px;
+                line-height: 1.8;
+            }
+            #fit {
+                display: block;
+                max-width: 100%;
+                margin: auto;
+            }
+            #refs a {
+                margin-right: 18px;
+                display: inline-block;
+                font-size: 14px;
+            }
+            #angles {
+                margin-top: 12px;
+            }
+            #angles,
+            #capturelist {
+                display: flex;
+                gap: 5px;
+                flex-wrap: wrap;
+                margin-bottom: 10px;
+            }
+            #angles button,
+            #capturelist button {
+                padding: 5px 9px;
+                border: 1px solid var(--br);
+                font-size: 13px;
+            }
+            @media (max-height: 800px) and (min-width: 881px) {
+                aside {
+                    padding: 17px 21px;
+                }
+                #map {
+                    margin-top: 11px;
+                    max-height: 110px;
+                }
+                h1 {
+                    font-size: 27px;
+                }
+                #details {
+                    margin: 12px 0;
+                }
+                .credit {
+                    padding-top: 9px;
+                }
+                header {
+                    height: 60px;
+                }
+                main {
+                    height: calc(100dvh - 60px);
+                }
+            }
+            @media (max-width: 1080px) {
+                main {
+                    grid-template-columns: minmax(0, 1fr) 300px;
+                }
+                aside {
+                    padding: 20px 18px;
+                }
+                header {
+                    padding: 0 17px;
+                }
+                .bar button {
+                    padding: 6px 11px;
+                }
+                #tools {
+                    right: 12px;
+                }
+                #viewmode {
+                    left: 12px;
+                }
+                .word small {
+                    display: none;
+                }
+                footer button {
+                    padding: 8px 9px;
+                }
+            }
+            @media (max-width: 880px) {
+                header {
+                    height: 60px;
+                    gap: 6px;
+                    padding: 0 12px;
+                }
+                .stamp {
+                    width: 38px;
+                    height: 35px;
+                    font-size: 18px;
+                }
+                .logo {
+                    gap: 8px;
+                }
+                .word {
+                    font-size: 16px;
+                }
+                header nav {
+                    font-size: 13px;
+                    gap: 4px;
+                }
+                header nav a {
+                    display: none;
+                }
+                main {
+                    height: auto;
+                    min-height: 0;
+                    grid-template-areas: 'scene' 'foot' 'aside';
+                    grid-template-columns: 100%;
+                    grid-template-rows: min(59dvh, 610px) auto auto;
+                }
+                #stage {
+                    min-height: 0;
+                }
+                aside {
+                    border: 0;
+                    border-top: 1px solid var(--br);
+                }
+                #map {
+                    max-width: 400px;
+                }
+                h1 {
+                    font-size: 26px;
+                }
+                footer {
+                    padding: 7px;
+                }
+                #hint {
+                    font-size: 11px;
+                    bottom: 9px;
+                    max-width: 75%;
+                    text-align: center;
+                }
+                #orient {
+                    left: 6px;
+                    bottom: 8px;
+                    scale: 0.75;
+                }
+                #tools button {
+                    padding: 5px 8px;
+                }
+                .bar button {
+                    padding: 5px 10px;
+                    font-size: 13px;
+                }
+                #tools,
+                #viewmode {
+                    top: 12px;
+                }
+                #details div {
+                    font-size: 14px;
+                }
+                #choices {
+                    position: absolute;
+                    top: calc(60px + min(59dvh, 610px) - 98px);
+                    right: 12px;
+                    z-index: 6;
+                    width: 178px;
+                    border: 1px solid #d2ddd9;
+                }
+                #choices button {
+                    font-size: 12px;
+                    padding: 4px 3px;
+                }
+                #tools svg {
+                    width: 18px;
+                }
+                dialog {
+                    padding: 14px;
+                }
+            }
+            #jump {
+                margin: 7px 0 15px;
+            }
+            #street {
+                display: grid;
+                grid-template-columns: 34px 1fr 34px;
+                gap: 4px;
+                margin: 2px 0 16px;
+            }
+            #street select,
+            #street button {
+                min-width: 0;
+                padding: 5px 6px;
+                border: 1px solid #bed4cb;
+                background: #f1f6f3;
+                color: #065852;
+            }
+            #street select {
+                font-size: 14px;
+            }
+            #street button:disabled {
+                opacity: 0.5;
+            }
+            #jump form {
+                display: flex;
+                gap: 6px;
+                margin: 7px 0 9px;
+            }
+            #find {
+                width: 100%;
+                min-width: 0;
+                border: 1px solid #b4c9c1;
+                border-radius: 6px;
+                padding: 7px 9px;
+                font: inherit;
+                font-size: 14px;
+                color: var(--ink);
+            }
+            #jump form button {
+                background: var(--a);
+                color: white;
+                padding: 6px 15px;
+                white-space: nowrap;
+                font-size: 14px;
+            }
+            #pins {
+                position: absolute;
+                inset: 0;
+                pointer-events: none;
+                overflow: hidden;
+            }
+            #pins button {
+                position: absolute;
+                transform: translate(-50%, -100%);
+                padding: 4px 10px;
+                background: #143737e8;
+                color: #fff;
+                font-size: 12px;
+                border-radius: 5px;
+                box-shadow: 0 1px 8px #1112;
+                pointer-events: auto;
+            }
+            #pins button:hover,
+            #pins button.main {
+                background: #fff;
+                color: #143737;
+            }
+            #pins button:after {
+                content: '';
+                position: absolute;
+                border-radius: 50%;
+                width: 7px;
+                height: 7px;
+                background: #f3bd63;
+                bottom: -10px;
+                left: calc(50% - 4px);
+                box-shadow: 0 0 0 2px #fff;
+            }
+            #links {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+            #links button {
+                font-size: 13px;
+                font-weight: 500;
+                padding: 5px 10px;
+                border: 1px solid #cbd9d4;
+            }
+            #searchNote {
+                font-size: 13px;
+                color: #824014;
+            }
+            #labels {
+                font-size: 13px;
+                display: flex;
+                gap: 6px;
+                align-items: center;
+                margin: 12px 0 2px;
+            }
+            #labels input {
+                accent-color: #00645e;
+            }
+            #areaName {
+                margin: 0 0 4px;
+                letter-spacing: 0.04em;
+                font-size: 13px;
+                font-weight: 600;
+                color: #476563;
+            }
+            .world #map {
+                cursor: crosshair;
+            }
+            .world #photo,
+            .world #details,
+            .world #ref,
+            .world #choices,
+            .world #divider,
+            .world #capturelist {
+                display: none !important;
+            }
+            @media (max-width: 520px) {
+                #viewmode {
+                    left: 8px;
+                }
+                #tools {
+                    right: 8px;
+                }
+                #viewmode button {
+                    padding: 5px 7px;
+                    font-size: 12px;
+                }
+                #tools button {
+                    padding: 5px 6px;
+                }
+                #tools svg {
+                    width: 16px;
+                }
+            }
+            @media (max-width: 340px) {
+                #tools {
+                    top: 63px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <div class="logo">
+                <span class="stamp">219</span>
+                <div class="word">宁六路 219 号<small>南信大 · 建筑对照</small></div>
+            </div>
+            <nav>
+                <a href="https://map.nuist.edu.cn/" target="_blank" rel="noopener">校方三维图 ↗</a
+                ><button id="method">查看配准依据</button>
+            </nav>
+        </header>
+        <main>
+            <section id="stage" aria-label="三维建筑查看器">
+                <canvas id="gl" tabindex="0" aria-label="鼠标拖动旋转，滚轮缩放"></canvas>
+                <div id="photo">
+                    <img class="still" id="newImage" alt="更新后实机" /><img
+                        class="still"
+                        id="oldImage"
+                        alt="原版实机"
+                    />
+                </div>
+                <div id="pins" hidden></div>
+                <div id="viewmode" class="bar">
+                    <button id="scene">三维模型</button><button id="game">游戏实机</button
+                    ><button id="districtBtn">校园全景</button>
+                </div>
+                <div id="tools" class="bar">
+                    <button id="top" title="垂直俯视" aria-label="垂直俯视">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 2 22 8 12 14 2 8Z M2 12 12 18 22 12 M2 16 12 22 22 16" />
+                        </svg></button
+                    ><button id="home" title="恢复视角" aria-label="恢复视角">
+                        <svg viewBox="0 0 24 24"><path d="M4 4V10H10 M4 10a8.3 8.3 0 1 1 1.4 7" /></svg>
+                    </button>
+                </div>
+                <div id="orient">
+                    N<svg id="north" viewBox="0 0 46 46">
+                        <circle cx="23" cy="23" r="21" fill="#fcfdf9" />
+                        <path fill="#16665f" d="M23 5 32 36 23 31 14 36Z" />
+                        <path fill="#98bcb2" d="M23 5V31L14 36Z" />
+                    </svg>
+                </div>
+                <div id="divider">
+                    <div id="left" class="tag">改造前</div>
+                    <div id="right" class="tag">更新后</div>
+                    <div
+                        id="line"
+                        role="slider"
+                        tabindex="0"
+                        aria-label="对比位置"
+                        aria-valuemin="2"
+                        aria-valuemax="98"
+                    ></div>
+                </div>
+                <div id="hint"></div>
+                <div id="loading">正在载入校园模型…</div>
+            </section>
+            <aside>
+                <div class="kicker"><span id="place"></span><span id="seq"></span></div>
+                <h1 id="name"></h1>
+                <p id="desc"></p>
+                <canvas
+                    id="map"
+                    width="720"
+                    height="300"
+                    aria-label="建筑在校园中的位置，北向上"
+                ></canvas>
+                <div id="mini"><span>校园位置示意</span><span>北 ↑</span></div>
+                <section id="jump" hidden>
+                    <div id="street">
+                        <button id="prevStreet" aria-label="上一个机位">←</button>
+                        <select id="streetView" aria-label="沿街看楼">
+                            <option value="">沿街看楼 · 选择机位</option>
+                        </select>
+                        <button id="nextStreet" aria-label="下一个机位">→</button>
+                    </div>
+                    <p id="areaName">定位游戏地点</p>
+                    <form id="jumpForm">
+                        <input
+                            id="find"
+                            type="search"
+                            aria-label="查找地点"
+                            placeholder="输入楼名或地点"
+                            list="points"
+                            autocomplete="off"
+                        /><datalist id="points"></datalist><button type="submit">前往</button>
+                    </form>
+                    <div id="searchNote" role="status"></div>
+                    <div id="links"></div>
+                    <label id="labels"
+                        ><input id="showNames" checked type="checkbox" />显示地点名称</label
+                    >
+                </section>
+                <div id="choices" role="group" aria-label="对比模式">
+                    <button id="before">改造前</button><button id="split">滑动对比</button
+                    ><button id="after">更新后</button>
+                </div>
+                <select id="building" aria-label="聚焦建筑"></select>
+                <div id="angles" role="group" aria-label="建筑取景" hidden></div>
+                <div id="details">
+                    <div><span>实景依据</span><b id="source"></b></div>
+                    <div id="photoLinks" hidden><span>校方照片</span><b id="photos"></b></div>
+                    <div><span>精度说明</span><b id="note" style="font-weight: 500"></b></div>
+                </div>
+                <div id="capturelist"></div>
+                <button id="ref">查看参考航拍 <span>↗</span></button>
+                <div class="credit">
+                    独立校园游戏 · 非官方复原<br />©
+                    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+                        >OpenStreetMap contributors</a
+                    >
+                    · ODbL 1.0 · Three.js
+                </div>
+            </aside>
+            <footer id="sites" aria-label="浏览地点"></footer>
+        </main>
+        <dialog id="dialog">
+            <button class="close" aria-label="关闭">×</button>
+            <h2 id="modalTitle"></h2>
+            <figure id="planePair">
+                <img id="viewImg" alt="项目中已有的校园航拍" />
+                <canvas id="roofCanvas" hidden aria-label="按屋面位置叠合的游戏模型"></canvas>
+            </figure>
+            <div id="blendControls" hidden>
+                <label
+                    >航拍<input
+                        type="range"
+                        id="mix"
+                        aria-label="模型叠合比例"
+                        min="0"
+                        max="100"
+                        value="52"
+                    />游戏模型</label
+                >
+                <output id="blendValue" for="mix">52%</output>
+                <button id="switchAir">换侧面航拍</button>
+            </div>
+            <p id="fitDetail" hidden></p>
+            <section id="evidence" hidden>
+                <p id="summary"></p>
+                <canvas id="fit" width="880" height="405"></canvas>
+                <div id="refs">
+                    <a href="https://map.nuist.edu.cn/" target="_blank" rel="noopener">南信大三维图 ↗</a
+                    ><a
+                        href="https://xs.nuist.edu.cn/xszl/fzlc/dztg_1977__1999/xsgz.htm"
+                        target="_blank"
+                        rel="noopener"
+                        >校史馆 · 水塔公园 ↗</a
+                    ><a href="https://zs.nuist.edu.cn/info/1018/1546.htm" target="_blank" rel="noopener"
+                        >水塔公园实景 ↗</a
+                    ><a
+                        href="https://webs.nuist.edu.cn/_s158/2022/1123/c8384a210349/page.psp"
+                        target="_blank"
+                        rel="noopener"
+                        >老图书馆回忆 ↗</a
+                    >
+                </div>
+            </section>
+            <p id="caption"></p>
+        </dialog>
+        <!--BUNDLE-->
+    </body>
+</html>

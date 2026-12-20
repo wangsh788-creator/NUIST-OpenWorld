@@ -8,18 +8,24 @@ from geometry import *
 import navigation
 
 
-def signs():
-    subprocess.run(["node", str(ROOT / "tools/signs.cjs")], cwd=ROOT, check=True)
+def signs(assets=ROOT / "Play/assets", *, reuse_atlas=False):
+    if not reuse_atlas:
+        subprocess.run(["node", str(ROOT / "tools/signs.cjs")], cwd=ROOT, check=True)
     ids, h = json.loads((ROOT / ".work/boards.json").read_text())
+    from survey_sites import VENUES
+    cast_names = {"东苑食堂"}
     signage = MapPack()
     k = 0
     for key in ("campus", "transit"):
-        meta = json.loads((ROOT / f"Play/assets/{key}.json").read_text(encoding="utf8"))
+        meta = json.loads((assets / f"{key}.json").read_text(encoding="utf8"))
+        cast_names.update(
+            n for n, _, _, code, _ in meta.get("buildings", []) if code in VENUES
+        )
         for txt, x, y, z, w, d, yaw, kind, en in meta["signs"]:
             i = ids[k]
             k += 1
             # The plaza entrance has cast metal lettering on the brick fin.
-            if key == "campus" and kind == "campus" and txt == "东苑食堂":
+            if key == "campus" and kind == "campus" and txt in cast_names:
                 continue
             u = (i % 8) / 8
             v = int(i // 8) * 128 / h
@@ -43,7 +49,9 @@ def signs():
                 else (u, 1 - v1, u1, 1 - v1, u1, 1 - v, u, 1 - v)
             )
             q.quad(*vs, 0xFFFFFF, uv)
-    signage.save(ROOT / "Play/assets/boards.bin")
+    if k != len(ids):
+        raise ValueError("Stale sign atlas")
+    signage.save(assets / "boards.bin")
 
 
 def stage():
