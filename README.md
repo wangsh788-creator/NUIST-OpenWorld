@@ -4,6 +4,23 @@
 
 [**下载最新游戏**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/latest)　·　[全部版本](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases)　·　[按键说明](docs/Native.txt)　·　[编译游戏](docs/SourceBuild.md)　·　[校园影像集](docs/Aerials.md)
 
+<details>
+<summary><strong>English Overview · Architecture &amp; Automated Verification Harness</strong></summary>
+
+<br />
+
+**Ningliu Road No. 219 (`NUIST-OpenWorld`)** is a single-player open-world campus simulation for Windows x64 built with **Unreal Engine 5.9 (C++20 / DirectX 12)**, **headless Blender 4.5**, and **Python** procedural geometry pipelines.
+
+- **Multimodal Survey-to-Simulation Pipeline**: Reconstructs **148 surveyed campus structures** (within 820 OpenStreetMap footprints, 542 roads, 12,717 trees, and **332 enterable rooms/classrooms**) from **49 aerial survey frames** (registered via 2D affine control-point fitting; see [`Models/CampusSurvey/README.md`](Models/CampusSurvey/README.md)), street-level reference photos, and OSM vectors. Parametric Python generators export headless Blender 4.5 geometry (`345,175`-triangle GLB) into custom `N219` static mesh batches (`2,163,046` triangles across `579` batches; `291,310` Blender vertices verified 1:1 against runtime meshes; `3,751` dynamic night-lit window quads) and `NL13` navigation/collision binaries (`routes.dat`, `1,923` collision slots).
+- **Deterministic Automated Verification Harness** (see [`docs/SourceBuild.md`](docs/SourceBuild.md) & [`docs/Development.md`](docs/Development.md)):
+  - **68 standalone C++20 & Python simulation regression suites** (`tools/test-native.ps1`) runnable prior to full engine packaging.
+  - **96 bidirectional multi-framerate traversal passes** across 16 routes at 30 / 60 / 120 Hz (**105,270 deterministic checks**).
+  - **Asset & package integrity gates**: 0-error / 0-warning glTF/GLB validation, byte-identical procedural rebuild checks, and per-file SHA-256 staging verification across 174–175 packaged files (`tools/verify-package.cjs`).
+  - **Headless UE 5.9 runtime & audio-visual verification**: Off-screen gameplay validation (`tools/review.ps1`, **3,600+ assertions over 156,500+ fixed-timestep frames**, 43 paired 1080p before/after camera captures) and offline 48 kHz waveform cross-correlation across 12 physical collision/foley events within **±16 ms** (`r >= 0.20`, `tools/check_trailer.py`).
+- **License & Attribution**: Independent personal creation, unaffiliated with the university or operating entities. Original source code is licensed under [MIT](LICENSE); map data © OpenStreetMap contributors ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)).
+
+</details>
+
 [![宁六路 219 号 · 给明天的风，点击下载 60 秒剧情宣传片](Review/FirstIssue/cover.webp)](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.1.0/Ningliu219-v1.1.0-Trailer.mp4)
 
 [**v1.1.0 剧情宣传片 · 60 秒**](https://github.com/wangsh788-creator/NUIST-OpenWorld/releases/download/v1.1.0/Ningliu219-v1.1.0-Trailer.mp4)　·　[镜头与配乐](Music/FirstDay/README.md)　·　[十分钟试玩](docs/Walk.md)　·　[补拍清单](docs/Facades.md)　·　[下一版的五个方向](docs/Next.md)
